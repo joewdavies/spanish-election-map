@@ -233,8 +233,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
         map.statCodes(categories)
             .catColors(Object.fromEntries(categories.map((id) => [id, colors[id] || '#444444'])))
             .catLabels({ ...labels, tie: 'Tie' })
-        // 'stripedCircle' with a single stripe is a plain disc (a one-slice pie would show its radius)
-        map.compositionSettings({ type: 'stripedCircle', minSize: sizes[0], maxSize: sizes[1], strokeFill: '#ffffff', strokeWidth: municipal ? 0.1 : 1 })
+        map.compositionSettings({ type: 'pie', minSize: sizes[0], maxSize: sizes[1], strokeFill: '#ffffff', strokeWidth: municipal ? 0.1 : 1 })
         map.legend({ ...legend, colorLegend: { title: 'Winner', noData: false }, sizeLegend: { ...sizeLegend, title: 'Valid votes' } })
     } else {
         // composition maps: one dataset per party, in left-to-right order
@@ -286,13 +285,12 @@ function setupExport(map, nameParts) {
     }
 }
 
-/** Up to three round numbers within the range of the symbol sizes. */
+/** Two or three round numbers spanning the range of the symbol sizes. */
 function sizeLegendValues(results) {
-    const [min, max] = d3.extent(results.values(), (r) => r.valid)
+    const max = d3.max(results.values(), (r) => r.valid)
     const round = (v) => {
         const magnitude = 10 ** Math.floor(Math.log10(v))
         return Math.max(1, Math.floor(v / magnitude) * magnitude)
     }
-    // a value below the smallest total is outside the size scale, which would draw a meaningless circle
-    return [...new Set([round(max), round(max / 4), round(max / 16)])].filter((v, i) => i === 0 || v >= min)
+    return [...new Set([round(max), round(max / 4), round(max / 16)])]
 }
