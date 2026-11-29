@@ -3,8 +3,9 @@
 // type (symbols, Dorling cartograms, zoom...) treats the islands like any other region, without inset maps.
 
 const PADDING = 10
-// space kept free on the left (legend, Canary Islands) and at the top (title) of the mainland
-const MARGIN_LEFT = 150
+// space kept free on the left (the column of the legend and the Canary Islands) and at the top (title) of the mainland.
+// The left column has to be wider than the widest legend, so that no legend covers the map.
+const MARGIN_LEFT = 315
 const MARGIN_TOP = 70
 
 // corner radius of eurostat-map's legend and inset boxes
@@ -31,7 +32,7 @@ function roundedRectangle({ x, y, width, height }, r) {
 const isCanary = ([lon, lat]) => lon < -12 && lat < 30
 
 /** A projection function [lon, lat] -> [x, y] filling a width x height map. */
-function makeProjection(featureCollection, width, height, marginLeft) {
+function makeProjection(featureCollection, width, height) {
     const canary = featureCollection.features.filter((f) => ['35', '38'].includes(f.id.slice(0, 2)))
     const mainland = featureCollection.features.filter((f) => !['35', '38'].includes(f.id.slice(0, 2)))
 
@@ -41,7 +42,7 @@ function makeProjection(featureCollection, width, height, marginLeft) {
         .parallels([36, 44])
         .fitExtent(
             [
-                [marginLeft, MARGIN_TOP],
+                [MARGIN_LEFT, MARGIN_TOP],
                 [width - PADDING, height - 3 * PADDING],
             ],
             { type: 'FeatureCollection', features: mainland }
@@ -69,16 +70,15 @@ function projectGeometry(geometry, project) {
 /**
  * @param {object} topology  es-atlas municipalities topology
  * @param {'municipalities'|'provinces'|'ccaa'} level
- * @param {number} [marginLeft] space kept free left of the mainland, for a wide legend
  */
-function buildGeometry(topology, level, width, height, marginLeft = MARGIN_LEFT) {
+function buildGeometry(topology, level, width, height) {
     const objects = topology.objects
     const object = { municipalities: objects.municipalities, provinces: objects.provinces, ccaa: objects.autonomous_regions }[level]
     // 54 / 20 are Gibraltar, which is not part of the election
     const excluded = (id) => (level === 'ccaa' ? id === '20' : id.startsWith('54'))
 
     const all = topojson.feature(topology, objects.provinces)
-    const project = makeProjection({ type: 'FeatureCollection', features: all.features.filter((f) => f.id !== '54') }, width, height, marginLeft)
+    const project = makeProjection({ type: 'FeatureCollection', features: all.features.filter((f) => f.id !== '54') }, width, height)
 
     const regions = topojson
         .feature(topology, object)

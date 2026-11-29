@@ -5,7 +5,7 @@
     { "id": "podemos", "label": "Podemos", "color": "#6a2c70", "match": ["PODEMOS( .*)?"] },
     { "id": "fa", "label": "Frente Amplio", "color": "#e0218a", "match": ["FA", "FRENTE AMPLIO.*", "ARA MES.*", ".*FRONT AMPLI.*"] },
     { "id": "compromis", "label": "Compromís", "color": "#f2711c", "match": ["COMPROMIS.*"] },
-    { "id": "upc", "label": "Unidad del Pueblo Canario", "color": "#9bbf3b", "match": ["UPC", "UNIDAD DEL PUEBLO CANARIO.*"] },
+    { "id": "upc", "label": "UPC (Canarias)", "color": "#9bbf3b", "match": ["UPC", "UNIDAD DEL PUEBLO CANARIO.*"] },
     { "id": "erc_bildu", "label": "ERC–EH Bildu", "color": "#d98c00", "match": ["ERC EH BILDU", "ESQUERRA REPUBLICANA DE CATALUNYA EUSKAL HERRIA BILDU.*"] },
     { "id": "bildu", "label": "EH Bildu", "color": "#a3b814", "match": ["EH BILDU", "EUSKAL HERRIA BILDU"] },
     { "id": "erc", "label": "ERC", "color": "#ffb232", "match": ["ERC", "ESQUERRA REPUBLICANA( DE CATALUNYA)?"] },

@@ -1,7 +1,7 @@
 // One page for every map: the controls are URL parameters (?election=2023&map=striped&level=provinces), so each
 // view can be linked to, and a change simply reloads the page.
 
-const WIDTH = 1100
+const WIDTH = 1130
 const HEIGHT = 840
 
 const MAPS = {
@@ -62,8 +62,7 @@ async function main() {
         fetchJson('../data/geometry/spain.topojson'),
         d3.csv(`../data/results/${election}/${level}.csv?v=${encodeURIComponent(meta.generated)}`),
     ])
-    // the legend of shaded winners is wider: the mainland moves right to make room
-    const geometry = buildGeometry(topology, level, WIDTH, HEIGHT, shaded ? 285 : undefined)
+    const geometry = buildGeometry(topology, level, WIDTH, HEIGHT)
 
     // one record per region that has results
     const names = new Map(geometry.regions.map((f) => [f.id, f.properties.na]))
@@ -188,8 +187,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
         .zoomExtent([1, 25])
         .transitionDuration(0)
 
-    // legend: left, over Portugal
-    const legend = { x: 10, y: 150, boxOpacity: 0.9 }
+    // legend: in the left column, high enough for a long one to end above the Canary Islands box
+    const legend = { x: 10, y: 75, boxOpacity: 0.9 }
     const sizeLegend = { titlePadding: 22, values: sizeLegendValues(results) }
 
     if (type === 'winner') {
@@ -211,7 +210,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
             .thresholds(thresholds)
             .colors(d3.range(thresholds.length + 1).map((i) => ramp(i / thresholds.length)))
         map.statData().setData(values((r) => (isShare ? (100 * r.votes[party.id]) / r.valid : r.census ? (100 * r.voters) / r.census : ':')))
-        map.legend({ ...legend, title: isShare ? `${party.label} (% of valid votes)` : 'Turnout (% of census)', decimals: 0 })
+        map.legend({ ...legend, title: isShare ? '% of valid votes' : 'Turnout (% of census)', decimals: 0 })
     } else if (type === 'dorling' && shaded) {
         const categories = [...codes, 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
         map.categoryShading({
@@ -287,12 +286,13 @@ function setupExport(map, nameParts) {
     }
 }
 
-/** Two or three round numbers spanning the range of the symbol sizes. */
+/** Up to three round numbers within the range of the symbol sizes. */
 function sizeLegendValues(results) {
-    const max = d3.max(results.values(), (r) => r.valid)
+    const [min, max] = d3.extent(results.values(), (r) => r.valid)
     const round = (v) => {
         const magnitude = 10 ** Math.floor(Math.log10(v))
         return Math.max(1, Math.floor(v / magnitude) * magnitude)
     }
-    return [...new Set([round(max), round(max / 4), round(max / 16)])]
+    // a value below the smallest total is outside the size scale, which would draw a meaningless circle
+    return [...new Set([round(max), round(max / 4), round(max / 16)])].filter((v, i) => i === 0 || v >= min)
 }

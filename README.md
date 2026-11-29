@@ -45,7 +45,7 @@ python scripts/serve.py
 
 then open <http://localhost:8000/maps/>. The selection is kept in the URL, e.g. `?election=2023&map=striped&level=ccaa&dorling=1`.
 
-**Export PNG** downloads the current view, including any zoom, as a 2200 × 1680 image with title, legend and source, ready to post.
+**Export PNG** downloads the current view, including any zoom, as a 2260 × 1680 image with title, legend and source, ready to post.
 
 ## Add or update results
 
