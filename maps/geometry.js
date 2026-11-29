@@ -31,7 +31,7 @@ function roundedRectangle({ x, y, width, height }, r) {
 const isCanary = ([lon, lat]) => lon < -12 && lat < 30
 
 /** A projection function [lon, lat] -> [x, y] filling a width x height map. */
-function makeProjection(featureCollection, width, height) {
+function makeProjection(featureCollection, width, height, marginLeft) {
     const canary = featureCollection.features.filter((f) => ['35', '38'].includes(f.id.slice(0, 2)))
     const mainland = featureCollection.features.filter((f) => !['35', '38'].includes(f.id.slice(0, 2)))
 
@@ -41,7 +41,7 @@ function makeProjection(featureCollection, width, height) {
         .parallels([36, 44])
         .fitExtent(
             [
-                [MARGIN_LEFT, MARGIN_TOP],
+                [marginLeft, MARGIN_TOP],
                 [width - PADDING, height - 3 * PADDING],
             ],
             { type: 'FeatureCollection', features: mainland }
@@ -69,16 +69,16 @@ function projectGeometry(geometry, project) {
 /**
  * @param {object} topology  es-atlas municipalities topology
  * @param {'municipalities'|'provinces'|'ccaa'} level
- * @param {object} names     region id -> name, for the levels the CSV does not name
+ * @param {number} [marginLeft] space kept free left of the mainland, for a wide legend
  */
-function buildGeometry(topology, level, width, height) {
+function buildGeometry(topology, level, width, height, marginLeft = MARGIN_LEFT) {
     const objects = topology.objects
     const object = { municipalities: objects.municipalities, provinces: objects.provinces, ccaa: objects.autonomous_regions }[level]
     // 54 / 20 are Gibraltar, which is not part of the election
     const excluded = (id) => (level === 'ccaa' ? id === '20' : id.startsWith('54'))
 
     const all = topojson.feature(topology, objects.provinces)
-    const project = makeProjection({ type: 'FeatureCollection', features: all.features.filter((f) => f.id !== '54') }, width, height)
+    const project = makeProjection({ type: 'FeatureCollection', features: all.features.filter((f) => f.id !== '54') }, width, height, marginLeft)
 
     const regions = topojson
         .feature(topology, object)

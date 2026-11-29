@@ -14,6 +14,8 @@ Thematic maps of Spanish general election (Congress) results, drawn with [eurost
 | [Dorling cartogram](https://joewdavies.github.io/spanish-election-map/maps/?map=dorling) | non-overlapping circles, coloured by winner | provinces |
 | [Striped areas](https://joewdavies.github.io/spanish-election-map/maps/?map=stripes) | stripe composition map | provinces |
 
+On the two winner maps, **Shade by winner's % of vote** (`shade=1` in the URL) makes each party colour lighter where it won with a smaller share and darker where it won with a larger one: [areas](https://joewdavies.github.io/spanish-election-map/maps/?map=winner&shade=1) · [circles](https://joewdavies.github.io/spanish-election-map/maps/?map=dorling&shade=1).
+
 Every map is available for municipalities, provinces and autonomous communities. Striped circles and pie charts can also be drawn as Dorling cartograms.
 
 ## Where to find things
@@ -121,3 +123,12 @@ python -m unittest discover -s tests
 - Results: Ministerio del Interior, Spain, [infoelectoral](https://infoelectoral.interior.gob.es).
 - Geometry: [es-atlas](https://github.com/martgnz/es-atlas) 0.6.0 (MIT), from data of the [Instituto Geográfico Nacional](https://www.ign.es) (CC BY 4.0). Gibraltar is left out. The Canary Islands are moved into a frame. Areas numbered 53xxx are territories shared between municipalities, with no results of their own.
 - Striped circle symbol: [StripedCircle](https://github.com/jgaffuri/StripedCircle) by Julien Gaffuri.
+
+## Licence
+
+The code in this repository is under the [European Union Public Licence 1.2](LICENSE) (EUPL-1.2), the licence of eurostat-map. Third-party material keeps its own terms:
+
+- the geometry: see [data/geometry/LICENSE.md](data/geometry/LICENSE.md);
+- the results: published by the Ministerio del Interior, to be credited as the source;
+- the library build in `vendor/`: [eurostat-map](https://github.com/eurostat/eurostat-map) (EUPL-1.2) and the open-source packages it bundles.
+
