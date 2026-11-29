@@ -240,6 +240,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
         .projectionFunction(d3.geoIdentity())
         .zoomExtent([1, 25])
         .transitionDuration(0)
+        // black is no party's colour. Behind symbols the land only needs a quiet highlight.
+        .hoverColor(symbols || dorling || view?.mapType === 'ps' || view?.mapType === 'pie' ? '#cfcfcf' : '#000000')
 
     const sizeLegend = { titlePadding: 22, values: sizeLegendValues(results) }
 
@@ -287,7 +289,14 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
         map.statCodes(categories)
             .catColors(Object.fromEntries(categories.map((id) => [id, colors[id] || '#444444'])))
             .catLabels({ ...labels, tie: 'Tie' })
-        map.compositionSettings({ type: 'pie', minSize: sizes[0], maxSize: sizes[1], strokeFill: '#ffffff', strokeWidth: municipal ? 0.1 : 1 })
+        map.compositionSettings({
+            type: 'pie',
+            minSize: sizes[0],
+            maxSize: sizes[1],
+            strokeFill: '#ffffff',
+            strokeWidth: municipal ? 0.1 : 1,
+            hoverOutline: !municipal,
+        })
         map.legend({ ...legend, colorLegend: { title: 'Winner', noData: false }, sizeLegend: { ...sizeLegend, title: 'Valid votes' } })
     } else {
         // composition maps: one dataset per party, in left-to-right order
@@ -303,6 +312,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
                 maxSize: sizes[1],
                 strokeFill: '#333333',
                 strokeWidth: type === 'striped' && !municipal ? 0.5 : 0,
+                // outlining one of 8,000 symbols means redrawing them all
+                hoverOutline: !municipal,
             })
             map.legend({
                 ...legend,
@@ -312,12 +323,20 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
         }
     }
 
-    if (dorling) map.dorling(true).dorlingSettings({ animate: false, padding: municipal ? 0 : 0.5 })
+    // a Dorling cartogram is arranged in the background, after the map is built
+    let arranged = Promise.resolve()
+    if (dorling) {
+        arranged = new Promise((resolve) => {
+            const onProgress = (progress) => progress >= 1 && resolve()
+            // in a worker, so that the page stays responsive and shows how far the arrangement has got
+            map.dorling(true).dorlingSettings({ animate: false, worker: true, padding: municipal ? 0 : 0.5, onProgress })
+        })
+    }
 
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, parties)
     const subject = type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-')
     const nameParts = [subject, level, dorling && type !== 'dorling' ? 'dorling' : '', shaded ? 'shaded' : '']
-    map.onBuild(() => setupExport(map, [meta.election, ...nameParts]))
+    map.onBuild(() => arranged.then(() => setupExport(map, [meta.election, ...nameParts])))
     map.build()
     window.electionMap = map // handy in the console
 }
