@@ -4,7 +4,7 @@
 
 /** Stacked lines of a name, centred on x, the block's middle at y. */
 const nameLabels = (id, x, y, lineHeight) =>
-    provinceName(id).map((text, i, lines) => ({ text, x, y: y + (i - (lines.length - 1) / 2) * lineHeight, class: 'cell' }))
+    provinceName(id).map((text, i, lines) => ({ text, x, y: y + (i - (lines.length - 1) / 2) * lineHeight, class: 'cell', dy: 3.5 }))
 
 const isCanaryProvince = (id) => id.startsWith('35') || id.startsWith('38')
 const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + formatNumber(Math.abs(v), 1)
@@ -119,6 +119,7 @@ function swingView(context) {
                 headWidth: width * 3,
                 headLength: width * 2.5,
             })
+            map.psSettings({ hoverRing: true })
             map.legend({
                 ...legend,
                 sizeLegend: {
@@ -153,7 +154,7 @@ function largestPart(feature) {
 }
 
 /** Where cell cartograms start from: the middle of each province, with the room each part of the map has. */
-function cellLayout(context, count, size, shape) {
+function cellLayout(context, count, size, shape, gap) {
     const { geometry, width, height } = context
     const path = d3.geoPath()
     const regions = geometry.regions.map((f) => {
@@ -164,11 +165,11 @@ function cellLayout(context, count, size, shape) {
     const half = size / 2
     const mainland = eurostatmap.cellCartogram(
         regions.filter((r) => !isCanaryProvince(r.id)),
-        { size, shape, extent: [[context.left + half, 70 + half], [width - half - 4, height - half - 4]] }
+        { size, shape, gap, extent: [[context.left + half, 70 + half], [width - half - 4, height - half - 4]] }
     )
     const islands = eurostatmap.cellCartogram(
         regions.filter((r) => isCanaryProvince(r.id)),
-        { size, shape, extent: [[fx + half + 3, fy + half + 3], [fx1 - half - 3, fy1 - half - 3]] }
+        { size, shape, gap, extent: [[fx + half + 3, fy + half + 3], [fx1 - half - 3, fy1 - half - 3]] }
     )
     return {
         cells: [...mainland.cells, ...islands.cells],
@@ -180,7 +181,8 @@ function cellLayout(context, count, size, shape) {
 function seatView(context) {
     const { results, parties, legend, geometry, names } = context
     const total = (id) => d3.sum(Object.values(results.get(id)?.seats || {}))
-    const { cells, outlines, centers } = cellLayout(context, total, 26, 'hexagon')
+    // a gap between the provinces, so that neighbouring groups of the same colour stay apart
+    const { cells, outlines, centers } = cellLayout(context, total, 26, 'hexagon', 5)
 
     // within a province the seats run from left to right in the order of the parties
     const winnerOfCell = {}
@@ -207,7 +209,7 @@ function seatView(context) {
             map.classToFillStyle(Object.fromEntries(present.map((p) => [p.id, p.color])))
             map.classToText(Object.fromEntries(present.map((p) => [p.id, `${p.label} ${seatsOf[p.id]}`])))
             map.statData().setData(winnerOfCell)
-            if (context.showNames) context.mapLabels.push(...[...centers].flatMap(([id, [x, y]]) => nameLabels(id, x, y + 4, 11)))
+            context.mapLabels.push(...[...centers].flatMap(([id, [x, y]]) => nameLabels(id, x, y, 11)))
             map.legend({ ...legend, title: t('Seats', 'Escaños'), order: [...present].sort((a, b) => seatsOf[b.id] - seatsOf[a.id]).map((p) => p.id), noData: false })
         },
         tooltip: (cell) => {
@@ -227,24 +229,38 @@ function tileView(context) {
     const { results, parties, legend, geometry, names, values } = context
     const size = 70
     const { cells, centers } = cellLayout(context, () => 1, size, 'square')
-    // room for the name at the top of each tile: the circle is drawn in a smaller square below it
-    const drop = context.showNames ? 11 : 0
-    const radius = context.showNames ? 22 : 31
+    const codes = parties.map((p) => p.id)
+    // each name sits right above its circle, and the two are centred in the tile together. So the circles' radii are
+    // needed here: eurostat-map sizes them by area between the smallest and the largest total
+    const range = [6, 23]
+    const lineHeight = 10
+    const total = (id) => d3.sum(codes, (code) => results.get(id)?.votes[code] || 0)
+    const radius = d3.scaleSqrt().domain(d3.extent(cells, (c) => total(c.properties.region))).range(range)
+    const nameAt = []
+    // how far each circle moves up to the middle of its tile when the names are switched off
+    const symbolShifts = new Map()
+    // the circles are drawn on small squares, whose middles are where the circles go
     const tiles = cells.map((c) => {
         const id = c.properties.region
         const [x, y] = centers.get(id)
+        const nameHeight = provinceName(id).length * lineHeight
+        const r = radius(total(id))
+        const top = y - (nameHeight + 2 + 2 * r) / 2
+        nameAt.push([id, x, top + nameHeight / 2])
+        symbolShifts.set(id, (nameHeight + 2) / 2)
+        const middle = top + nameHeight + 2 + r
         const half = 6
         const ring = [
-            [x - half, y + drop - half],
-            [x + half, y + drop - half],
-            [x + half, y + drop + half],
-            [x - half, y + drop + half],
-            [x - half, y + drop - half],
+            [x - half, middle - half],
+            [x + half, middle - half],
+            [x + half, middle + half],
+            [x - half, middle + half],
+            [x - half, middle - half],
         ]
         return { type: 'Feature', id, properties: { id, na: names.get(id) }, geometry: { type: 'Polygon', coordinates: [ring] } }
     })
-    const codes = parties.map((p) => p.id)
     return {
+        symbolShifts,
         mapType: 'pie',
         layers: [
             { id: 'inset-box', class: 'inset-box', features: geometry.frame },
@@ -260,8 +276,8 @@ function tileView(context) {
             map.statCodes(codes)
                 .catColors(Object.fromEntries(parties.map((p) => [p.id, p.color])))
                 .catLabels(Object.fromEntries(parties.map((p) => [p.id, p.label])))
-            map.compositionSettings({ type: 'stripedCircle', order: codes, minSize: 6, maxSize: radius, strokeFill: '#333333', strokeWidth: 0.5 })
-            if (context.showNames) context.mapLabels.push(...[...centers].flatMap(([id, [x, y]]) => nameLabels(id, x, y - size / 2 + 15, 10)))
+            map.compositionSettings({ type: 'stripedCircle', order: codes, minSize: range[0], maxSize: range[1], strokeFill: '#333333', strokeWidth: 0.5, hoverOutline: false, hoverRing: true })
+            context.mapLabels.push(...nameAt.flatMap(([id, x, y]) => nameLabels(id, x, y, lineHeight)))
             map.legend({ ...legend, colorLegend: { title: t('Party', 'Partido'), noData: false }, sizeLegend: false })
         },
     }
@@ -321,53 +337,84 @@ function contiguousView(context) {
             map.classToFillStyle({ ...Object.fromEntries(parties.map((p) => [p.id, p.color])), tie: '#444444' })
             map.classToText({ ...Object.fromEntries(parties.map((p) => [p.id, p.label])), tie: t('Tie', 'Empate') })
             map.statData().setData(values((r) => r.winner))
-            if (context.showNames && context.level === 'provinces') {
+            if (context.level === 'provinces') {
                 context.mapLabels.push(...nameAt.flatMap(([id, [x, y]]) => nameLabels(id, x, y, 11)))
-            } else if (context.showNames) {
-                context.mapLabels.push(...nameAt.map(([id, [x, y]]) => ({ text: shortName(context.names.get(id)), x, y, class: 'cell' })))
+            } else {
+                context.mapLabels.push(...nameAt.map(([id, [x, y]]) => ({ text: shortName(context.names.get(id)), x, y, class: 'cell', dy: 3.5 })))
             }
             map.legend({ ...legend, title: t('Winner', 'Ganador'), order: categories, noData: false })
         },
     }
 }
 
+/** What a colour of the three-party triangle means: how the places of that colour differ from the average. */
+function blendColourTooltip(level, labels) {
+    const [one, many] = {
+        municipalities: [t('municipality', 'municipio'), t('municipalities', 'municipios')],
+        provinces: [t('province', 'provincia'), t('provinces', 'provincias')],
+        ccaa: [t('community', 'comunidad'), t('communities', 'comunidades')],
+    }[level]
+    const list = (names) => names.join(t(' and ', ' y '))
+    // party names, rather than the axis titles of the triangle
+    return ({ color, count, shares, average }) => {
+        const title = `<div class="em-tooltip-bar"><span class="swatch" style="background:${color};border:1px solid #ffffff"></span>${
+            count ? `${formatNumber(count)} ${count === 1 ? one : many}` : t('No place', 'Ningún lugar')
+        } ${t('in this colour', 'con este color')}</div>`
+        if (!shares) return title + `<div class="em-tooltip-text">${t('No place has this mix of votes.', 'Ningún lugar tiene esta combinación de voto.')}</div>`
+        // parties at least three points above or below their average among the three
+        const apart = (sign) => labels.filter((_, i) => sign * (shares[i] - average[i]) >= 0.03)
+        const more = apart(1)
+        const less = apart(-1)
+        const meaning = [
+            more.length ? `${t('more', 'más')} ${list(more)}` : '',
+            less.length ? `${t('less', 'menos')} ${list(less)}` : '',
+        ].filter(Boolean)
+        const sentence = meaning.length
+            ? `${t('Here there is', 'Aquí hay')} <b>${meaning.join(t(', and ', ' y '))}</b> ${t('than average.', 'que la media.')}`
+            : t('Close to the average balance of the three.', 'Cerca del equilibrio medio entre los tres.')
+        const percent = (v) => formatNumber(100 * v, 0) + '%'
+        const rows = labels.map((label, i) => `<tr><td>${escapeHtml(label)}</td><td>${percent(shares[i])}</td><td>${percent(average[i])}</td></tr>`).join('')
+        return `${title}<div class="em-tooltip-text">${sentence}
+            <table class="results"><thead><tr><th></th><th>${t('Here', 'Aquí')}</th><th>${t('Average', 'Media')}</th></tr></thead><tbody>${rows}</tbody></table>
+            <div class="summary">${t('Votes for these three parties = 100%', 'Votos a estos tres partidos = 100%')}</div></div>`
+    }
+}
+
 function blendView(context) {
-    const { values, legend, backgroundLayers, parties, results, names } = context
-    // in this order, each party's primary colour is close to its own: red, green and blue
+    const { values, legend, backgroundLayers, parties, results, names, level } = context
     const trio = ['psoe', 'vox', 'pp'].map((id) => parties.find((p) => p.id === id)).filter(Boolean)
     return {
         mapType: 'trivariateChoropleth',
         layers: backgroundLayers(),
         subtitle: `${t('Blend of', 'Mezcla de')} ${trio.map((p) => p.label).join(', ')}: ${t('colour shows their balance compared with the average area', 'el color indica su equilibrio frente al área media')}`,
         setup(map) {
-            const hue = 15
             for (const p of trio) map.statData(p.id).setData(values((r) => (100 * r.votes[p.id]) / r.valid))
             map.ternaryCodes(trio.map((p) => p.id))
-            // little contrast: with the default, areas close to the average are almost black
-            map.ternarySettings({ hue, chroma: 130, lightness: 74, contrast: 0.3, spread: 1.4, breaks: 5 })
-            // the colour of a corner of the triangle, named in the text
-            const word = (i, text) => `<tspan fill="${d3.hcl(hue + 120 * i, 85, 48).formatHex()}" font-weight="bold">${text}</tspan>`
-            const colourNames = [t('Red', 'Rojo'), t('Green', 'Verde'), t('Blue', 'Azul')]
+            // each corner of the triangle is the party's own colour, as on the other maps
+            map.ternarySettings({ colors: trio.map((p) => p.color), neutralColor: '#e2e2e2', spread: 1.4, breaks: 5 })
             const lines = [
-                ...trio.map((p, i) => `${word(i, colourNames[i])}: ${t(`more ${p.label} than average`, `más ${p.label} que la media`)}`),
+                ...trio.map((p) => `<tspan fill="${p.color}" font-weight="bold">■</tspan> ${t(`more ${p.label} than average`, `más ${p.label} que la media`)}`),
                 t('Greyer: closer to the average', 'Más gris: más cerca de la media'),
-                t('Each small triangle is one colour:', 'Cada triángulo pequeño es un color:'),
-                t('hover it to find those places', 'pase el ratón para ver dónde está'),
+                t('Hover a small triangle to see', 'Pase el ratón por un triángulo'),
+                t('what its colour means, and where', 'para ver qué significa su color'),
             ]
             map.legend({
                 ...legend,
                 title: t('Which party stands out?', '¿Qué partido destaca?'),
                 subtitle: lines.map((line, i) => `<tspan x="10" dy="${i ? '1.35em' : '0.4em'}">${line}</tspan>`).join(''),
                 width: 272,
-                height: 290,
-                padding: { top: 80, right: 44, bottom: 40, left: 44 },
+                height: 320,
+                padding: { top: 110, right: 44, bottom: 40, left: 44 },
                 labels: trio.map((p, i) => (i ? `${t(`${p.label} share`, `% ${p.label}`)} →` : `← ${t(`${p.label} share`, `% ${p.label}`)}`)),
                 labelPosition: 'edge',
                 showLines: true,
-                // the text above says what the colours compare with: a label for the average would sit on top of it
-                showCenter: false,
+                showCenter: true,
+                centerLabel: t('Average', 'Media'),
+                // above the right-hand side of the triangle, clear of the percentages
+                centerAnnotationOffsets: { labelX: 58, labelY: -30, curveX: 4, curveY: 92 },
                 showData: false,
                 colorTarget: 'triangles',
+                triangleTooltipFunction: blendColourTooltip(level, trio.map((p) => p.label)),
             })
         },
         tooltip: (region) => {

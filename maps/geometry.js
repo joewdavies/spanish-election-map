@@ -148,5 +148,5 @@ function buildGeometry(topology, level, width, height, obstacles) {
     const thinBorders = level === 'ccaa' ? [] : [mesh(objects.provinces, (a, b) => a !== b)]
     const coast = [mesh(objects.autonomous_regions, (a, b) => a === b)]
 
-    return { regions, borders, thinBorders, coast, frame: [frame] }
+    return { regions, borders, thinBorders, coast, frame: [frame], project }
 }

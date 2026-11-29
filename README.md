@@ -9,9 +9,9 @@ Thematic maps of Spanish general election (Congress) results, drawn with [eurost
 | [Winning party](https://joewdavies.github.io/spanish-election-map/maps/?map=winner) | categorical choropleth | municipalities |
 | [Vote share of one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | choropleth | municipalities |
 | [Turnout](https://joewdavies.github.io/spanish-election-map/maps/?map=turnout) | choropleth | municipalities |
-| [Striped circles](https://joewdavies.github.io/spanish-election-map/maps/?map=striped) | proportional symbols: area ∝ votes, stripe areas ∝ party shares | provinces |
-| [Pie charts](https://joewdavies.github.io/spanish-election-map/maps/?map=pie) | proportional pie charts | provinces |
-| [Dorling cartogram](https://joewdavies.github.io/spanish-election-map/maps/?map=dorling) | non-overlapping circles, coloured by winner | provinces |
+| [Striped circles](https://joewdavies.github.io/spanish-election-map/maps/?map=striped) | proportional symbols: area ∝ votes, stripe areas ∝ party shares | municipalities, Dorling |
+| [Pie charts](https://joewdavies.github.io/spanish-election-map/maps/?map=pie) | proportional pie charts | municipalities, Dorling |
+| [Dorling cartogram](https://joewdavies.github.io/spanish-election-map/maps/?map=dorling) | non-overlapping circles, coloured by winner | municipalities |
 | [Striped areas](https://joewdavies.github.io/spanish-election-map/maps/?map=stripes) | stripe composition map | provinces |
 
 On the two winner maps, **Shade by winner's % of vote** (`shade=1` in the URL) makes each party colour lighter where it won with a smaller share and darker where it won with a larger one: [areas](https://joewdavies.github.io/spanish-election-map/maps/?map=winner&shade=1) · [circles](https://joewdavies.github.io/spanish-election-map/maps/?map=dorling&shade=1).
@@ -28,13 +28,13 @@ Further views:
 | Change | gain or loss in percentage points since the previous election | needs two elections |
 | Swing arrows | swing between two parties or blocs, or one party's gain or loss | needs two elections |
 
-**Place names** adds the main cities to geographic maps (`names=1`); the seat and tile maps show province names, which can be turned off.
+**Place names** adds the main cities, each marked with a dot, to geographic maps (`names=1`); the seat and tile maps show province names, which can be turned off. On the three-party blend, hover a colour of the triangle to see what it means and where it occurs.
 
 The page is in Spanish for browsers set to Spanish, and in English otherwise; add `lang=es` or `lang=en` to a link to choose.
 
 The two maps of change appear once a later election is loaded. [config/comparison.json](config/comparison.json) says which parties are compared together (for example Sumar with Frente Amplio, Podemos and their allies) and defines the swings.
 
-Every map in the first table is available for municipalities, provinces and autonomous communities. Striped circles and pie charts can also be drawn as Dorling cartograms.
+Every map in the first table is available for municipalities, provinces and autonomous communities. Striped circles and pie charts open as Dorling cartograms, with the circles set apart so that none overlap; untick **Dorling** (`dorling=0`) to put each circle back on its place, where city names can be shown too.
 
 ## Where to find things
 

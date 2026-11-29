@@ -8,9 +8,9 @@ const MAPS = {
     winner: { label: t('Winning party (choropleth)', 'Partido ganador (coropletas)'), level: 'municipalities', shadable: true },
     share: { label: t('Vote share of one party (choropleth)', 'Porcentaje de voto de un partido (coropletas)'), level: 'municipalities' },
     turnout: { label: t('Turnout (choropleth)', 'Participación (coropletas)'), level: 'municipalities' },
-    striped: { label: t('Striped circles', 'Círculos rayados'), level: 'provinces', symbols: true },
-    pie: { label: t('Pie charts', 'Gráficos circulares'), level: 'provinces', symbols: true },
-    dorling: { label: t('Dorling cartogram of winners', 'Cartograma de Dorling de los ganadores'), level: 'provinces', symbols: true, shadable: true },
+    striped: { label: t('Striped circles', 'Círculos rayados'), level: 'municipalities', symbols: true },
+    pie: { label: t('Pie charts', 'Gráficos circulares'), level: 'municipalities', symbols: true },
+    dorling: { label: t('Dorling cartogram of winners', 'Cartograma de Dorling de los ganadores'), level: 'municipalities', symbols: true, shadable: true },
     stripes: { label: t('Striped areas (composition)', 'Áreas rayadas (composición)'), level: 'provinces' },
     faded: { label: t('Winners faded by number of votes', 'Ganadores atenuados según el número de votos'), level: 'municipalities' },
     blend: { label: t('Three-party blend (PP, PSOE, Vox)', 'Mezcla de tres partidos (PP, PSOE, Vox)'), level: 'municipalities' },
@@ -78,9 +78,11 @@ async function main() {
     if (!levels.includes(level)) level = levels.includes(MAPS[type].level) ? MAPS[type].level : levels[0]
     const parties = [...meta.parties, { id: 'other', label: t('Others', 'Otros'), color: meta.otherColor }]
     const party = parties.find((p) => p.id === params.get('party')) || parties.find((p) => p.id === 'psoe') || parties[0]
-    const dorling = type === 'dorling' || params.get('dorling') === '1'
+    // symbols are set apart (Dorling) unless asked not to
+    const dorling = type === 'dorling' || (!!MAPS[type].symbols && params.get('dorling') !== '0')
     const shaded = !!MAPS[type].shadable && params.get('shade') === '1'
-    // names: of cities on geographic maps (off unless asked for), of provinces on cell cartograms (on unless turned off).
+    // names: of cities on geographic maps (off unless asked for), of regions on cartograms (cell cartograms show them
+    // unless turned off).
     // Dorling cartograms move symbols away from their places, so they have none.
     const named = ['seats', 'tiles'].includes(type)
     const showNames = !dorling && (params.has('names') ? params.get('names') === '1' : named)
@@ -120,7 +122,8 @@ async function main() {
     // draw once out of sight to learn the size of the legend and of the footnote, then fit the map around them
     const obstacles = await measureObstacles(view)
     view.geometry = buildGeometry(topology, level, WIDTH, HEIGHT, obstacles)
-    const cities = showNames && !regionNames ? cityLabels(buildGeometry(topology, 'municipalities', WIDTH, HEIGHT, obstacles)) : null
+    // names are drawn even when switched off, so that switching them on needs no redrawing
+    const cities = !dorling && !regionNames ? cityLabels(view.geometry.project) : null
     draw({ ...view, cities, obstacles })
 }
 
@@ -271,7 +274,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
         const left = obstacles ? obstacles[0].x1 : 315
-        const context = { obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, showNames, width: WIDTH, height: HEIGHT, left }
+        const context = { obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison) {
@@ -350,7 +353,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         map.statData('color').setData(values((r) => r.winner))
         map.statData('shade').setData(values((r) => r.winnerShare))
         // a darker outline than on the unshaded map, so that the lightest circles stand out from the land
-        map.psSettings({ minSize: sizes[0], maxSize: sizes[1], stroke: '#555555', strokeWidth: municipal ? 0.1 : 0.6 })
+        map.psSettings({ minSize: sizes[0], maxSize: sizes[1], stroke: '#555555', strokeWidth: municipal ? 0.1 : 0.6, hoverRing: true })
         map.legend({ ...legend, colorLegend: { title: t('Winner', 'Ganador') }, sizeLegend: { ...sizeLegend, title: t('Valid votes', 'Votos válidos'), noData: false } })
     } else if (type === 'dorling') {
         // one solid circle per region: a composition made of the winner only, sized by all valid votes
@@ -365,7 +368,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             maxSize: sizes[1],
             strokeFill: '#ffffff',
             strokeWidth: municipal ? 0.1 : 1,
-            hoverOutline: !municipal,
+            hoverOutline: false,
+            hoverRing: true,
         })
         map.legend({
             ...legend,
@@ -386,8 +390,9 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
                 maxSize: sizes[1],
                 strokeFill: '#333333',
                 strokeWidth: type === 'striped' && !municipal ? 0.5 : 0,
-                // outlining one of 8,000 symbols means redrawing them all
-                hoverOutline: !municipal,
+                // a ring rather than an outline: restyling one of 8,000 symbols means redrawing them all
+                hoverOutline: false,
+                hoverRing: true,
             })
             map.legend({
                 ...legend,
@@ -421,8 +426,12 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     map.labels({ labels: mapLabels, halos: true, hideOverlapping: !['seats', 'tiles'].includes(type) })
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, parties)
     const subject = type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-')
-    const nameParts = [subject, level, dorling && type !== 'dorling' ? 'dorling' : '', shaded ? 'shaded' : '', cities ? 'names' : '']
-    map.onBuild(() => arranged.then(() => setupExport(map, [meta.election, ...nameParts])))
+    const nameParts = () => [meta.election, subject, level, dorling && type !== 'dorling' ? 'dorling' : '', shaded ? 'shaded' : '', cities && params.get('names') === '1' ? 'names' : '']
+    map.onBuild(() => {
+        symbolShifts = view?.symbolShifts
+        showMapNames(showNames)
+        arranged.then(() => setupExport(map, nameParts))
+    })
     map.build()
     window.electionMap = map // handy in the console
 }
@@ -441,8 +450,23 @@ function setupNamesControl(checked, visible, label) {
     document.getElementById('names-label').textContent = label
     document.getElementById('names-control').hidden = !visible
     input.onchange = () => {
+        // no reload: only the names change
         params.set('names', input.checked ? '1' : '0')
-        location.search = params
+        history.replaceState(null, '', `?${params}`)
+        showMapNames(input.checked)
+    }
+}
+
+// symbols placed below a name move to the middle when it is hidden: region code -> distance
+let symbolShifts
+
+/** Shows or hides the names of cities and regions, with their dots and halos. */
+function showMapNames(show) {
+    const names = '.em-label-city, .em-label-halo-city, .em-label-marker-city, .em-label-cell, .em-label-halo-cell'
+    for (const element of document.querySelectorAll(`#map :is(${names})`)) element.style.opacity = show ? '' : '0'
+    for (const [code, shift] of symbolShifts || []) {
+        const symbol = document.querySelector(`#map [id="pie_${code}"] .piechart`)
+        if (symbol) symbol.style.transform = show ? '' : `translate(0px, ${-shift}px)`
     }
 }
 
@@ -459,10 +483,10 @@ function setupMeasureControl(measures, measure) {
 /** The button downloads the map as it is on screen (zoom included), at twice its size, for posting elsewhere. */
 function setupExport(map, nameParts) {
     const button = document.getElementById('export')
-    const filename = ['spain', ...nameParts].filter(Boolean).join('-')
     button.disabled = false
     button.onclick = async () => {
         button.disabled = true
+        const filename = ['spain', ...nameParts()].filter(Boolean).join('-')
         try {
             await map.exportMapToPNG(2 * WIDTH, 2 * HEIGHT, filename)
         } catch (error) {
