@@ -3,12 +3,13 @@
   "title": "General election, 23 July 2023",
   "status": "final",
   "source": "Ministerio del Interior",
-  "generated": "2026-11-29T15:17+01:00",
+  "generated": "2026-11-29T20:34+01:00",
   "levels": [
     "municipalities",
     "provinces",
     "ccaa"
   ],
+  "seats": true,
   "provinceTotals": "official (includes overseas votes)",
   "areas": {
     "municipalities": 8131,

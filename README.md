@@ -16,7 +16,21 @@ Thematic maps of Spanish general election (Congress) results, drawn with [eurost
 
 On the two winner maps, **Shade by winner's % of vote** (`shade=1` in the URL) makes each party colour lighter where it won with a smaller share and darker where it won with a larger one: [areas](https://joewdavies.github.io/spanish-election-map/maps/?map=winner&shade=1) · [circles](https://joewdavies.github.io/spanish-election-map/maps/?map=dorling&shade=1).
 
-Every map is available for municipalities, provinces and autonomous communities. Striped circles and pie charts can also be drawn as Dorling cartograms.
+Further views:
+
+| Map | Shows | Levels |
+| --- | --- | --- |
+| [Winners faded by votes](https://joewdavies.github.io/spanish-election-map/maps/?map=faded) | winning party, paler where few votes were cast | all |
+| [Three-party blend](https://joewdavies.github.io/spanish-election-map/maps/?map=blend) | balance of PP, PSOE and Vox as one colour | all |
+| [Contiguous cartogram](https://joewdavies.github.io/spanish-election-map/maps/?map=contiguous) | areas stretched to follow votes | provinces, communities |
+| [Seat cartogram](https://joewdavies.github.io/spanish-election-map/maps/?map=seats) | one hexagon per seat | provinces (needs seat figures) |
+| [Tile map](https://joewdavies.github.io/spanish-election-map/maps/?map=tiles) | one tile per province with a striped circle | provinces |
+| Change | gain or loss in percentage points since the previous election | needs two elections |
+| Swing arrows | swing between two parties or blocs, or one party's gain or loss | needs two elections |
+
+The two maps of change appear once a later election is loaded. [config/comparison.json](config/comparison.json) says which parties are compared together (for example Sumar with Frente Amplio, Podemos and their allies) and defines the swings.
+
+Every map in the first table is available for municipalities, provinces and autonomous communities. Striped circles and pie charts can also be drawn as Dorling cartograms.
 
 ## Where to find things
 

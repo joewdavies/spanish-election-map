@@ -262,6 +262,7 @@ def main():
         "source": args.source,
         "generated": datetime.now().astimezone().isoformat(timespec="minutes"),
         "levels": list(levels),
+        "seats": with_seats,
         "provinceTotals": "sum of municipalities" if derived_provinces else "official (includes overseas votes)",
         "areas": {name: len(areas) for name, areas in levels.items()},
         "parties": [{k: p[k] for k in ("id", "label", "color")} for p in parties if p["id"] in matched],

@@ -12,6 +12,13 @@ const MAPS = {
     pie: { label: 'Pie charts', level: 'provinces', symbols: true },
     dorling: { label: 'Dorling cartogram of winners', level: 'provinces', symbols: true, shadable: true },
     stripes: { label: 'Striped areas (composition)', level: 'provinces' },
+    faded: { label: 'Winners faded by number of votes', level: 'municipalities' },
+    blend: { label: 'Three-party blend (PP, PSOE, Vox)', level: 'municipalities' },
+    contiguous: { label: 'Contiguous cartogram (area follows votes)', level: 'provinces', levels: ['provinces', 'ccaa'] },
+    seats: { label: 'Seat cartogram (one hexagon per seat)', level: 'provinces', levels: ['provinces'], needs: 'seats' },
+    tiles: { label: 'Tile map of striped circles', level: 'provinces', levels: ['provinces'] },
+    change: { label: 'Change since the previous election', level: 'provinces', needs: 'previous' },
+    swing: { label: 'Swing arrows', level: 'provinces', needs: 'previous' },
 }
 
 const LEVELS = { municipalities: 'Municipalities', provinces: 'Provinces', ccaa: 'Autonomous communities' }
@@ -48,24 +55,56 @@ async function main() {
     const election = elections.includes(params.get('election')) ? params.get('election') : elections[elections.length - 1]
     const meta = await fetchJson(`../data/results/${election}/meta.json`)
 
-    const type = MAPS[params.get('map')] ? params.get('map') : 'winner'
+    // the previous election, for the maps of change
+    const previousElection = elections.filter((e) => e < election).pop()
+    const previousMeta = previousElection && (await fetchJson(`../data/results/${previousElection}/meta.json`))
+    const hasSeats = meta.seats
+    const available = Object.entries(MAPS).filter(([, m]) => {
+        const levels = (m.levels || meta.levels).filter((l) => meta.levels.includes(l))
+        if (m.needs === 'seats') return hasSeats && levels.length
+        if (m.needs === 'previous') return previousMeta && meta.levels.some((l) => previousMeta.levels.includes(l))
+        return levels.length
+    })
+
+    const type = available.some(([id]) => id === params.get('map')) ? params.get('map') : 'winner'
+    const levels = meta.levels.filter(
+        (l) => (!MAPS[type].levels || MAPS[type].levels.includes(l)) && (MAPS[type].needs !== 'previous' || previousMeta.levels.includes(l))
+    )
     let level = params.get('level') || MAPS[type].level
-    if (!meta.levels.includes(level)) level = meta.levels.includes(MAPS[type].level) ? MAPS[type].level : meta.levels[0]
+    if (!levels.includes(level)) level = levels.includes(MAPS[type].level) ? MAPS[type].level : levels[0]
     const parties = [...meta.parties, { id: 'other', label: 'Others', color: meta.otherColor }]
     const party = parties.find((p) => p.id === params.get('party')) || parties.find((p) => p.id === 'psoe') || parties[0]
     const dorling = type === 'dorling' || params.get('dorling') === '1'
     const shaded = !!MAPS[type].shadable && params.get('shade') === '1'
 
-    setupControls({ elections, election, meta, type, level, parties, party, dorling, shaded })
+    setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded })
 
-    const [topology, rows] = await Promise.all([
+    const load = (m, year) => d3.csv(`../data/results/${year}/${level}.csv?v=${encodeURIComponent(m.generated)}`)
+    const compared = MAPS[type].needs === 'previous'
+    const [topology, rows, previousRows, comparison] = await Promise.all([
         fetchJson('../data/geometry/spain.topojson'),
-        d3.csv(`../data/results/${election}/${level}.csv?v=${encodeURIComponent(meta.generated)}`),
+        load(meta, election),
+        compared ? load(previousMeta, previousElection) : null,
+        compared ? fetchJson('../config/comparison.json') : null,
     ])
     const geometry = buildGeometry(topology, level, WIDTH, HEIGHT)
 
     // one record per region that has results
     const names = new Map(geometry.regions.map((f) => [f.id, f.properties.na]))
+    const results = readResults(rows, parties, names)
+    // the previous election's parties may differ from the current ones
+    const previous = compared && {
+        election: previousElection,
+        results: readResults(previousRows, [...previousMeta.parties, { id: 'other' }], names),
+    }
+
+    const unmapped = [...results.keys()].filter((code) => !names.has(code))
+    if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
+
+    draw({ meta, type, level, parties, party, dorling, shaded, geometry, results, names, previous, comparison })
+}
+
+function readResults(rows, parties, names) {
     const results = new Map()
     for (const row of rows) {
         const record = {
@@ -81,27 +120,23 @@ async function main() {
         }
         if (record.valid) results.set(row.code, record)
     }
-
-    const unmapped = [...results.keys()].filter((code) => !names.has(code))
-    if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
-
-    draw({ meta, type, level, parties, party, dorling, shaded, geometry, results })
+    return results
 }
 
-function setupControls({ elections, election, meta, type, level, parties, party, dorling, shaded }) {
+function setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded }) {
     const fill = (id, entries, value) => {
         const select = document.getElementById(`select-${id}`)
         select.replaceChildren(...entries.map(([v, label]) => new Option(label, v, false, v === value)))
         select.onchange = () => {
             params.set(id, select.value)
             // each map type has its own natural level and options
-            if (id === 'map') ['level', 'dorling'].forEach((p) => params.delete(p))
+            if (id === 'map') ['level', 'dorling', 'measure'].forEach((p) => params.delete(p))
             location.search = params
         }
     }
     fill('election', elections.map((e) => [e, e]), election)
-    fill('map', Object.entries(MAPS).map(([id, m]) => [id, m.label]), type)
-    fill('level', meta.levels.map((l) => [l, LEVELS[l]]), level)
+    fill('map', available.map(([id, m]) => [id, m.label]), type)
+    fill('level', levels.map((l) => [l, LEVELS[l]]), level)
     fill('party', parties.map((p) => [p.id, p.label]), party.id)
     document.getElementById('party-control').hidden = type !== 'share'
 
@@ -140,7 +175,7 @@ function tooltipFunction(results, parties) {
     }
 }
 
-function draw({ meta, type, level, parties, party, dorling, shaded, geometry, results }) {
+function draw({ meta, type, level, parties, party, dorling, shaded, geometry, results, names, previous, comparison }) {
     const municipal = level === 'municipalities'
     const symbols = MAPS[type].symbols
     const codes = parties.map((p) => p.id)
@@ -170,28 +205,47 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
     const status = meta.status === 'provisional' ? `Provisional results (${new Date(meta.generated).toLocaleString('en-GB')}). ` : ''
     const mapTypes = { winner: 'categorical', share: 'choropleth', turnout: 'choropleth', striped: 'pie', pie: 'pie', dorling: shaded ? 'ps' : 'pie', stripes: 'stripe' }
     const sizes = (dorling ? DORLING_SIZES : SIZES)[level]
+    // legend: in the left column, high enough for a long one to end above the Canary Islands box
+    const legend = { x: 10, y: 75, boxOpacity: 0.9 }
+
+    // the further views of analysis.js bring their own geometry layers and settings
+    let view
+    if (ANALYSIS[type]) {
+        const context = { parties, results, previous, comparison, geometry, names, values, legend, level, width: WIDTH, height: HEIGHT, left: 315 }
+        context.backgroundLayers = () => layers
+        context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
+        if (comparison) {
+            const measures = (type === 'swing' ? swingMeasures : changeMeasures)(context)
+            const wanted = params.get('measure') || (type === 'swing' ? 'pp-psoe' : 'pp')
+            context.measure = measures.find((m) => m.id === wanted) || measures[0]
+            setupMeasureControl(measures, context.measure)
+        }
+        view = ANALYSIS[type](context)
+    }
 
     const map = eurostatmap
-        .map(mapTypes[type])
+        .map(view ? view.mapType : mapTypes[type])
         .svgId('map')
         .width(WIDTH)
         .height(HEIGHT)
         .title(meta.title)
         .subtitle(
-            `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}, by ${LEVELS[level].toLowerCase()}` +
-                (shaded ? ', shaded by vote share' : '')
+            view
+                ? view.subtitle
+                : `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}, by ${LEVELS[level].toLowerCase()}` +
+                      (shaded ? ', shaded by vote share' : '')
         )
         .footnote(`${status}Source: ${meta.source}. Geometry: IGN (es-atlas).`)
-        .geometries(shown)
+        .geometries(view ? view.layers : shown)
         .projectionFunction(d3.geoIdentity())
         .zoomExtent([1, 25])
         .transitionDuration(0)
 
-    // legend: in the left column, high enough for a long one to end above the Canary Islands box
-    const legend = { x: 10, y: 75, boxOpacity: 0.9 }
     const sizeLegend = { titlePadding: 22, values: sizeLegendValues(results) }
 
-    if (type === 'winner') {
+    if (view) {
+        view.setup(map)
+    } else if (type === 'winner') {
         const present = [...parties.map((p) => p.id), 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
         map.classToFillStyle({ ...colors, tie: '#444444' }).classToText({ ...labels, tie: 'Tie' })
         map.statData().setData(values((r) => r.winner))
@@ -260,11 +314,22 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
 
     if (dorling) map.dorling(true).dorlingSettings({ animate: false, padding: municipal ? 0 : 0.5 })
 
-    map.tooltip().textFunction = tooltipFunction(results, parties)
-    const view = [type === 'share' ? `share-${party.id}` : type, level, dorling && type !== 'dorling' ? 'dorling' : '', shaded ? 'shaded' : '']
-    map.onBuild(() => setupExport(map, [meta.election, ...view]))
+    map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, parties)
+    const subject = type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-')
+    const nameParts = [subject, level, dorling && type !== 'dorling' ? 'dorling' : '', shaded ? 'shaded' : '']
+    map.onBuild(() => setupExport(map, [meta.election, ...nameParts]))
     map.build()
     window.electionMap = map // handy in the console
+}
+
+function setupMeasureControl(measures, measure) {
+    const select = document.getElementById('select-measure')
+    select.replaceChildren(...measures.map((m) => new Option(m.label, m.id, false, m.id === measure.id)))
+    document.getElementById('measure-control').hidden = false
+    select.onchange = () => {
+        params.set('measure', select.value)
+        location.search = params
+    }
 }
 
 /** The button downloads the map as it is on screen (zoom included), at twice its size, for posting elsewhere. */

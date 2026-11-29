@@ -1,0 +1,22 @@
+{
+  "groups": [
+    {
+      "id": "left_alt",
+      "label": "Sumar / Frente Amplio, Podemos and allies",
+      "color": "#e0218a",
+      "parties": ["sumar", "fa", "podemos", "compromis", "upc"]
+    },
+    { "id": "erc_bildu_all", "label": "ERC and EH Bildu", "color": "#d98c00", "parties": ["erc", "bildu", "erc_bildu"] }
+  ],
+  "swings": [
+    { "id": "pp-psoe", "label": "Between PSOE and PP", "left": ["psoe"], "right": ["pp"], "leftLabel": "PSOE", "rightLabel": "PP" },
+    {
+      "id": "blocs",
+      "label": "Between left and right blocs",
+      "left": ["psoe", "sumar", "fa", "podemos", "compromis", "upc"],
+      "right": ["pp", "vox", "upn", "salf"],
+      "leftLabel": "the left (PSOE and parties to its left)",
+      "rightLabel": "the right (PP, Vox, UPN, SALF)"
+    }
+  ]
+}
