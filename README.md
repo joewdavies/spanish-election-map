@@ -41,6 +41,7 @@ Every map in the first table is available for municipalities, provinces and auto
 | I want to… | Go to |
 | --- | --- |
 | view and export the maps | [online](https://joewdavies.github.io/spanish-election-map/maps/) · [run them locally](#view-the-maps) |
+| make the animated GIF | [Animated GIF](#animated-gif-land-to-votes) · [scripts/make_gif.mjs](scripts/make_gif.mjs) |
 | load new results | [Add or update results](#add-or-update-results) |
 | use the 2023 figures | [municipalities](data/results/2023/municipalities.csv) · [provinces](data/results/2023/provinces.csv) · [autonomous communities](data/results/2023/ccaa.csv) · [parties and details](data/results/2023/meta.json) |
 | change a party's colour, name or order | [config/parties-2023.json](config/parties-2023.json) · [config/parties-2026.json](config/parties-2026.json) |
@@ -64,6 +65,17 @@ python scripts/serve.py
 then open <http://localhost:8000/maps/>. The selection is kept in the URL, e.g. `?election=2023&map=striped&level=ccaa&dorling=1`.
 
 **Export PNG** downloads the current view, including any zoom, as a 2260 × 1680 image with title, legend and source, ready to post.
+
+## Animated GIF: land to votes
+
+An animation in which the municipal map of winners turns into the Dorling cartogram, where each circle's area shows the votes cast, and back again.
+
+```sh
+node scripts/make_gif.mjs          # latest election, in English and Spanish
+node scripts/make_gif.mjs 2023 --lang es
+```
+
+It writes two sizes per language to `exports/` (not committed). It needs Node, Python with Pillow (`pip install Pillow`) and Playwright, found in a sibling eurostat-map checkout or installed here with `npm install --no-save playwright && npx playwright install chromium`. The page loads D3 and TopoJSON from a CDN, so an internet connection is needed too.
 
 ## Add or update results
 
@@ -118,7 +130,7 @@ The command lists the largest candidacies and the party each one was matched to.
 | [data/templates/](data/templates/) | input template |
 | `data/raw/` | downloaded input files (not committed) |
 | [maps/](maps/) | the viewer |
-| [scripts/](scripts/) | data processing and local server |
+| [scripts/](scripts/) | data processing, local server and GIF animation |
 | [tests/](tests/) | tests of the data processing |
 | [vendor/](vendor/) | eurostat-map build used by the maps |
 
