@@ -163,8 +163,13 @@
                 text-anchor: middle;
                 pointer-events: none;
             }
+            /* room for four columns: eurostat-map's tooltips are 300px wide at most by default */
+            .em-tooltip {
+                --em-tooltip-max-width: 420px;
+            }
             .results {
                 border-collapse: collapse;
+                white-space: nowrap;
             }
             .results td,
             .results th {

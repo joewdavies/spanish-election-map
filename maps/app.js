@@ -116,8 +116,43 @@ async function main() {
     const unmapped = [...results.keys()].filter((code) => !names.has(code))
     if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
 
-    const cities = showNames && !regionNames ? cityLabels(buildGeometry(topology, 'municipalities', WIDTH, HEIGHT)) : null
-    draw({ meta, type, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison })
+    const view = { meta, type, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison }
+    // draw once out of sight to learn the size of the legend and of the footnote, then fit the map around them
+    const obstacles = await measureObstacles(view)
+    view.geometry = buildGeometry(topology, level, WIDTH, HEIGHT, obstacles)
+    const cities = showNames && !regionNames ? cityLabels(buildGeometry(topology, 'municipalities', WIDTH, HEIGHT, obstacles)) : null
+    draw({ ...view, cities, obstacles })
+}
+
+/** The rectangles of the legend, the Canary Islands box and the footnote, with some room around them. */
+async function measureObstacles(view) {
+    const visible = document.getElementById('map')
+    const draft = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    draft.id = 'draft'
+    draft.setAttribute('style', 'position: absolute; left: -20000px; top: 0')
+    document.body.appendChild(draft)
+    await new Promise((resolve) => draw({ ...view, draft: resolve }))
+    const origin = draft.getBoundingClientRect()
+    const scale = origin.width / WIDTH || 1
+    // symbols reach beyond the land they stand on
+    const room = MAPS[view.type].symbols ? (view.dorling ? 28 : 18) : 8
+    const rectangles = [...draft.querySelectorAll('#em-legend-background, #em-footnote')].map((element) => {
+        const r = element.getBoundingClientRect()
+        return {
+            x0: (r.left - origin.left) / scale - room,
+            y0: (r.top - origin.top) / scale - room,
+            x1: (r.right - origin.left) / scale + room,
+            y1: (r.bottom - origin.top) / scale + room,
+        }
+    })
+    const inset = insetFrame(HEIGHT)
+    rectangles.push({ x0: inset.x - room, y0: inset.y - room, x1: inset.x + inset.width + room, y1: inset.y + inset.height + room })
+    draft.closest('.em-map-wrapper')?.remove()
+    draft.remove()
+    // the draft map made its own tooltip, outside the svg
+    document.getElementById('em-tooltip-draft')?.remove()
+    visible.replaceChildren()
+    return rectangles
 }
 
 function readResults(rows, parties, names) {
@@ -191,7 +226,7 @@ function tooltipFunction(results, parties) {
     }
 }
 
-function draw({ meta, type, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison }) {
+function draw({ meta, type, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison, obstacles, draft }) {
     const municipal = level === 'municipalities'
     const symbols = MAPS[type].symbols
     const codes = parties.map((p) => p.id)
@@ -234,7 +269,9 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     // the further views of analysis.js bring their own geometry layers and settings
     let view
     if (ANALYSIS[type]) {
-        const context = { mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, showNames, width: WIDTH, height: HEIGHT, left: 315 }
+        // cell cartograms keep to the right of the legend (the first obstacle)
+        const left = obstacles ? obstacles[0].x1 : 315
+        const context = { obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, showNames, width: WIDTH, height: HEIGHT, left }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison) {
@@ -248,7 +285,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
 
     const map = eurostatmap
         .map(view ? view.mapType : mapTypes[type])
-        .svgId('map')
+        .svgId(draft ? 'draft' : 'map')
         .width(WIDTH)
         .height(HEIGHT)
         .title(t(meta.title, meta.titleEs || meta.title))
@@ -258,7 +295,13 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
                 : `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}, ${t('by', 'por')} ${LEVELS[level].toLowerCase()}` +
                       (shaded ? t(', shaded by vote share', ', sombreado según el porcentaje de voto') : '')
         )
-        .footnote(`${status}${t('Source', 'Fuente')}: ${meta.source}. ${t('Geometry', 'Cartografía')}: IGN (es-atlas).`)
+        .footnote(
+            `${status}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}. ${t('Geometry', 'Cartografía')}: ` +
+                `${link('https://www.ign.es', 'IGN')} (${link('https://github.com/martgnz/es-atlas', 'es-atlas')}).`
+        )
+        // the footnote is complete as it is: no disclaimer on hovering it, and no second source link
+        .footnoteTooltipText(false)
+        .showSourceLink(false)
         .geometries(view ? view.layers : shown)
         .projectionFunction(d3.geoIdentity())
         .zoomExtent([1, 25])
@@ -354,6 +397,13 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         }
     }
 
+    if (draft) {
+        // measuring only: the legend does not depend on where Dorling would move the symbols
+        map.onBuild(() => setTimeout(draft))
+        map.build()
+        return
+    }
+
     // a Dorling cartogram is arranged in the background, after the map is built
     let arranged = Promise.resolve()
     if (dorling) {
@@ -375,6 +425,14 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     map.onBuild(() => arranged.then(() => setupExport(map, [meta.election, ...nameParts])))
     map.build()
     window.electionMap = map // handy in the console
+}
+
+const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">${escapeHtml(text)}</a>`
+
+/** The source of the figures, linked when it is the Ministry of the Interior. */
+function sourceLink(source) {
+    if (!source.startsWith('Ministerio del Interior')) return escapeHtml(source)
+    return link('https://infoelectoral.interior.gob.es', source)
 }
 
 function setupNamesControl(checked, visible, label) {

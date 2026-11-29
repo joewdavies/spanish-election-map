@@ -271,16 +271,15 @@ function contiguousView(context) {
     const { results, parties, legend, geometry, values } = context
     const value = (f) => results.get(f.id)?.valid || 0
     const path = d3.geoPath()
-    const collection = (features) => ({ type: 'FeatureCollection', features })
     const mainland = geometry.regions.filter((f) => !isCanaryProvince(f.id))
     const islands = geometry.regions.filter((f) => isCanaryProvince(f.id))
 
-    // stretch the mainland, then fit it back into the room it had
+    // stretch the mainland, then give the new shape all the room around the legend and the Canary Islands
     const stretched = eurostatmap.contiguousCartogram(mainland, value, { iterations: 8 })
-    const [[x0, y0], [x1, y1]] = path.bounds(collection(mainland))
-    const [[a, b], [c, d]] = path.bounds(collection(stretched))
-    const scale = Math.min((x1 - x0) / (c - a), (y1 - y0) / (d - b))
-    const fit = ([x, y]) => [(x0 + x1) / 2 + scale * (x - (a + c) / 2), (y0 + y1) / 2 + scale * (y - (b + d) / 2)]
+    const { k, tx, ty } = context.obstacles
+        ? fitAround(outlinePoints(stretched, (p) => p), { x0: 10, y0: 62, x1: context.width - 10, y1: context.height - 10 }, context.obstacles)
+        : { k: 1, tx: 0, ty: 0 }
+    const fit = ([x, y]) => [k * x + tx, k * y + ty]
     const transform = (features, fn) => {
         const walk = (coords) => (typeof coords[0] === 'number' ? fn(coords) : coords.map(walk))
         return features.map((f) => ({ ...f, geometry: { type: f.geometry.type, coordinates: walk(f.geometry.coordinates) } }))
