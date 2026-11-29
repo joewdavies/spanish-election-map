@@ -2,15 +2,17 @@
 
 Thematic maps of Spanish general election (Congress) results, drawn with [eurostat-map](https://github.com/eurostat/eurostat-map).
 
+**[Open the maps](https://joewdavies.github.io/spanish-election-map/maps/)**
+
 | Map | Technique | Default level |
 | --- | --- | --- |
-| Winning party | categorical choropleth | municipalities |
-| Vote share of one party | choropleth | municipalities |
-| Turnout | choropleth | municipalities |
-| Striped circles | proportional symbols: area ∝ votes, stripe areas ∝ party shares | provinces |
-| Pie charts | proportional pie charts | provinces |
-| Dorling cartogram | non-overlapping circles, coloured by winner | provinces |
-| Striped areas | stripe composition map | provinces |
+| [Winning party](https://joewdavies.github.io/spanish-election-map/maps/?map=winner) | categorical choropleth | municipalities |
+| [Vote share of one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | choropleth | municipalities |
+| [Turnout](https://joewdavies.github.io/spanish-election-map/maps/?map=turnout) | choropleth | municipalities |
+| [Striped circles](https://joewdavies.github.io/spanish-election-map/maps/?map=striped) | proportional symbols: area ∝ votes, stripe areas ∝ party shares | provinces |
+| [Pie charts](https://joewdavies.github.io/spanish-election-map/maps/?map=pie) | proportional pie charts | provinces |
+| [Dorling cartogram](https://joewdavies.github.io/spanish-election-map/maps/?map=dorling) | non-overlapping circles, coloured by winner | provinces |
+| [Striped areas](https://joewdavies.github.io/spanish-election-map/maps/?map=stripes) | stripe composition map | provinces |
 
 Every map is available for municipalities, provinces and autonomous communities. Striped circles and pie charts can also be drawn as Dorling cartograms.
 
@@ -18,7 +20,7 @@ Every map is available for municipalities, provinces and autonomous communities.
 
 | I want to… | Go to |
 | --- | --- |
-| view and export the maps | [View the maps](#view-the-maps) |
+| view and export the maps | [online](https://joewdavies.github.io/spanish-election-map/maps/) · [run them locally](#view-the-maps) |
 | load new results | [Add or update results](#add-or-update-results) |
 | use the 2023 figures | [municipalities](data/results/2023/municipalities.csv) · [provinces](data/results/2023/provinces.csv) · [autonomous communities](data/results/2023/ccaa.csv) · [parties and details](data/results/2023/meta.json) |
 | change a party's colour, name or order | [config/parties-2023.json](config/parties-2023.json) · [config/parties-2026.json](config/parties-2026.json) |
@@ -30,6 +32,10 @@ Every map is available for municipalities, provinces and autonomous communities.
 | map other custom boundaries | [custom geometries](https://eurostat.github.io/eurostat-map/docs/reference.html#custom-geometries) |
 
 ## View the maps
+
+Online: <https://joewdavies.github.io/spanish-election-map/maps/>. Changes pushed to `main` are published there by GitHub Pages after a few minutes.
+
+To run them locally, for example to check new results before publishing:
 
 ```sh
 python scripts/serve.py
