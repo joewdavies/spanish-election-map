@@ -231,8 +231,27 @@ function draw({ meta, type, level, parties, party, dorling, geometry, results })
     if (dorling) map.dorling(true).dorlingSettings({ animate: false, padding: municipal ? 0 : 0.5 })
 
     map.tooltip().textFunction = tooltipFunction(results, parties)
+    map.onBuild(() => setupExport(map, [meta.election, type === 'share' ? `share-${party.id}` : type, level, dorling && type !== 'dorling' ? 'dorling' : '']))
     map.build()
     window.electionMap = map // handy in the console
+}
+
+/** The button downloads the map as it is on screen (zoom included), at twice its size, for posting elsewhere. */
+function setupExport(map, nameParts) {
+    const button = document.getElementById('export')
+    const filename = ['spain', ...nameParts].filter(Boolean).join('-')
+    button.disabled = false
+    button.onclick = async () => {
+        button.disabled = true
+        try {
+            await map.exportMapToPNG(2 * WIDTH, 2 * HEIGHT, filename)
+        } catch (error) {
+            console.error(error)
+            alert(`The map could not be exported: ${error.message}`)
+        } finally {
+            button.disabled = false
+        }
+    }
 }
 
 /** Two or three round numbers spanning the range of the symbol sizes. */

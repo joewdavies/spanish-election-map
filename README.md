@@ -14,6 +14,21 @@ Thematic maps of Spanish general election (Congress) results, drawn with [eurost
 
 Every map is available for municipalities, provinces and autonomous communities. Striped circles and pie charts can also be drawn as Dorling cartograms.
 
+## Where to find things
+
+| I want to… | Go to |
+| --- | --- |
+| view and export the maps | [View the maps](#view-the-maps) |
+| load new results | [Add or update results](#add-or-update-results) |
+| use the 2023 figures | [municipalities](data/results/2023/municipalities.csv) · [provinces](data/results/2023/provinces.csv) · [autonomous communities](data/results/2023/ccaa.csv) · [parties and details](data/results/2023/meta.json) |
+| change a party's colour, name or order | [config/parties-2023.json](config/parties-2023.json) · [config/parties-2026.json](config/parties-2026.json) |
+| change a map's design | [maps/app.js](maps/app.js) (map types, legends, circle sizes) · [maps/geometry.js](maps/geometry.js) (projection, Canary Islands box) · [maps/index.html](maps/index.html) (controls and styles) |
+| reuse the boundaries | [data/geometry/spain.topojson](data/geometry/spain.topojson) |
+| see how results are processed | [scripts/build_data.py](scripts/build_data.py) · [CSV template](data/templates/results-template.csv) · [tests](tests/test_build_data.py) |
+| learn about the mapping library | [eurostat-map](https://github.com/eurostat/eurostat-map) · [reference](https://eurostat.github.io/eurostat-map/docs/reference.html) |
+| make striped circles in another project | [documentation](https://eurostat.github.io/eurostat-map/docs/reference.html#striped-circles) · [live example](https://eurostat.github.io/eurostat-map/examples/view.html?example=composition/striped-circles.html) |
+| map other custom boundaries | [custom geometries](https://eurostat.github.io/eurostat-map/docs/reference.html#custom-geometries) |
+
 ## View the maps
 
 ```sh
@@ -21,6 +36,8 @@ python scripts/serve.py
 ```
 
 then open <http://localhost:8000/maps/>. The selection is kept in the URL, e.g. `?election=2023&map=striped&level=ccaa&dorling=1`.
+
+**Export PNG** downloads the current view, including any zoom, as a 2200 × 1680 image with title, legend and source, ready to post.
 
 ## Add or update results
 
@@ -35,6 +52,8 @@ python scripts/build_data.py 2023 --zip data/raw/02202307_MUNI.zip
 These files are published after the election. Province totals and seats come from the official province records, which include votes cast from abroad; municipal figures do not.
 
 ### From a CSV (election night, or any other source)
+
+The Ministry of the Interior shows provisional 2026 results at [resultados.29neleccionesgenerales.es](https://resultados.29neleccionesgenerales.es).
 
 Fill in a file like [data/templates/results-template.csv](data/templates/results-template.csv), one row per area and party:
 
@@ -63,17 +82,19 @@ The command lists the largest candidacies and the party each one was matched to.
 
 [config/parties-2026.json](config/parties-2026.json) was prepared before any 2026 results file was available: check its matching against the first real data, and its colours for the new candidacies.
 
-## Contents
+## Folders
 
-```
-config/             parties of each election
-data/geometry/      municipalities, provinces and communities (TopoJSON)
-data/results/       CSV files read by the maps
-data/raw/           downloaded input files (not committed)
-maps/               the viewer
-scripts/            data processing and local server
-vendor/             eurostat-map build used by the maps
-```
+| Folder | Content |
+| --- | --- |
+| [config/](config/) | parties of each election |
+| [data/geometry/](data/geometry/) | municipalities, provinces and communities (TopoJSON) |
+| [data/results/](data/results/) | CSV files read by the maps |
+| [data/templates/](data/templates/) | input template |
+| `data/raw/` | downloaded input files (not committed) |
+| [maps/](maps/) | the viewer |
+| [scripts/](scripts/) | data processing and local server |
+| [tests/](tests/) | tests of the data processing |
+| [vendor/](vendor/) | eurostat-map build used by the maps |
 
 ## eurostat-map version
 
@@ -91,5 +112,6 @@ python -m unittest discover -s tests
 
 ## Sources
 
-- Results: Ministerio del Interior, Spain.
-- Geometry: [es-atlas](https://github.com/martgnz/es-atlas) 0.6.0 (MIT), from data of the Instituto Geográfico Nacional (CC BY 4.0). Gibraltar is left out. The Canary Islands are moved into a frame. Areas numbered 53xxx are territories shared between municipalities, with no results of their own.
+- Results: Ministerio del Interior, Spain, [infoelectoral](https://infoelectoral.interior.gob.es).
+- Geometry: [es-atlas](https://github.com/martgnz/es-atlas) 0.6.0 (MIT), from data of the [Instituto Geográfico Nacional](https://www.ign.es) (CC BY 4.0). Gibraltar is left out. The Canary Islands are moved into a frame. Areas numbered 53xxx are territories shared between municipalities, with no results of their own.
+- Striped circle symbol: [StripedCircle](https://github.com/jgaffuri/StripedCircle) by Julien Gaffuri.
