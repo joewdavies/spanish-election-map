@@ -1,220 +1,250 @@
 <!doctype html>
 <html lang="en">
-    <head>
-        <meta charset="UTF-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-        <title data-es="Mapas electorales de España">Spanish election maps</title>
-        <style>
-            body {
-                margin: 0;
-                padding: 16px;
-                font-family: Arial, Helvetica, sans-serif;
-            }
-            nav {
-                display: flex;
-                flex-wrap: wrap;
-                align-items: center;
-                gap: 10px 18px;
-                margin-bottom: 14px;
-                font-size: 13px;
-                color: #555555;
-            }
-            nav label {
-                display: inline-flex;
-                align-items: center;
-                gap: 6px;
-            }
-            /* controls look like eurostat-map's boxes and buttons */
-            nav select,
-            nav button {
-                height: 32px;
-                border: 1px solid #d5d5d5;
-                border-radius: 5px;
-                background-color: #ffffff;
-                box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-                font: inherit;
-                color: #222222;
-                cursor: pointer;
-            }
-            nav select {
-                appearance: none;
-                padding: 0 30px 0 10px;
-                background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.5'/%3E%3C/svg%3E");
-                background-repeat: no-repeat;
-                background-position: right 10px center;
-            }
-            nav button {
-                padding: 0 16px;
-                font-weight: bold;
-                background-color: #333333;
-                border-color: #333333;
-                color: #ffffff;
-            }
-            nav select:hover {
-                border-color: #999999;
-            }
-            nav button:hover:not(:disabled) {
-                background-color: #000000;
-            }
-            nav button:disabled {
-                opacity: 0.45;
-                cursor: default;
-            }
-            nav input[type='checkbox'] {
-                width: 16px;
-                height: 16px;
-                margin: 0;
-                accent-color: #333333;
-                cursor: pointer;
-            }
-            nav select:focus-visible,
-            nav button:focus-visible,
-            nav input:focus-visible {
-                outline: 2px solid #1a5fd0;
-                outline-offset: 2px;
-            }
-            nav [hidden] {
-                display: none;
-            }
-            #map-container {
-                max-width: 1130px;
-            }
-            #map {
-                max-width: 100%;
-                height: auto;
-            }
-            /* eurostat-map custom geometries: the layers drawn over the statistical regions */
-            #map .regions path {
-                stroke: #ffffff;
-                stroke-width: 0.4px;
-                vector-effect: non-scaling-stroke;
-            }
-            #map .regions.municipalities path {
-                stroke-width: 0.05px;
-            }
-            #map .regions.backdrop path {
-                fill: #eeeeee;
-                stroke: #cccccc;
-            }
-            #map .regions.backdrop.municipalities path {
-                stroke-width: 0.1px;
-            }
-            #map .borders path {
-                fill: none;
-                stroke: #333333;
-                stroke-width: 0.8px;
-                stroke-linejoin: round;
-                vector-effect: non-scaling-stroke;
-                pointer-events: none;
-            }
-            #map .borders.thin path {
-                stroke: #666666;
-                stroke-width: 0.35px;
-            }
-            #map .borders.coast path {
-                stroke: #777777;
-                stroke-width: 0.4px;
-            }
-            /* the Canary Islands box is drawn exactly like the legend box (eurostat-map's .em-legend-background) */
-            #map .inset-box path {
-                fill: white;
-                stroke: none;
-                opacity: 0.9;
-                filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25));
-                pointer-events: none;
-            }
-            #map .regions.seats path,
-            #map .regions.cartogram path {
-                stroke: #ffffff;
-                stroke-width: 1px;
-            }
-            #map .borders.seat-outlines path {
-                stroke: #222222;
-                stroke-width: 1.4px;
-                stroke-linecap: round;
-            }
-            #map .regions.anchors path {
-                fill: transparent;
-                stroke: none;
-            }
-            #map .tiles path {
-                fill: #eeeeee;
-                stroke: #bbbbbb;
-                stroke-width: 1px;
-            }
-            #map .em-label-cell,
-            #map .em-label-halo-cell {
-                font-size: 10px;
-                font-weight: bold;
-                text-anchor: middle;
-                pointer-events: none;
-            }
-            #map .em-label-inset-title,
-            #map .em-label-halo-inset-title {
-                font-size: 12px;
-                text-anchor: start;
-                fill: #333333;
-                pointer-events: none;
-            }
-            #map .em-label-city,
-            #map .em-label-halo-city {
-                font-size: 12px;
-                font-weight: bold;
-                pointer-events: none;
-            }
-            /* room for four columns: eurostat-map's tooltips are 300px wide at most by default */
-            .em-tooltip {
-                --em-tooltip-max-width: 420px;
-            }
-            .results {
-                border-collapse: collapse;
-                white-space: nowrap;
-            }
-            .results td,
-            .results th {
-                padding: 1px 6px;
-                text-align: right;
-            }
-            .results td:first-child {
-                text-align: left;
-            }
-            .swatch {
-                display: inline-block;
-                width: 10px;
-                height: 10px;
-                margin-right: 5px;
-            }
-            .summary {
-                margin-top: 4px;
-                font-size: 12px;
-            }
-            #message {
-                color: #a00;
-            }
-        </style>
-    </head>
-    <body>
-        <nav>
-            <label><span data-es="Elecciones">Election</span> <select id="select-election"></select></label>
-            <label><span data-es="Mapa">Map</span> <select id="select-map"></select></label>
-            <label><span data-es="Nivel">Level</span> <select id="select-level"></select></label>
-            <label id="measure-control" hidden><span data-es="Comparar">Compare</span> <select id="select-measure"></select></label>
-            <label id="party-control" hidden><span data-es="Partido">Party</span> <select id="select-party"></select></label>
-            <label id="shade-control" hidden><input id="shade" type="checkbox" /> <span data-es="Sombrear según el % de voto del ganador">Shade by winner's % of vote</span></label>
-            <label id="dorling-control" hidden><input id="dorling" type="checkbox" /> <span data-es="Dorling (sin solapes)">Dorling (no overlaps)</span></label>
-            <label id="names-control" hidden><input id="names" type="checkbox" /> <span id="names-label">Place names</span></label>
-            <button id="export" type="button" disabled data-es="Exportar PNG">Export PNG</button>
-        </nav>
-        <p id="message" hidden></p>
-        <div id="map-container"><svg id="map"></svg></div>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title data-es="Mapas electorales de España">Spanish election maps</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 16px;
+        font-family: Arial, Helvetica, sans-serif;
+      }
+      nav {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 10px 18px;
+        margin-bottom: 14px;
+        font-size: 13px;
+        color: #555555;
+      }
+      nav label {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+      }
+      /* controls look like eurostat-map's boxes and buttons */
+      nav select,
+      nav button {
+        height: 32px;
+        border: 1px solid #d5d5d5;
+        border-radius: 5px;
+        background-color: #ffffff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+        font: inherit;
+        color: #222222;
+        cursor: pointer;
+      }
+      nav select {
+        appearance: none;
+        padding: 0 30px 0 10px;
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23555' stroke-width='1.5'/%3E%3C/svg%3E");
+        background-repeat: no-repeat;
+        background-position: right 10px center;
+      }
+      nav button {
+        padding: 0 16px;
+        font-weight: bold;
+        background-color: #333333;
+        border-color: #333333;
+        color: #ffffff;
+      }
+      nav select:hover {
+        border-color: #999999;
+      }
+      nav button:hover:not(:disabled) {
+        background-color: #000000;
+      }
+      nav button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      nav input[type="checkbox"] {
+        width: 16px;
+        height: 16px;
+        margin: 0;
+        accent-color: #333333;
+        cursor: pointer;
+      }
+      nav select:focus-visible,
+      nav button:focus-visible,
+      nav input:focus-visible {
+        outline: 2px solid #1a5fd0;
+        outline-offset: 2px;
+      }
+      nav [hidden] {
+        display: none;
+      }
+      #map-container {
+        max-width: 1130px;
+      }
+      #map {
+        max-width: 100%;
+        height: auto;
+      }
+      /* eurostat-map custom geometries: the layers drawn over the statistical regions */
+      #map .regions path {
+        stroke: #ffffff;
+        stroke-width: 0.4px;
+        vector-effect: non-scaling-stroke;
+      }
+      #map .regions.municipalities path {
+        stroke-width: 0.05px;
+      }
+      #map .regions.backdrop path {
+        fill: #f5f5f5;
+        stroke: #cccccc;
+      }
+      #map .regions.backdrop.municipalities path {
+        stroke-width: 0.1px;
+      }
+      #map .borders path {
+        fill: none;
+        stroke: #333333;
+        stroke-width: 0.8px;
+        stroke-linejoin: round;
+        vector-effect: non-scaling-stroke;
+        pointer-events: none;
+      }
+      #map .borders.thin path {
+        stroke: #666666;
+        stroke-width: 0.35px;
+      }
+      #map .borders.coast path {
+        stroke: #777777;
+        stroke-width: 0.4px;
+      }
+      /* the Canary Islands box is drawn exactly like the legend box (eurostat-map's .em-legend-background) */
+      #map .inset-box path {
+        fill: white;
+        stroke: none;
+        opacity: 0.9;
+        filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25));
+        pointer-events: none;
+      }
+      #map .regions.seats path,
+      #map .regions.cartogram path {
+        stroke: #ffffff;
+        stroke-width: 1px;
+      }
+      #map .borders.seat-outlines path {
+        stroke: #222222;
+        stroke-width: 1.4px;
+        stroke-linecap: round;
+      }
+      #map .regions.anchors path {
+        fill: transparent;
+        stroke: none;
+      }
+      #map .tiles path {
+        fill: #eeeeee;
+        stroke: #bbbbbb;
+        stroke-width: 1px;
+      }
+      #map .em-label-cell,
+      #map .em-label-halo-cell {
+        font-size: 10px;
+        font-weight: bold;
+        text-anchor: middle;
+        pointer-events: none;
+      }
+      #map .em-label-inset-title,
+      #map .em-label-halo-inset-title {
+        font-size: 12px;
+        text-anchor: start;
+        fill: #333333;
+        pointer-events: none;
+      }
+      #map .em-label-city,
+      #map .em-label-halo-city {
+        font-size: 12px;
+        font-weight: bold;
+        pointer-events: none;
+      }
+      /* room for four columns: eurostat-map's tooltips are 300px wide at most by default */
+      .em-tooltip {
+        --em-tooltip-max-width: 420px;
+      }
+      .results {
+        border-collapse: collapse;
+        white-space: nowrap;
+      }
+      .results td,
+      .results th {
+        padding: 1px 6px;
+        text-align: right;
+      }
+      .results td:first-child {
+        text-align: left;
+      }
+      .swatch {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 5px;
+      }
+      .summary {
+        margin-top: 4px;
+        font-size: 12px;
+      }
+      #message {
+        color: #a00;
+      }
+    </style>
+  </head>
+  <body>
+    <nav>
+      <label
+        ><span data-es="Elecciones">Election</span>
+        <select id="select-election"></select
+      ></label>
+      <label
+        ><span data-es="Mapa">Map</span>
+        <select id="select-map"></select
+      ></label>
+      <label
+        ><span data-es="Nivel">Level</span>
+        <select id="select-level"></select
+      ></label>
+      <label id="measure-control" hidden
+        ><span data-es="Comparar">Compare</span>
+        <select id="select-measure"></select
+      ></label>
+      <label id="party-control" hidden
+        ><span data-es="Partido">Party</span>
+        <select id="select-party"></select
+      ></label>
+      <label id="shade-control" hidden
+        ><input id="shade" type="checkbox" />
+        <span data-es="Sombrear según el % de voto del ganador"
+          >Shade by winner's % of vote</span
+        ></label
+      >
+      <label id="dorling-control" hidden
+        ><input id="dorling" type="checkbox" />
+        <span data-es="Dorling (sin solapes)"
+          >Dorling (no overlaps)</span
+        ></label
+      >
+      <label id="names-control" hidden
+        ><input id="names" type="checkbox" />
+        <span id="names-label">Place names</span></label
+      >
+      <button id="export" type="button" disabled data-es="Exportar PNG">
+        Export PNG
+      </button>
+    </nav>
+    <p id="message" hidden></p>
+    <div id="map-container"><svg id="map"></svg></div>
 
-        <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-        <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
-        <script src="../vendor/eurostatmap.min.js"></script>
-        <script src="i18n.js"></script>
-        <script src="geometry.js"></script>
-        <script src="names.js"></script>
-        <script src="analysis.js"></script>
-        <script src="app.js"></script>
-    </body>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+    <script src="../vendor/eurostatmap.min.js"></script>
+    <script src="i18n.js"></script>
+    <script src="geometry.js"></script>
+    <script src="names.js"></script>
+    <script src="analysis.js"></script>
+    <script src="app.js"></script>
+  </body>
 </html>

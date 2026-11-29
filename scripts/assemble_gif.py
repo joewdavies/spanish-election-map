@@ -24,7 +24,7 @@ def palette_for(colours):
     """One palette for every frame, so that colours do not flicker. It is built from the exact colours of the parties,
     which a palette taken from the picture would lose where a party covers little of it, and their mixes at edges."""
     parties = [rgb(c) for c in colours]
-    white, land = (255, 255, 255), rgb("#eeeeee")
+    white, land = (255, 255, 255), rgb("#f5f5f5")
     entries = [white, land, *parties]
     # greys for text, stopping short of white so that the background stays pure
     entries += [(v, v, v) for v in range(0, 240, 6)]

@@ -60,10 +60,10 @@ async function prepare({ election, lang, width, height }) {
     const scale = origin.width / width
 
     const circles = new Map()
-    for (const element of document.querySelectorAll('#map g.em-pie[id^="pie_"]')) {
-        const r = (element.querySelector('.piechart') || element).getBoundingClientRect()
-        if (!r.width) continue
-        circles.set(element.id.replace('pie_', ''), {
+    for (const anchor of document.querySelectorAll('#map g.em-centroid[id^="ps"]')) {
+        const r = anchor.firstElementChild?.getBoundingClientRect()
+        if (!r?.width) continue
+        circles.set(anchor.id.slice(2), {
             x: (r.left + r.width / 2 - origin.left) / scale,
             y: (r.top + r.height / 2 - origin.top) / scale,
             r: r.width / 2 / scale,
@@ -121,7 +121,7 @@ async function prepare({ election, lang, width, height }) {
     shapes.sort((a, b) => b.area - a.area)
     const borders = [...document.querySelectorAll('#map .borders path')].map((element) => {
         const css = getComputedStyle(element)
-        return { path: new Path2D(element.getAttribute('d')), stroke: css.stroke, width: parseFloat(css.strokeWidth) }
+        return { path: new Path2D(element.getAttribute('d')), stroke: css.stroke, width: parseFloat(css.strokeWidth), coast: !!element.closest('.coast') }
     })
     const frame = insetFrame(height)
     const won = new Set(winner.values())
@@ -171,17 +171,17 @@ async function prepare({ election, lang, width, height }) {
         // the land stays behind the circles, in grey
         if (t > 0) {
             g.globalAlpha = t
-            g.fillStyle = '#eeeeee'
+            g.fillStyle = '#f5f5f5'
             for (const s of shapes) g.fill(s.full)
         }
+        // internal borders fade away; the coast stays, to show the shape of the country
         const bordersLeft = Math.max(0, 1 - t * 2.5)
-        if (bordersLeft > 0) {
-            g.globalAlpha = bordersLeft
-            for (const line of borders) {
-                g.strokeStyle = line.stroke
-                g.lineWidth = line.width
-                g.stroke(line.path)
-            }
+        for (const line of borders) {
+            if (!line.coast && !bordersLeft) continue
+            g.globalAlpha = line.coast ? 1 : bordersLeft
+            g.strokeStyle = line.stroke
+            g.lineWidth = line.width
+            g.stroke(line.path)
         }
         g.globalAlpha = 1
         g.lineJoin = 'round'

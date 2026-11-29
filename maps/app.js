@@ -127,8 +127,9 @@ async function main() {
     if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
 
     const view = { meta, type, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison }
-    // draw once out of sight to learn the size of the legend and of the footnote, then fit the map around them
-    const obstacles = await measureObstacles(view)
+    // draw once out of sight to learn the size of the legend and of the footnote, then fit the map around them. The
+    // shaded legend is the larger one: measuring it keeps the map in place when the shading is switched on or off
+    const obstacles = await measureObstacles({ ...view, shaded: !!MAPS[type].shadable })
     view.geometry = buildGeometry(topology, level, WIDTH, HEIGHT, obstacles, merged)
     // names are drawn even when switched off, so that switching them on needs no redrawing
     const cities = !dorling && !regionNames ? cityLabels(view.geometry.project) : null
@@ -223,7 +224,17 @@ function setupControls({ elections, election, available, type, level, levels, pa
     }
     checkbox('dorling', dorling, MAPS[type].symbols && type !== 'dorling')
     checkbox('shade', shaded, !!MAPS[type].shadable)
+    // shading only changes colours: draw() offers to apply it to the map already there
+    document.getElementById('shade').onchange = ({ target }) => {
+        params.set('shade', target.checked ? '1' : '0')
+        if (!reshade) return (location.search = params)
+        history.replaceState(null, '', `?${params}`)
+        reshade(target.checked)
+    }
 }
+
+// set once a map which can be shaded has been built: (on) => void
+let reshade
 
 function tooltipFunction(results, parties) {
     return (region) => {
@@ -278,7 +289,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         meta.status === 'provisional'
             ? `${t('Provisional results', 'Resultados provisionales')} (${new Date(meta.generated).toLocaleString(LOCALE)}). `
             : ''
-    const mapTypes = { winner: 'categorical', share: 'choropleth', turnout: 'choropleth', striped: 'pie', pie: 'pie', dorling: shaded ? 'ps' : 'pie', stripes: 'stripe' }
+    const mapTypes = { winner: 'categorical', share: 'choropleth', turnout: 'choropleth', striped: 'pie', pie: 'pie', dorling: 'ps', stripes: 'stripe' }
     const sizes = (dorling ? DORLING_SIZES : SIZES)[level]
     // legend: in the left column, high enough for a long one to end above the Canary Islands box
     const legend = { x: 10, y: 75, boxOpacity: 0.9 }
@@ -304,18 +315,21 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         view = ANALYSIS[type](context)
     }
 
+    const subtitle = (shading) =>
+        `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}, ${t('by', 'por')} ${LEVELS[level].toLowerCase()}` +
+        (shading ? t(', shaded by vote share', ', sombreado según el porcentaje de voto') : '')
+    // the parties which won somewhere, in their order
+    const winners = [...codes, 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
+    // settings of the winner maps which depend on the shading
+    let applyShading
+
     const map = eurostatmap
         .map(view ? view.mapType : mapTypes[type])
         .svgId(draft ? 'draft' : 'map')
         .width(WIDTH)
         .height(HEIGHT)
         .title(t(meta.title, meta.titleEs || meta.title))
-        .subtitle(
-            view
-                ? view.subtitle
-                : `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}, ${t('by', 'por')} ${LEVELS[level].toLowerCase()}` +
-                      (shaded ? t(', shaded by vote share', ', sombreado según el porcentaje de voto') : '')
-        )
+        .subtitle(view ? view.subtitle : subtitle(shaded))
         .footnote(
             // IGN asks for its licence to be named: the full wording is in data/geometry/LICENSE.md
             `${status}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}, ${link('https://www.ign.es', 'IGN')} ` +
@@ -340,14 +354,12 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     if (view) {
         view.setup(map)
     } else if (type === 'winner') {
-        const present = [...parties.map((p) => p.id), 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
         map.classToFillStyle({ ...colors, tie: '#444444' }).classToText({ ...labels, tie: t('Tie', 'Empate') })
         map.statData().setData(values((r) => r.winner))
-        if (shaded) {
-            map.categoryShading({ thresholds: SHARE_THRESHOLDS, title: t('% of valid votes', '% de votos válidos') })
-            map.statData('shade').setData(values((r) => r.winnerShare))
-        }
-        map.legend({ ...legend, title: t('Winner', 'Ganador'), order: present })
+        map.statData('shade').setData(values((r) => r.winnerShare))
+        applyShading = (on) => map.categoryShading(on ? { thresholds: SHARE_THRESHOLDS, title: t('% of valid votes', '% de votos válidos') } : false)
+        applyShading(shaded)
+        map.legend({ ...legend, title: t('Winner', 'Ganador'), order: winners })
     } else if (type === 'share' || type === 'turnout') {
         const isShare = type === 'share'
         const thresholds = isShare ? [5, 10, 20, 30, 40, 50] : [55, 60, 65, 70, 75, 80]
@@ -359,42 +371,27 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             .colors(d3.range(thresholds.length + 1).map((i) => ramp(i / thresholds.length)))
         map.statData().setData(values((r) => (isShare ? (100 * r.votes[party.id]) / r.valid : r.census ? (100 * r.voters) / r.census : ':')))
         map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), decimals: 0 })
-    } else if (type === 'dorling' && shaded) {
-        const categories = [...codes, 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
-        map.categoryShading({
-            thresholds: SHARE_THRESHOLDS,
-            title: t('% of valid votes', '% de votos válidos'),
-            colors: { ...colors, tie: '#444444' },
-            labels: { ...labels, tie: t('Tie', 'Empate') },
-            order: categories,
-        })
+    } else if (type === 'dorling') {
+        // one circle per region, sized by all valid votes and coloured by the winner
+        // without shading, each category has a single shade: its own colour
+        applyShading = (on) => {
+            map.categoryShading({
+                thresholds: on ? SHARE_THRESHOLDS : [],
+                title: on ? t('% of valid votes', '% de votos válidos') : undefined,
+                shades: on ? undefined : (color) => [color],
+                colors: { ...colors, tie: '#444444' },
+                labels: { ...labels, tie: t('Tie', 'Empate') },
+                order: winners,
+            })
+            // a darker outline on the shaded map, so that the lightest circles stand out from the land
+            map.psSettings({ stroke: on ? '#555555' : '#ffffff', strokeWidth: municipal ? 0.1 : on ? 0.6 : 1 })
+        }
         map.statData('size').setData(values((r) => r.valid))
         map.statData('color').setData(values((r) => r.winner))
         map.statData('shade').setData(values((r) => r.winnerShare))
-        // a darker outline than on the unshaded map, so that the lightest circles stand out from the land
-        map.psSettings({ minSize: sizes[0], maxSize: sizes[1], stroke: '#555555', strokeWidth: municipal ? 0.1 : 0.6, hoverRing: true })
+        map.psSettings({ minSize: sizes[0], maxSize: sizes[1], hoverRing: true })
+        applyShading(shaded)
         map.legend({ ...legend, colorLegend: { title: t('Winner', 'Ganador') }, sizeLegend: { ...sizeLegend, title: t('Valid votes', 'Votos válidos'), noData: false } })
-    } else if (type === 'dorling') {
-        // one solid circle per region: a composition made of the winner only, sized by all valid votes
-        const categories = [...codes, 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
-        for (const id of categories) map.statData(id).setData(values((r) => (r.winner === id ? r.valid : 0)))
-        map.statCodes(categories)
-            .catColors(Object.fromEntries(categories.map((id) => [id, colors[id] || '#444444'])))
-            .catLabels({ ...labels, tie: t('Tie', 'Empate') })
-        map.compositionSettings({
-            type: 'pie',
-            minSize: sizes[0],
-            maxSize: sizes[1],
-            strokeFill: '#ffffff',
-            strokeWidth: municipal ? 0.1 : 1,
-            hoverOutline: false,
-            hoverRing: true,
-        })
-        map.legend({
-            ...legend,
-            colorLegend: { title: t('Winner', 'Ganador'), noData: false },
-            sizeLegend: { ...sizeLegend, title: t('Valid votes', 'Votos válidos'), noDataText: t('No data', 'Sin datos') },
-        })
     } else {
         // composition maps: one dataset per party, in left-to-right order
         for (const code of codes) map.statData(code).setData(values((r) => r.votes[code]))
@@ -445,10 +442,18 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     map.labels({ labels: mapLabels, halos: true, hideOverlapping: !['seats', 'tiles'].includes(type) })
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, parties)
     const subject = type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-')
-    const nameParts = () => [meta.election, subject, level, dorling && type !== 'dorling' ? 'dorling' : '', shaded ? 'shaded' : '', cities && params.get('names') === '1' ? 'names' : '']
+    const nameParts = () => [meta.election, subject, level, dorling && type !== 'dorling' ? 'dorling' : '', MAPS[type].shadable && params.get('shade') === '1' ? 'shaded' : '', cities && params.get('names') === '1' ? 'names' : '']
     map.onBuild(() => {
         symbolShifts = view?.symbolShifts
         showMapNames(showNames)
+        reshade =
+            applyShading &&
+            ((on) => {
+                applyShading(on)
+                map.restyle()
+                const heading = document.querySelector('#map .em-subtitle')
+                if (heading) heading.textContent = subtitle(on)
+            })
         arranged.then(() => setupExport(map, nameParts))
     })
     map.build()
