@@ -1,9 +1,10 @@
 {
   "election": "2023",
   "title": "General election, 23 July 2023",
+  "titleEs": "Elecciones generales, 23 de julio de 2023",
   "status": "final",
   "source": "Ministerio del Interior",
-  "generated": "2026-11-29T20:34+01:00",
+  "generated": "2026-11-29T21:16+01:00",
   "levels": [
     "municipalities",
     "provinces",

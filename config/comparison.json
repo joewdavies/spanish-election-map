@@ -4,19 +4,65 @@
       "id": "left_alt",
       "label": "Sumar / Frente Amplio, Podemos and allies",
       "color": "#e0218a",
-      "parties": ["sumar", "fa", "podemos", "compromis", "upc"]
+      "parties": [
+        "sumar",
+        "fa",
+        "podemos",
+        "compromis",
+        "upc"
+      ],
+      "labelEs": "Sumar / Frente Amplio, Podemos y aliados"
     },
-    { "id": "erc_bildu_all", "label": "ERC and EH Bildu", "color": "#d98c00", "parties": ["erc", "bildu", "erc_bildu"] }
+    {
+      "id": "erc_bildu_all",
+      "label": "ERC and EH Bildu",
+      "color": "#d98c00",
+      "parties": [
+        "erc",
+        "bildu",
+        "erc_bildu"
+      ],
+      "labelEs": "ERC y EH Bildu"
+    }
   ],
   "swings": [
-    { "id": "pp-psoe", "label": "Between PSOE and PP", "left": ["psoe"], "right": ["pp"], "leftLabel": "PSOE", "rightLabel": "PP" },
+    {
+      "id": "pp-psoe",
+      "label": "Between PSOE and PP",
+      "left": [
+        "psoe"
+      ],
+      "right": [
+        "pp"
+      ],
+      "leftLabel": "PSOE",
+      "rightLabel": "PP",
+      "labelEs": "Entre PSOE y PP",
+      "leftLabelEs": "el PSOE",
+      "rightLabelEs": "el PP"
+    },
     {
       "id": "blocs",
       "label": "Between left and right blocs",
-      "left": ["psoe", "sumar", "fa", "podemos", "compromis", "upc"],
-      "right": ["pp", "vox", "upn", "salf"],
+      "left": [
+        "psoe",
+        "sumar",
+        "fa",
+        "podemos",
+        "compromis",
+        "upc"
+      ],
+      "right": [
+        "pp",
+        "vox",
+        "upn",
+        "salf"
+      ],
       "leftLabel": "the left (PSOE and parties to its left)",
-      "rightLabel": "the right (PP, Vox, UPN, SALF)"
+      "rightLabel": "the right (PP, Vox, UPN, SALF)",
+      "labelEs": "Entre los bloques de izquierda y derecha",
+      "leftLabelEs": "la izquierda (PSOE y partidos a su izquierda)",
+      "rightLabelEs": "la derecha (PP, Vox, UPN, SALF)"
     }
   ]
 }

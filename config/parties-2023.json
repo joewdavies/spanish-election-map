@@ -1,5 +1,6 @@
 {
   "title": "General election, 23 July 2023",
+  "titleEs": "Elecciones generales, 23 de julio de 2023",
   "otherColor": "#bdbdbd",
   "parties": [
     { "id": "sumar", "label": "Sumar", "color": "#e0218a", "match": ["SUMAR"] },

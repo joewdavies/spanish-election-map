@@ -1,0 +1,21 @@
+// English and Spanish. Spanish is used when the browser asks for it first; ?lang=es or ?lang=en overrides that.
+
+const requested = new URLSearchParams(location.search).get('lang') || navigator.languages?.[0] || navigator.language || 'en'
+const LANG = requested.toLowerCase().startsWith('es') ? 'es' : 'en'
+const LOCALE = LANG === 'es' ? 'es-ES' : 'en-GB'
+
+/** The text in the page's language. Both are written where they are used. */
+const t = (english, spanish) => (LANG === 'es' ? spanish : english)
+
+const formatNumber = (value, decimals) =>
+    // Spanish usually leaves four-digit numbers ungrouped; in tables of votes, group them like the rest
+    value.toLocaleString(LOCALE, {
+        useGrouping: 'always',
+        ...(decimals === undefined ? {} : { minimumFractionDigits: decimals, maximumFractionDigits: decimals }),
+    })
+
+// the texts of the page itself carry their Spanish version in a data-es attribute
+document.documentElement.lang = LANG
+if (LANG === 'es') {
+    for (const element of document.querySelectorAll('[data-es]')) element.textContent = element.dataset.es
+}

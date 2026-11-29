@@ -1,5 +1,6 @@
 {
   "title": "General election, 29 November 2026",
+  "titleEs": "Elecciones generales, 29 de noviembre de 2026",
   "otherColor": "#bdbdbd",
   "parties": [
     { "id": "podemos", "label": "Podemos", "color": "#6a2c70", "match": ["PODEMOS( .*)?"] },

@@ -28,6 +28,10 @@ Further views:
 | Change | gain or loss in percentage points since the previous election | needs two elections |
 | Swing arrows | swing between two parties or blocs, or one party's gain or loss | needs two elections |
 
+**Place names** adds the main cities to geographic maps (`names=1`); the seat and tile maps show province names, which can be turned off.
+
+The page is in Spanish for browsers set to Spanish, and in English otherwise; add `lang=es` or `lang=en` to a link to choose.
+
 The two maps of change appear once a later election is loaded. [config/comparison.json](config/comparison.json) says which parties are compared together (for example Sumar with Frente Amplio, Podemos and their allies) and defines the swings.
 
 Every map in the first table is available for municipalities, provinces and autonomous communities. Striped circles and pie charts can also be drawn as Dorling cartograms.

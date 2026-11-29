@@ -5,23 +5,27 @@ const WIDTH = 1130
 const HEIGHT = 840
 
 const MAPS = {
-    winner: { label: 'Winning party (choropleth)', level: 'municipalities', shadable: true },
-    share: { label: 'Vote share of one party (choropleth)', level: 'municipalities' },
-    turnout: { label: 'Turnout (choropleth)', level: 'municipalities' },
-    striped: { label: 'Striped circles', level: 'provinces', symbols: true },
-    pie: { label: 'Pie charts', level: 'provinces', symbols: true },
-    dorling: { label: 'Dorling cartogram of winners', level: 'provinces', symbols: true, shadable: true },
-    stripes: { label: 'Striped areas (composition)', level: 'provinces' },
-    faded: { label: 'Winners faded by number of votes', level: 'municipalities' },
-    blend: { label: 'Three-party blend (PP, PSOE, Vox)', level: 'municipalities' },
-    contiguous: { label: 'Contiguous cartogram (area follows votes)', level: 'provinces', levels: ['provinces', 'ccaa'] },
-    seats: { label: 'Seat cartogram (one hexagon per seat)', level: 'provinces', levels: ['provinces'], needs: 'seats' },
-    tiles: { label: 'Tile map of striped circles', level: 'provinces', levels: ['provinces'] },
-    change: { label: 'Change since the previous election', level: 'provinces', needs: 'previous' },
-    swing: { label: 'Swing arrows', level: 'provinces', needs: 'previous' },
+    winner: { label: t('Winning party (choropleth)', 'Partido ganador (coropletas)'), level: 'municipalities', shadable: true },
+    share: { label: t('Vote share of one party (choropleth)', 'Porcentaje de voto de un partido (coropletas)'), level: 'municipalities' },
+    turnout: { label: t('Turnout (choropleth)', 'Participación (coropletas)'), level: 'municipalities' },
+    striped: { label: t('Striped circles', 'Círculos rayados'), level: 'provinces', symbols: true },
+    pie: { label: t('Pie charts', 'Gráficos circulares'), level: 'provinces', symbols: true },
+    dorling: { label: t('Dorling cartogram of winners', 'Cartograma de Dorling de los ganadores'), level: 'provinces', symbols: true, shadable: true },
+    stripes: { label: t('Striped areas (composition)', 'Áreas rayadas (composición)'), level: 'provinces' },
+    faded: { label: t('Winners faded by number of votes', 'Ganadores atenuados según el número de votos'), level: 'municipalities' },
+    blend: { label: t('Three-party blend (PP, PSOE, Vox)', 'Mezcla de tres partidos (PP, PSOE, Vox)'), level: 'municipalities' },
+    contiguous: { label: t('Contiguous cartogram (area follows votes)', 'Cartograma contiguo (superficie según los votos)'), level: 'provinces', levels: ['provinces', 'ccaa'] },
+    seats: { label: t('Seat cartogram (one hexagon per seat)', 'Cartograma de escaños (un hexágono por escaño)'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
+    tiles: { label: t('Tile map of striped circles', 'Mapa de teselas con círculos rayados'), level: 'provinces', levels: ['provinces'] },
+    change: { label: t('Change since the previous election', 'Cambio desde las elecciones anteriores'), level: 'provinces', needs: 'previous' },
+    swing: { label: t('Swing arrows', 'Flechas de trasvase'), level: 'provinces', needs: 'previous' },
 }
 
-const LEVELS = { municipalities: 'Municipalities', provinces: 'Provinces', ccaa: 'Autonomous communities' }
+const LEVELS = {
+    municipalities: t('Municipalities', 'Municipios'),
+    provinces: t('Provinces', 'Provincias'),
+    ccaa: t('Autonomous communities', 'Comunidades autónomas'),
+}
 
 // classes of the winner's share of valid votes (%), from the lightest to the darkest shade
 const SHARE_THRESHOLDS = [30, 40, 50, 60]
@@ -32,15 +36,15 @@ const SIZES = { municipalities: [0.8, 26], provinces: [6, 34], ccaa: [9, 44] }
 const DORLING_SIZES = { municipalities: [0.8, 24], provinces: [10, 62], ccaa: [14, 68] }
 
 const params = new URLSearchParams(location.search)
-const number = d3.format(',')
-const percent = (v, total) => (total ? ((100 * v) / total).toFixed(1) + '%' : '–')
+const number = (v) => formatNumber(v)
+const percent = (v, total) => (total ? formatNumber((100 * v) / total, 1) + '%' : '–')
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 
 main().catch((error) => {
     console.error(error)
     const box = document.getElementById('message')
     box.hidden = false
-    box.textContent = `The map could not be drawn: ${error.message}`
+    box.textContent = `${t('The map could not be drawn', 'No se pudo dibujar el mapa')}: ${error.message}`
 })
 
 async function fetchJson(url) {
@@ -72,12 +76,23 @@ async function main() {
     )
     let level = params.get('level') || MAPS[type].level
     if (!levels.includes(level)) level = levels.includes(MAPS[type].level) ? MAPS[type].level : levels[0]
-    const parties = [...meta.parties, { id: 'other', label: 'Others', color: meta.otherColor }]
+    const parties = [...meta.parties, { id: 'other', label: t('Others', 'Otros'), color: meta.otherColor }]
     const party = parties.find((p) => p.id === params.get('party')) || parties.find((p) => p.id === 'psoe') || parties[0]
     const dorling = type === 'dorling' || params.get('dorling') === '1'
     const shaded = !!MAPS[type].shadable && params.get('shade') === '1'
+    // names: of cities on geographic maps (off unless asked for), of provinces on cell cartograms (on unless turned off).
+    // Dorling cartograms move symbols away from their places, so they have none.
+    const named = ['seats', 'tiles'].includes(type)
+    const showNames = !dorling && (params.has('names') ? params.get('names') === '1' : named)
 
     setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded })
+    const regionNames = named || type === 'contiguous'
+    const namesLabel = !regionNames
+        ? t('Place names', 'Nombres de ciudades')
+        : level === 'provinces'
+          ? t('Province names', 'Nombres de provincias')
+          : t('Region names', 'Nombres de comunidades')
+    setupNamesControl(showNames, !dorling, namesLabel)
 
     const load = (m, year) => d3.csv(`../data/results/${year}/${level}.csv?v=${encodeURIComponent(m.generated)}`)
     const compared = MAPS[type].needs === 'previous'
@@ -101,7 +116,8 @@ async function main() {
     const unmapped = [...results.keys()].filter((code) => !names.has(code))
     if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
 
-    draw({ meta, type, level, parties, party, dorling, shaded, geometry, results, names, previous, comparison })
+    const cities = showNames && !regionNames ? cityLabels(buildGeometry(topology, 'municipalities', WIDTH, HEIGHT)) : null
+    draw({ meta, type, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison })
 }
 
 function readResults(rows, parties, names) {
@@ -130,7 +146,7 @@ function setupControls({ elections, election, available, type, level, levels, pa
         select.onchange = () => {
             params.set(id, select.value)
             // each map type has its own natural level and options
-            if (id === 'map') ['level', 'dorling', 'measure'].forEach((p) => params.delete(p))
+            if (id === 'map') ['level', 'dorling', 'measure', 'names'].forEach((p) => params.delete(p))
             location.search = params
         }
     }
@@ -157,7 +173,7 @@ function tooltipFunction(results, parties) {
     return (region) => {
         const r = results.get(region.properties.id)
         const title = `<div class="em-tooltip-bar">${escapeHtml(r?.name || region.properties.na)}</div>`
-        if (!r) return title + '<div class="em-tooltip-text">No data</div>'
+        if (!r) return title + `<div class="em-tooltip-text">${t('No data', 'Sin datos')}</div>`
         const rows = parties
             .filter((p) => r.votes[p.id] > 0)
             .sort((a, b) => (a.id === 'other') - (b.id === 'other') || r.votes[b.id] - r.votes[a.id])
@@ -167,15 +183,15 @@ function tooltipFunction(results, parties) {
                     ${r.seats ? `<td>${r.seats[p.id] || ''}</td>` : ''}</tr>`
             )
             .join('')
-        const turnout = r.census ? `Turnout ${percent(r.voters, r.census)} · ` : ''
+        const turnout = r.census ? `${t('Turnout', 'Participación')} ${percent(r.voters, r.census)} · ` : ''
         return `${title}<div class="em-tooltip-text">
-            <table class="results"><thead><tr><th></th><th>Share</th><th>Votes</th>${r.seats ? '<th>Seats</th>' : ''}</tr></thead>
+            <table class="results"><thead><tr><th></th><th>${t('Share', '%')}</th><th>${t('Votes', 'Votos')}</th>${r.seats ? `<th>${t('Seats', 'Escaños')}</th>` : ''}</tr></thead>
             <tbody>${rows}</tbody></table>
-            <div class="summary">${turnout}${number(r.valid)} valid votes</div></div>`
+            <div class="summary">${turnout}${number(r.valid)} ${t('valid votes', 'votos válidos')}</div></div>`
     }
 }
 
-function draw({ meta, type, level, parties, party, dorling, shaded, geometry, results, names, previous, comparison }) {
+function draw({ meta, type, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison }) {
     const municipal = level === 'municipalities'
     const symbols = MAPS[type].symbols
     const codes = parties.map((p) => p.id)
@@ -202,16 +218,23 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
     // Dorling cartograms move the symbols away from their regions: drop the internal borders that would compete
     const shown = dorling ? layers.filter((l) => l.id !== 'borders' && l.id !== 'thin-borders') : layers
 
-    const status = meta.status === 'provisional' ? `Provisional results (${new Date(meta.generated).toLocaleString('en-GB')}). ` : ''
+    const status =
+        meta.status === 'provisional'
+            ? `${t('Provisional results', 'Resultados provisionales')} (${new Date(meta.generated).toLocaleString(LOCALE)}). `
+            : ''
     const mapTypes = { winner: 'categorical', share: 'choropleth', turnout: 'choropleth', striped: 'pie', pie: 'pie', dorling: shaded ? 'ps' : 'pie', stripes: 'stripe' }
     const sizes = (dorling ? DORLING_SIZES : SIZES)[level]
     // legend: in the left column, high enough for a long one to end above the Canary Islands box
     const legend = { x: 10, y: 75, boxOpacity: 0.9 }
 
+    // everything written on the map, starting with the title of the Canary Islands box
+    const [[frameX, frameY]] = d3.geoPath().bounds(geometry.frame[0])
+    const mapLabels = [{ text: t('Canary Islands', 'Canarias'), x: frameX + 8, y: frameY + 17, class: 'inset-title' }]
+
     // the further views of analysis.js bring their own geometry layers and settings
     let view
     if (ANALYSIS[type]) {
-        const context = { parties, results, previous, comparison, geometry, names, values, legend, level, width: WIDTH, height: HEIGHT, left: 315 }
+        const context = { mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, showNames, width: WIDTH, height: HEIGHT, left: 315 }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison) {
@@ -228,14 +251,14 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
         .svgId('map')
         .width(WIDTH)
         .height(HEIGHT)
-        .title(meta.title)
+        .title(t(meta.title, meta.titleEs || meta.title))
         .subtitle(
             view
                 ? view.subtitle
-                : `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}, by ${LEVELS[level].toLowerCase()}` +
-                      (shaded ? ', shaded by vote share' : '')
+                : `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}, ${t('by', 'por')} ${LEVELS[level].toLowerCase()}` +
+                      (shaded ? t(', shaded by vote share', ', sombreado según el porcentaje de voto') : '')
         )
-        .footnote(`${status}Source: ${meta.source}. Geometry: IGN (es-atlas).`)
+        .footnote(`${status}${t('Source', 'Fuente')}: ${meta.source}. ${t('Geometry', 'Cartografía')}: IGN (es-atlas).`)
         .geometries(view ? view.layers : shown)
         .projectionFunction(d3.geoIdentity())
         .zoomExtent([1, 25])
@@ -243,19 +266,23 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
         // black is no party's colour. Behind symbols the land only needs a quiet highlight.
         .hoverColor(symbols || dorling || view?.mapType === 'ps' || view?.mapType === 'pie' ? '#cfcfcf' : '#000000')
 
+    map.noDataText(t('Data unavailable', 'Datos no disponibles'))
+    // the library words large numbers in English
+    const spanishCompact = new Intl.NumberFormat('es-ES', { notation: 'compact', compactDisplay: 'long' })
     const sizeLegend = { titlePadding: 22, values: sizeLegendValues(results) }
+    if (LANG === 'es') sizeLegend.labelFormatter = (v) => spanishCompact.format(v)
 
     if (view) {
         view.setup(map)
     } else if (type === 'winner') {
         const present = [...parties.map((p) => p.id), 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
-        map.classToFillStyle({ ...colors, tie: '#444444' }).classToText({ ...labels, tie: 'Tie' })
+        map.classToFillStyle({ ...colors, tie: '#444444' }).classToText({ ...labels, tie: t('Tie', 'Empate') })
         map.statData().setData(values((r) => r.winner))
         if (shaded) {
-            map.categoryShading({ thresholds: SHARE_THRESHOLDS, title: '% of valid votes' })
+            map.categoryShading({ thresholds: SHARE_THRESHOLDS, title: t('% of valid votes', '% de votos válidos') })
             map.statData('shade').setData(values((r) => r.winnerShare))
         }
-        map.legend({ ...legend, title: 'Winner', order: present })
+        map.legend({ ...legend, title: t('Winner', 'Ganador'), order: present })
     } else if (type === 'share' || type === 'turnout') {
         const isShare = type === 'share'
         const thresholds = isShare ? [5, 10, 20, 30, 40, 50] : [55, 60, 65, 70, 75, 80]
@@ -266,14 +293,14 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
             .thresholds(thresholds)
             .colors(d3.range(thresholds.length + 1).map((i) => ramp(i / thresholds.length)))
         map.statData().setData(values((r) => (isShare ? (100 * r.votes[party.id]) / r.valid : r.census ? (100 * r.voters) / r.census : ':')))
-        map.legend({ ...legend, title: isShare ? '% of valid votes' : 'Turnout (% of census)', decimals: 0 })
+        map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), decimals: 0 })
     } else if (type === 'dorling' && shaded) {
         const categories = [...codes, 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
         map.categoryShading({
             thresholds: SHARE_THRESHOLDS,
-            title: '% of valid votes',
+            title: t('% of valid votes', '% de votos válidos'),
             colors: { ...colors, tie: '#444444' },
-            labels: { ...labels, tie: 'Tie' },
+            labels: { ...labels, tie: t('Tie', 'Empate') },
             order: categories,
         })
         map.statData('size').setData(values((r) => r.valid))
@@ -281,14 +308,14 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
         map.statData('shade').setData(values((r) => r.winnerShare))
         // a darker outline than on the unshaded map, so that the lightest circles stand out from the land
         map.psSettings({ minSize: sizes[0], maxSize: sizes[1], stroke: '#555555', strokeWidth: municipal ? 0.1 : 0.6 })
-        map.legend({ ...legend, colorLegend: { title: 'Winner' }, sizeLegend: { ...sizeLegend, title: 'Valid votes', noData: false } })
+        map.legend({ ...legend, colorLegend: { title: t('Winner', 'Ganador') }, sizeLegend: { ...sizeLegend, title: t('Valid votes', 'Votos válidos'), noData: false } })
     } else if (type === 'dorling') {
         // one solid circle per region: a composition made of the winner only, sized by all valid votes
         const categories = [...codes, 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
         for (const id of categories) map.statData(id).setData(values((r) => (r.winner === id ? r.valid : 0)))
         map.statCodes(categories)
             .catColors(Object.fromEntries(categories.map((id) => [id, colors[id] || '#444444'])))
-            .catLabels({ ...labels, tie: 'Tie' })
+            .catLabels({ ...labels, tie: t('Tie', 'Empate') })
         map.compositionSettings({
             type: 'pie',
             minSize: sizes[0],
@@ -297,13 +324,17 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
             strokeWidth: municipal ? 0.1 : 1,
             hoverOutline: !municipal,
         })
-        map.legend({ ...legend, colorLegend: { title: 'Winner', noData: false }, sizeLegend: { ...sizeLegend, title: 'Valid votes' } })
+        map.legend({
+            ...legend,
+            colorLegend: { title: t('Winner', 'Ganador'), noData: false },
+            sizeLegend: { ...sizeLegend, title: t('Valid votes', 'Votos válidos'), noDataText: t('No data', 'Sin datos') },
+        })
     } else {
         // composition maps: one dataset per party, in left-to-right order
         for (const code of codes) map.statData(code).setData(values((r) => r.votes[code]))
         map.statCodes(codes).catColors({ ...colors }).catLabels({ ...labels })
         if (type === 'stripes') {
-            map.legend({ ...legend, colorLegend: { title: 'Share of votes', noData: false } })
+            map.legend({ ...legend, colorLegend: { title: t('Share of votes', 'Reparto del voto'), noData: false } })
         } else {
             map.compositionSettings({
                 type: type === 'striped' ? 'stripedCircle' : 'pie',
@@ -317,8 +348,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
             })
             map.legend({
                 ...legend,
-                colorLegend: { title: 'Party', noData: false },
-                sizeLegend: { ...sizeLegend, title: 'Votes for candidacies' },
+                colorLegend: { title: t('Party', 'Partido'), noData: false },
+                sizeLegend: { ...sizeLegend, title: t('Votes for candidacies', 'Votos a candidaturas'), noDataText: t('No data', 'Sin datos') },
             })
         }
     }
@@ -329,16 +360,32 @@ function draw({ meta, type, level, parties, party, dorling, shaded, geometry, re
         arranged = new Promise((resolve) => {
             const onProgress = (progress) => progress >= 1 && resolve()
             // in a worker, so that the page stays responsive and shows how far the arrangement has got
-            map.dorling(true).dorlingSettings({ animate: false, worker: true, padding: municipal ? 0 : 0.5, onProgress })
+            const progressText = (percent) => `${t('Arranging symbols', 'Colocando los símbolos')}… ${percent}%`
+            map.dorling(true).dorlingSettings({ animate: false, padding: municipal ? 0 : 0.5, onProgress, progressText })
         })
     }
 
+    // hidden where they would collide with each other or with the legend, and shown again on zooming in
+    if (cities) mapLabels.push(...cities)
+    // cell cartograms keep every name; elsewhere names which would collide are hidden until the reader zooms in
+    map.labels({ labels: mapLabels, halos: true, hideOverlapping: !['seats', 'tiles'].includes(type) })
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, parties)
     const subject = type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-')
-    const nameParts = [subject, level, dorling && type !== 'dorling' ? 'dorling' : '', shaded ? 'shaded' : '']
+    const nameParts = [subject, level, dorling && type !== 'dorling' ? 'dorling' : '', shaded ? 'shaded' : '', cities ? 'names' : '']
     map.onBuild(() => arranged.then(() => setupExport(map, [meta.election, ...nameParts])))
     map.build()
     window.electionMap = map // handy in the console
+}
+
+function setupNamesControl(checked, visible, label) {
+    const input = document.getElementById('names')
+    input.checked = checked
+    document.getElementById('names-label').textContent = label
+    document.getElementById('names-control').hidden = !visible
+    input.onchange = () => {
+        params.set('names', input.checked ? '1' : '0')
+        location.search = params
+    }
 }
 
 function setupMeasureControl(measures, measure) {
@@ -362,7 +409,7 @@ function setupExport(map, nameParts) {
             await map.exportMapToPNG(2 * WIDTH, 2 * HEIGHT, filename)
         } catch (error) {
             console.error(error)
-            alert(`The map could not be exported: ${error.message}`)
+            alert(`${t('The map could not be exported', 'No se pudo exportar el mapa')}: ${error.message}`)
         } finally {
             button.disabled = false
         }

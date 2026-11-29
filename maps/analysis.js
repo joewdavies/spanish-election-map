@@ -2,14 +2,12 @@
 // contiguous cartogram, a three-party blend and winners faded by their number of votes. Each view takes the context
 // prepared by app.js and returns { mapType, layers, setup(map) }, with an optional tooltip.
 
-// province vehicle-plate codes, short enough to label a tile or a group of seats
-const PROVINCE_CODES = (
-    'VI AB A AL AV BA PM B BU CC CA CS CR CO C CU GI GR GU SS H HU J LE L LO LU M MA MU NA OR O P GC PO SA TF S SG SE SO T TE TO V VA BI ZA Z CE ML'
-).split(' ')
-const provinceCode = (id) => PROVINCE_CODES[+id - 1] || id
+/** Stacked lines of a name, centred on x, the block's middle at y. */
+const nameLabels = (id, x, y, lineHeight) =>
+    provinceName(id).map((text, i, lines) => ({ text, x, y: y + (i - (lines.length - 1) / 2) * lineHeight, class: 'cell' }))
 
 const isCanaryProvince = (id) => id.startsWith('35') || id.startsWith('38')
-const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1)
+const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + formatNumber(Math.abs(v), 1)
 
 /** The share of valid votes of a set of parties, in percent. */
 const shareOf = (record, ids) => (100 * d3.sum(ids, (id) => record.votes[id] || 0)) / record.valid
@@ -17,13 +15,14 @@ const turnoutOf = (record) => (record.census ? (100 * record.voters) / record.ce
 
 /** What can be compared between two elections: turnout, groups of parties, and the parties outside any group. */
 function changeMeasures({ parties, comparison, results, previous }) {
-    const grouped = new Set(comparison.groups.flatMap((g) => g.parties))
+    const groups = comparison.groups.map((g) => ({ ...g, label: t(g.label, g.labelEs || g.label) }))
+    const grouped = new Set(groups.flatMap((g) => g.parties))
     const hasVotes = (ids, records) => [...records.values()].some((r) => ids.some((id) => r.votes[id] > 0))
     const both = [
         ...parties.filter((p) => p.id !== 'other' && !grouped.has(p.id)).map((p) => ({ ...p, parties: [p.id] })),
-        ...comparison.groups,
+        ...groups,
     ].filter((m) => hasVotes(m.parties, results) || hasVotes(m.parties, previous.results))
-    return [...both, { id: 'turnout', label: 'Turnout', color: '#5e3c99' }]
+    return [...both, { id: 'turnout', label: t('Turnout', 'Participación'), color: '#5e3c99' }]
 }
 
 /** The measure's change in percentage points in one region, or ':' without figures for both elections. */
@@ -45,17 +44,23 @@ function swingIn(swing, now, before) {
 }
 
 function swingMeasures(context) {
-    return [...context.comparison.swings, ...changeMeasures(context).map((m) => ({ ...m, label: `${m.label}: gain or loss` }))]
+    const swings = context.comparison.swings.map((s) => ({
+        ...s,
+        label: t(s.label, s.labelEs || s.label),
+        leftLabel: t(s.leftLabel, s.leftLabelEs || s.leftLabel),
+        rightLabel: t(s.rightLabel, s.rightLabelEs || s.rightLabel),
+    }))
+    return [...swings, ...changeMeasures(context).map((m) => ({ ...m, label: `${m.label}: ${t('gain or loss', 'subida o bajada')}` }))]
 }
 
-const points = (v) => `${signed(v)} points`
+const points = (v) => `${signed(v)} ${t('points', 'puntos')}`
 
 const comparisonTooltip = (context, label, value, describe = points) => (region) => {
     const id = region.properties.id
     const name = context.results.get(id)?.name || region.properties.na
     const v = value(id)
     return `<div class="em-tooltip-bar">${escapeHtml(name)}</div><div class="em-tooltip-text">${escapeHtml(label)}<br>
-        <b>${v === ':' ? 'No data' : describe(v)}</b> since ${context.previous.election}</div>`
+        <b>${v === ':' ? t('No data', 'Sin datos') : describe(v)}</b> ${t('since', 'desde')} ${context.previous.election}</div>`
 }
 
 function changeView(context) {
@@ -67,13 +72,13 @@ function changeView(context) {
     return {
         mapType: 'choropleth',
         layers: backgroundLayers(),
-        subtitle: `${measure.label}: change since ${previous.election} (percentage points)`,
+        subtitle: `${measure.label}: ${t('change since', 'cambio desde')} ${previous.election} (${t('percentage points', 'puntos porcentuales')})`,
         setup(map) {
             map.classificationMethod('threshold')
                 .thresholds(thresholds)
                 .colors(d3.range(thresholds.length + 1).map((i) => ramp(i / thresholds.length)))
             map.statData().setData(values((r) => value(r.code)))
-            map.legend({ ...legend, title: 'Change (points)', decimals: 1, labelType: 'ranges' })
+            map.legend({ ...legend, title: t('Change (points)', 'Cambio (puntos)'), decimals: 1, ...(LANG === 'es' ? { labelFormatter: (v) => formatNumber(v, 1) } : {}) })
         },
         tooltip: comparisonTooltip(context, measure.label, value),
     }
@@ -92,8 +97,8 @@ function swingView(context) {
         mapType: 'ps',
         layers: symbolLayers(),
         subtitle: twoSided
-            ? `Swing ${measure.label.charAt(0).toLowerCase()}${measure.label.slice(1)} since ${previous.election}`
-            : `${measure.label} since ${previous.election}`,
+            ? `${t('Swing', 'Trasvase')} ${measure.label.charAt(0).toLowerCase()}${measure.label.slice(1)} ${t('since', 'desde')} ${previous.election}`
+            : `${measure.label} ${t('since', 'desde')} ${previous.election}`,
         setup(map) {
             map.statData('size').setData(values((r) => value(r.code)))
             map.psSettings({
@@ -117,11 +122,11 @@ function swingView(context) {
             map.legend({
                 ...legend,
                 sizeLegend: {
-                    title: twoSided ? 'Swing (points)' : 'Change (points)',
+                    title: twoSided ? t('Swing (points)', 'Trasvase (puntos)') : t('Change (points)', 'Cambio (puntos)'),
                     values: legendValues,
                     labelFormatter: (v) => `${v}`,
-                    positiveText: twoSided ? `Towards ${measure.rightLabel.split(' (')[0]}` : 'Gain',
-                    negativeText: twoSided ? `Towards ${measure.leftLabel.split(' (')[0]}` : 'Loss',
+                    positiveText: twoSided ? `${t('Towards', 'Hacia')} ${measure.rightLabel.split(' (')[0]}` : t('Gain', 'Subida'),
+                    negativeText: twoSided ? `${t('Towards', 'Hacia')} ${measure.leftLabel.split(' (')[0]}` : t('Loss', 'Bajada'),
                     noData: false,
                 },
                 colorLegend: false,
@@ -131,9 +136,20 @@ function swingView(context) {
             context,
             measure.label,
             value,
-            twoSided ? (v) => `${Math.abs(v).toFixed(1)} point swing to ${(v < 0 ? measure.leftLabel : measure.rightLabel).split(' (')[0]}` : points
+            twoSided
+                ? (v) =>
+                      `${formatNumber(Math.abs(v), 1)} ${t('point swing to', 'puntos de trasvase hacia')} ${(v < 0 ? measure.leftLabel : measure.rightLabel).split(' (')[0]}`
+                : points
         ),
     }
+}
+
+/** The largest polygon of a region: its name belongs there, not between its islands. */
+function largestPart(feature) {
+    const { geometry } = feature
+    if (geometry.type !== 'MultiPolygon') return geometry
+    const path = d3.geoPath()
+    return geometry.coordinates.map((c) => ({ type: 'Polygon', coordinates: c })).sort((a, b) => path.area(b) - path.area(a))[0]
 }
 
 /** Where cell cartograms start from: the middle of each province, with the room each part of the map has. */
@@ -141,8 +157,7 @@ function cellLayout(context, count, size, shape) {
     const { geometry, width, height } = context
     const path = d3.geoPath()
     const regions = geometry.regions.map((f) => {
-        const parts = f.geometry.type === 'MultiPolygon' ? f.geometry.coordinates.map((c) => ({ type: 'Polygon', coordinates: c })) : [f.geometry]
-        const [x, y] = path.centroid(parts.sort((a, b) => path.area(b) - path.area(a))[0])
+        const [x, y] = path.centroid(largestPart(f))
         return { id: f.id, x, y, count: count(f.id) }
     })
     const [[fx, fy], [fx1, fy1]] = path.bounds(geometry.frame[0])
@@ -165,7 +180,7 @@ function cellLayout(context, count, size, shape) {
 function seatView(context) {
     const { results, parties, legend, geometry, names } = context
     const total = (id) => d3.sum(Object.values(results.get(id)?.seats || {}))
-    const { cells, outlines, centers } = cellLayout(context, total, 25, 'hexagon')
+    const { cells, outlines, centers } = cellLayout(context, total, 26, 'hexagon')
 
     // within a province the seats run from left to right in the order of the parties
     const winnerOfCell = {}
@@ -187,16 +202,13 @@ function seatView(context) {
             { id: 'seats', class: 'regions seats', statisticalRegions: true, features: cells },
             { id: 'province-outlines', class: 'borders seat-outlines', features: outlines },
         ],
-        subtitle: `One hexagon per seat (${d3.sum(Object.values(seatsOf))} seats), grouped by province`,
+        subtitle: `${t('One hexagon per seat', 'Un hexágono por escaño')} (${d3.sum(Object.values(seatsOf))} ${t('seats', 'escaños')}), ${t('grouped by province', 'agrupados por provincia')}`,
         setup(map) {
             map.classToFillStyle(Object.fromEntries(present.map((p) => [p.id, p.color])))
             map.classToText(Object.fromEntries(present.map((p) => [p.id, `${p.label} ${seatsOf[p.id]}`])))
             map.statData().setData(winnerOfCell)
-            map.labels({
-                labels: [...centers].map(([id, [x, y]]) => ({ text: provinceCode(id), x, y: y + 4, class: 'cell' })),
-                halos: true,
-            })
-            map.legend({ ...legend, title: 'Seats', order: [...present].sort((a, b) => seatsOf[b.id] - seatsOf[a.id]).map((p) => p.id), noData: false })
+            if (context.showNames) context.mapLabels.push(...[...centers].flatMap(([id, [x, y]]) => nameLabels(id, x, y + 4, 11)))
+            map.legend({ ...legend, title: t('Seats', 'Escaños'), order: [...present].sort((a, b) => seatsOf[b.id] - seatsOf[a.id]).map((p) => p.id), noData: false })
         },
         tooltip: (cell) => {
             const r = results.get(cell.properties.region)
@@ -206,35 +218,51 @@ function seatView(context) {
                 .map((p) => `<tr><td><span class="swatch" style="background:${p.color}"></span>${escapeHtml(p.label)}</td><td>${r.seats[p.id]}</td></tr>`)
                 .join('')
             return `<div class="em-tooltip-bar">${escapeHtml(r.name)}</div><div class="em-tooltip-text">
-                <table class="results"><tbody>${rows}</tbody></table><div class="summary">${total(r.code)} seats</div></div>`
+                <table class="results"><tbody>${rows}</tbody></table><div class="summary">${total(r.code)} ${t('seats', 'escaños')}</div></div>`
         },
     }
 }
 
 function tileView(context) {
     const { results, parties, legend, geometry, names, values } = context
-    const size = 62
+    const size = 70
     const { cells, centers } = cellLayout(context, () => 1, size, 'square')
-    const tiles = cells.map((c) => ({ ...c, id: c.properties.region, properties: { id: c.properties.region, na: names.get(c.properties.region) } }))
+    // room for the name at the top of each tile: the circle is drawn in a smaller square below it
+    const drop = context.showNames ? 11 : 0
+    const radius = context.showNames ? 22 : 31
+    const tiles = cells.map((c) => {
+        const id = c.properties.region
+        const [x, y] = centers.get(id)
+        const half = 6
+        const ring = [
+            [x - half, y + drop - half],
+            [x + half, y + drop - half],
+            [x + half, y + drop + half],
+            [x - half, y + drop + half],
+            [x - half, y + drop - half],
+        ]
+        return { type: 'Feature', id, properties: { id, na: names.get(id) }, geometry: { type: 'Polygon', coordinates: [ring] } }
+    })
     const codes = parties.map((p) => p.id)
     return {
         mapType: 'pie',
         layers: [
             { id: 'inset-box', class: 'inset-box', features: geometry.frame },
-            { id: 'tiles', class: 'regions tiles', statisticalRegions: true, features: tiles },
+            { id: 'tiles', class: 'tiles', features: cells },
+            { id: 'anchors', class: 'regions anchors', statisticalRegions: true, features: tiles },
         ],
-        subtitle: 'One tile per province; circle area shows votes, stripes show party shares',
+        subtitle: t(
+            'One tile per province; circle area shows votes, stripes show party shares',
+            'Una tesela por provincia: la superficie del círculo indica los votos y las franjas, su reparto'
+        ),
         setup(map) {
             for (const code of codes) map.statData(code).setData(Object.fromEntries(tiles.map((t) => [t.id, results.get(t.id)?.votes[code] ?? ':'])))
             map.statCodes(codes)
                 .catColors(Object.fromEntries(parties.map((p) => [p.id, p.color])))
                 .catLabels(Object.fromEntries(parties.map((p) => [p.id, p.label])))
-            map.compositionSettings({ type: 'stripedCircle', order: codes, minSize: 8, maxSize: size * 0.44, strokeFill: '#333333', strokeWidth: 0.5 })
-            map.labels({
-                labels: [...centers].map(([id, [x, y]]) => ({ text: provinceCode(id), x: x - size / 2 + 12, y: y - size / 2 + 13, class: 'cell' })),
-                halos: true,
-            })
-            map.legend({ ...legend, colorLegend: { title: 'Party', noData: false }, sizeLegend: false })
+            map.compositionSettings({ type: 'stripedCircle', order: codes, minSize: 6, maxSize: radius, strokeFill: '#333333', strokeWidth: 0.5 })
+            if (context.showNames) context.mapLabels.push(...[...centers].flatMap(([id, [x, y]]) => nameLabels(id, x, y - size / 2 + 15, 10)))
+            map.legend({ ...legend, colorLegend: { title: t('Party', 'Partido'), noData: false }, sizeLegend: false })
         },
     }
 }
@@ -278,18 +306,28 @@ function contiguousView(context) {
             return transform([f], ([x, y]) => [fx0 + slot * (i + 0.5) + k * (x - (left + right) / 2), (fy0 + fy1) / 2 + k * (y - (top + bottom) / 2)])
         })
     const categories = [...parties.map((p) => p.id), 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
+    // names go where the regions have moved to
+    const nameAt = [...fitted, ...resized].map((f) => [f.id, path.centroid(largestPart(f))])
     return {
         mapType: 'categorical',
         layers: [
             { id: 'inset-box', class: 'inset-box', features: geometry.frame },
             { id: 'regions', class: 'regions cartogram', statisticalRegions: true, features: [...fitted, ...resized] },
         ],
-        subtitle: 'Contiguous cartogram: areas follow the number of valid votes; colour shows the winner',
+        subtitle: t(
+            'Contiguous cartogram: areas follow the number of valid votes; colour shows the winner',
+            'Cartograma contiguo: la superficie sigue el número de votos válidos y el color indica el ganador'
+        ),
         setup(map) {
             map.classToFillStyle({ ...Object.fromEntries(parties.map((p) => [p.id, p.color])), tie: '#444444' })
-            map.classToText({ ...Object.fromEntries(parties.map((p) => [p.id, p.label])), tie: 'Tie' })
+            map.classToText({ ...Object.fromEntries(parties.map((p) => [p.id, p.label])), tie: t('Tie', 'Empate') })
             map.statData().setData(values((r) => r.winner))
-            map.legend({ ...legend, title: 'Winner', order: categories, noData: false })
+            if (context.showNames && context.level === 'provinces') {
+                context.mapLabels.push(...nameAt.flatMap(([id, [x, y]]) => nameLabels(id, x, y, 11)))
+            } else if (context.showNames) {
+                context.mapLabels.push(...nameAt.map(([id, [x, y]]) => ({ text: shortName(context.names.get(id)), x, y, class: 'cell' })))
+            }
+            map.legend({ ...legend, title: t('Winner', 'Ganador'), order: categories, noData: false })
         },
     }
 }
@@ -301,19 +339,43 @@ function blendView(context) {
     return {
         mapType: 'trivariateChoropleth',
         layers: backgroundLayers(),
-        subtitle: `Blend of ${trio.map((p) => p.label).join(', ')}: colour shows their balance compared with the average area`,
+        subtitle: `${t('Blend of', 'Mezcla de')} ${trio.map((p) => p.label).join(', ')}: ${t('colour shows their balance compared with the average area', 'el color indica su equilibrio frente al área media')}`,
         setup(map) {
+            const hue = 15
             for (const p of trio) map.statData(p.id).setData(values((r) => (100 * r.votes[p.id]) / r.valid))
             map.ternaryCodes(trio.map((p) => p.id))
             // little contrast: with the default, areas close to the average are almost black
-            map.ternarySettings({ hue: 15, chroma: 130, lightness: 78, contrast: 0.3, spread: 1.3 })
-            map.legend({ ...legend, title: 'Balance of the three', labels: trio.map((p) => p.label) })
+            map.ternarySettings({ hue, chroma: 130, lightness: 74, contrast: 0.3, spread: 1.4, breaks: 5 })
+            // the colour of a corner of the triangle, named in the text
+            const word = (i, text) => `<tspan fill="${d3.hcl(hue + 120 * i, 85, 48).formatHex()}" font-weight="bold">${text}</tspan>`
+            const colourNames = [t('Red', 'Rojo'), t('Green', 'Verde'), t('Blue', 'Azul')]
+            const lines = [
+                ...trio.map((p, i) => `${word(i, colourNames[i])}: ${t(`more ${p.label} than average`, `más ${p.label} que la media`)}`),
+                t('Greyer: closer to the average', 'Más gris: más cerca de la media'),
+                t('Each small triangle is one colour:', 'Cada triángulo pequeño es un color:'),
+                t('hover it to find those places', 'pase el ratón para ver dónde está'),
+            ]
+            map.legend({
+                ...legend,
+                title: t('Which party stands out?', '¿Qué partido destaca?'),
+                subtitle: lines.map((line, i) => `<tspan x="10" dy="${i ? '1.35em' : '0.4em'}">${line}</tspan>`).join(''),
+                width: 272,
+                height: 290,
+                padding: { top: 80, right: 44, bottom: 40, left: 44 },
+                labels: trio.map((p, i) => (i ? `${t(`${p.label} share`, `% ${p.label}`)} →` : `← ${t(`${p.label} share`, `% ${p.label}`)}`)),
+                labelPosition: 'edge',
+                showLines: true,
+                // the text above says what the colours compare with: a label for the average would sit on top of it
+                showCenter: false,
+                showData: false,
+                colorTarget: 'triangles',
+            })
         },
         tooltip: (region) => {
             const r = results.get(region.properties.id)
             const rows = r
                 ? trio.map((p) => `<tr><td>${escapeHtml(p.label)}</td><td>${((100 * r.votes[p.id]) / r.valid).toFixed(1)}%</td></tr>`).join('')
-                : '<tr><td>No data</td></tr>'
+                : `<tr><td>${t('No data', 'Sin datos')}</td></tr>`
             return `<div class="em-tooltip-bar">${escapeHtml(r?.name || names.get(region.properties.id))}</div>
                 <div class="em-tooltip-text"><table class="results"><tbody>${rows}</tbody></table></div>`
         },
@@ -331,13 +393,13 @@ function fadedView(context) {
     return {
         mapType: 'categorical',
         layers: backgroundLayers(),
-        subtitle: 'Winning party, faded where few votes were cast',
+        subtitle: t('Winning party, faded where few votes were cast', 'Partido ganador, atenuado donde hubo pocos votos'),
         setup(map) {
             map.classToFillStyle({ ...Object.fromEntries(parties.map((p) => [p.id, p.color])), tie: '#444444' })
-            map.classToText({ ...Object.fromEntries(parties.map((p) => [p.id, p.label])), tie: 'Tie' })
+            map.classToText({ ...Object.fromEntries(parties.map((p) => [p.id, p.label])), tie: t('Tie', 'Empate') })
             map.categoryShading({
                 thresholds,
-                title: 'Valid votes',
+                title: t('Valid votes', 'Votos válidos'),
                 labelFormatter: d3.format('~s'),
                 swatchWidth: 26,
                 // "value by alpha": the party colour, increasingly opaque over white
@@ -345,7 +407,7 @@ function fadedView(context) {
             })
             map.statData().setData(values((r) => r.winner))
             map.statData('shade').setData(values((r) => r.valid))
-            map.legend({ ...legend, title: 'Winner', order: categories })
+            map.legend({ ...legend, title: t('Winner', 'Ganador'), order: categories })
         },
     }
 }

@@ -258,6 +258,7 @@ def main():
     meta = {
         "election": args.election,
         "title": config["title"],
+        "titleEs": config.get("titleEs", config["title"]),
         "status": args.status,
         "source": args.source,
         "generated": datetime.now().astimezone().isoformat(timespec="minutes"),
