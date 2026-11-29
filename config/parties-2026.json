@@ -1,0 +1,22 @@
+{
+  "title": "General election, 29 November 2026",
+  "otherColor": "#bdbdbd",
+  "parties": [
+    { "id": "podemos", "label": "Podemos", "color": "#6a2c70", "match": ["PODEMOS( .*)?"] },
+    { "id": "fa", "label": "Frente Amplio", "color": "#e0218a", "match": ["FA", "FRENTE AMPLIO.*", "ARA MES.*", ".*FRONT AMPLI.*"] },
+    { "id": "compromis", "label": "Compromís", "color": "#f2711c", "match": ["COMPROMIS.*"] },
+    { "id": "upc", "label": "Unidad del Pueblo Canario", "color": "#9bbf3b", "match": ["UPC", "UNIDAD DEL PUEBLO CANARIO.*"] },
+    { "id": "erc_bildu", "label": "ERC–EH Bildu", "color": "#d98c00", "match": ["ERC EH BILDU", "ESQUERRA REPUBLICANA DE CATALUNYA EUSKAL HERRIA BILDU.*"] },
+    { "id": "bildu", "label": "EH Bildu", "color": "#a3b814", "match": ["EH BILDU", "EUSKAL HERRIA BILDU"] },
+    { "id": "erc", "label": "ERC", "color": "#ffb232", "match": ["ERC", "ESQUERRA REPUBLICANA( DE CATALUNYA)?"] },
+    { "id": "bng", "label": "BNG", "color": "#76b3dd", "match": ["B N G", "BNG", "BLOQUE NACIONALISTA GALEGO"] },
+    { "id": "psoe", "label": "PSOE", "color": "#e30613", "match": ["PSOE", "PSC( PSOE)?", "PSE EE( PSOE)?"] },
+    { "id": "pnv", "label": "EAJ-PNV", "color": "#00793a", "match": ["EAJ PNV", "PNV"] },
+    { "id": "gbai", "label": "Geroa Bai", "color": "#c8102e", "match": ["GBAI", "GEROA BAI"] },
+    { "id": "cca", "label": "Coalición Canaria", "color": "#ffd700", "match": ["CCA( .*)?", "CC", "COALICION CANARIA.*"] },
+    { "id": "junts", "label": "Junts", "color": "#20c0b2", "match": ["JUNTS", "JXCAT( JUNTS)?", "JUNTS PER CATALUNYA"] },
+    { "id": "pp", "label": "PP", "color": "#1d84ce", "match": ["PP", "UPN PP", "PP PAR", "PARTIDO POPULAR"] },
+    { "id": "vox", "label": "Vox", "color": "#4e9a20", "match": ["VOX"] },
+    { "id": "salf", "label": "SALF", "color": "#8b5a2b", "match": ["SALF", "SE ACABO LA FIESTA"] }
+  ]
+}

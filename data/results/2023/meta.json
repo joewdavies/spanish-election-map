@@ -1,0 +1,76 @@
+{
+  "election": "2023",
+  "title": "General election, 23 July 2023",
+  "status": "final",
+  "source": "Ministerio del Interior",
+  "generated": "2026-11-29T15:17+01:00",
+  "levels": [
+    "municipalities",
+    "provinces",
+    "ccaa"
+  ],
+  "provinceTotals": "official (includes overseas votes)",
+  "areas": {
+    "municipalities": 8131,
+    "provinces": 52,
+    "ccaa": 19
+  },
+  "parties": [
+    {
+      "id": "sumar",
+      "label": "Sumar",
+      "color": "#e0218a"
+    },
+    {
+      "id": "bildu",
+      "label": "EH Bildu",
+      "color": "#a3b814"
+    },
+    {
+      "id": "erc",
+      "label": "ERC",
+      "color": "#ffb232"
+    },
+    {
+      "id": "bng",
+      "label": "BNG",
+      "color": "#76b3dd"
+    },
+    {
+      "id": "psoe",
+      "label": "PSOE",
+      "color": "#e30613"
+    },
+    {
+      "id": "pnv",
+      "label": "EAJ-PNV",
+      "color": "#00793a"
+    },
+    {
+      "id": "cca",
+      "label": "Coalición Canaria",
+      "color": "#ffd700"
+    },
+    {
+      "id": "junts",
+      "label": "Junts",
+      "color": "#20c0b2"
+    },
+    {
+      "id": "upn",
+      "label": "UPN",
+      "color": "#7a4a9e"
+    },
+    {
+      "id": "pp",
+      "label": "PP",
+      "color": "#1d84ce"
+    },
+    {
+      "id": "vox",
+      "label": "Vox",
+      "color": "#4e9a20"
+    }
+  ],
+  "otherColor": "#bdbdbd"
+}
