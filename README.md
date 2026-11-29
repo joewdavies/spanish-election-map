@@ -45,7 +45,7 @@ Every map in the first table is available for municipalities, provinces and auto
 | use the 2023 figures | [municipalities](data/results/2023/municipalities.csv) · [provinces](data/results/2023/provinces.csv) · [autonomous communities](data/results/2023/ccaa.csv) · [parties and details](data/results/2023/meta.json) |
 | change a party's colour, name or order | [config/parties-2023.json](config/parties-2023.json) · [config/parties-2026.json](config/parties-2026.json) |
 | change a map's design | [maps/app.js](maps/app.js) (map types, legends, circle sizes) · [maps/geometry.js](maps/geometry.js) (projection, Canary Islands box) · [maps/index.html](maps/index.html) (controls and styles) |
-| reuse the boundaries | [data/geometry/spain.topojson](data/geometry/spain.topojson) |
+| reuse the boundaries | [data/geometry/spain.topojson](data/geometry/spain.topojson) · [licence](data/geometry/LICENSE.md) · [how Usansolo was added](scripts/update_geometry.py) |
 | see how results are processed | [scripts/build_data.py](scripts/build_data.py) · [CSV template](data/templates/results-template.csv) · [tests](tests/test_build_data.py) |
 | learn about the mapping library | [eurostat-map](https://github.com/eurostat/eurostat-map) · [reference](https://eurostat.github.io/eurostat-map/docs/reference.html) |
 | make striped circles in another project | [documentation](https://eurostat.github.io/eurostat-map/docs/reference.html#striped-circles) · [live example](https://eurostat.github.io/eurostat-map/examples/view.html?example=composition/striped-circles.html) |
@@ -139,7 +139,7 @@ python -m unittest discover -s tests
 ## Sources
 
 - Results: Ministerio del Interior, Spain, [infoelectoral](https://infoelectoral.interior.gob.es).
-- Geometry: [es-atlas](https://github.com/martgnz/es-atlas) 0.6.0 (MIT), from data of the [Instituto Geográfico Nacional](https://www.ign.es) (CC BY 4.0). Gibraltar is left out. The Canary Islands are moved into a frame. Areas numbered 53xxx are territories shared between municipalities, with no results of their own.
+- Geometry: [es-atlas](https://github.com/martgnz/es-atlas) 0.6.0 (MIT), derived from data of the [Instituto Geográfico Nacional](https://www.ign.es) (CC BY 4.0), plus Usansolo, split from Galdakao since the 2023 election and added from IGN's features API ([details](data/geometry/LICENSE.md)). On maps of an election without separate figures for Usansolo, the two are drawn as one. Gibraltar is left out. The Canary Islands are moved into a frame. Areas numbered 53xxx are territories shared between municipalities, with no results of their own.
 - Striped circle symbol: [StripedCircle](https://github.com/jgaffuri/StripedCircle) by Julien Gaffuri.
 
 ## Licence

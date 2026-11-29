@@ -1,6 +1,8 @@
 # Geometry licence
 
-`spain.topojson` is `es/municipalities.json` from [es-atlas](https://github.com/martgnz/es-atlas) 0.6.0, built from data of the [Instituto Geográfico Nacional](https://www.ign.es) (CC BY 4.0). es-atlas is distributed under the licence below.
+Obra derivada de las unidades administrativas del [Instituto Geográfico Nacional](https://www.ign.es) 2024-2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) ign.es ([condiciones de uso](https://www.ign.es/resources/licencia/Condiciones_licenciaUso_IGN.pdf)).
+
+`spain.topojson` is `es/municipalities.json` from [es-atlas](https://github.com/martgnz/es-atlas) 0.6.0, with one change: Usansolo (48916), created since, is divided from Galdakao (48036) along the line in IGN's [features API](https://api-features.ign.es/collections/administrativeunit), retrieved on 29 November 2026. See [scripts/update_geometry.py](../../scripts/update_geometry.py). es-atlas is distributed under the licence below.
 
 ```
 MIT License

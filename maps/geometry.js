@@ -118,11 +118,16 @@ function projectGeometry(geometry, project) {
     return { type: geometry.type, coordinates: walk(geometry.coordinates) }
 }
 
+// municipalities created since the 2023 election: new code -> the code it was part of
+const SPLITS = { 48916: '48036' } // Usansolo, from Galdakao
+
 /**
  * @param {object} topology  es-atlas municipalities topology
  * @param {'municipalities'|'provinces'|'ccaa'} level
+ * @param {object[]} [obstacles] see makeProjection
+ * @param {string[]} [merged] new municipalities to draw as part of the one they came from
  */
-function buildGeometry(topology, level, width, height, obstacles) {
+function buildGeometry(topology, level, width, height, obstacles, merged = []) {
     const objects = topology.objects
     const object = { municipalities: objects.municipalities, provinces: objects.provinces, ccaa: objects.autonomous_regions }[level]
     // 54 / 20 are Gibraltar, which is not part of the election
@@ -131,10 +136,13 @@ function buildGeometry(topology, level, width, height, obstacles) {
     const all = topojson.feature(topology, objects.provinces)
     const project = makeProjection({ type: 'FeatureCollection', features: all.features.filter((f) => f.id !== '54') }, width, height, obstacles)
 
-    const regions = topojson
-        .feature(topology, object)
-        .features.filter((f) => !excluded(f.id))
-        .map((f) => ({
+    const features = topojson.feature(topology, object).features.filter((f) => !excluded(f.id) && !merged.includes(f.id))
+    for (const code of level === 'municipalities' ? merged : []) {
+        const parts = object.geometries.filter((g) => g.id === code || g.id === SPLITS[code])
+        const parent = features.find((f) => f.id === SPLITS[code])
+        if (parent && parts.length === 2) parent.geometry = topojson.merge(topology, parts)
+    }
+    const regions = features.map((f) => ({
             type: 'Feature',
             id: f.id,
             properties: { id: f.id, na: f.properties?.name || f.id },

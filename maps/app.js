@@ -104,7 +104,10 @@ async function main() {
         compared ? load(previousMeta, previousElection) : null,
         compared ? fetchJson('../config/comparison.json') : null,
     ])
-    const geometry = buildGeometry(topology, level, WIDTH, HEIGHT)
+    // a new municipality is drawn within the old one unless every election on the map has figures for it
+    const has = (records, code) => records.some((r) => r.code === code && +r.valid_votes)
+    const merged = level === 'municipalities' ? Object.keys(SPLITS).filter((code) => !has(rows, code) || (previousRows && !has(previousRows, code))) : []
+    const geometry = buildGeometry(topology, level, WIDTH, HEIGHT, undefined, merged)
 
     // one record per region that has results
     const names = new Map(geometry.regions.map((f) => [f.id, f.properties.na]))
@@ -115,13 +118,18 @@ async function main() {
         results: readResults(previousRows, [...previousMeta.parties, { id: 'other' }], names),
     }
 
+    for (const code of merged) {
+        addInto(results, code, SPLITS[code])
+        if (previous) addInto(previous.results, code, SPLITS[code])
+    }
+
     const unmapped = [...results.keys()].filter((code) => !names.has(code))
     if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
 
     const view = { meta, type, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison }
     // draw once out of sight to learn the size of the legend and of the footnote, then fit the map around them
     const obstacles = await measureObstacles(view)
-    view.geometry = buildGeometry(topology, level, WIDTH, HEIGHT, obstacles)
+    view.geometry = buildGeometry(topology, level, WIDTH, HEIGHT, obstacles, merged)
     // names are drawn even when switched off, so that switching them on needs no redrawing
     const cities = !dorling && !regionNames ? cityLabels(view.geometry.project) : null
     draw({ ...view, cities, obstacles })
@@ -175,6 +183,16 @@ function readResults(rows, parties, names) {
         if (record.valid) results.set(row.code, record)
     }
     return results
+}
+
+/** Counts the figures of one region as part of another's: for comparing with an election which had them as one. */
+function addInto(results, from, to) {
+    const part = results.get(from)
+    const whole = results.get(to)
+    if (!part || !whole) return
+    for (const key of ['census', 'voters', 'valid']) whole[key] += part[key]
+    for (const id in part.votes) whole.votes[id] = (whole.votes[id] || 0) + part.votes[id]
+    results.delete(from)
 }
 
 function setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded }) {
@@ -299,8 +317,9 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
                       (shaded ? t(', shaded by vote share', ', sombreado según el porcentaje de voto') : '')
         )
         .footnote(
-            `${status}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}. ${t('Geometry', 'Cartografía')}: ` +
-                `${link('https://www.ign.es', 'IGN')} (${link('https://github.com/martgnz/es-atlas', 'es-atlas')}).`
+            // IGN asks for its licence to be named: the full wording is in data/geometry/LICENSE.md
+            `${status}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}, ${link('https://www.ign.es', 'IGN')} ` +
+                `(${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}).`
         )
         // the footnote is complete as it is: no disclaimer on hovering it, and no second source link
         .footnoteTooltipText(false)
