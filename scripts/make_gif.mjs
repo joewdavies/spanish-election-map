@@ -123,7 +123,7 @@ async function prepare({ election, lang, width, height }) {
         const css = getComputedStyle(element)
         return { path: new Path2D(element.getAttribute('d')), stroke: css.stroke, width: parseFloat(css.strokeWidth), coast: !!element.closest('.coast') }
     })
-    const frame = insetFrame(height)
+    const frames = insetFrames(height)
     const won = new Set(winner.values())
     const present = parties.filter((q) => won.has(q.id))
 
@@ -133,7 +133,8 @@ async function prepare({ election, lang, width, height }) {
         land: es ? 'Partido ganador en cada municipio: la superficie muestra el territorio' : 'Winning party in each municipality: area shows land',
         votes: es ? 'Partido ganador en cada municipio: el círculo muestra los votos' : 'Winning party in each municipality: circle area shows votes',
         legend: es ? 'Ganador' : 'Winner',
-        canary: es ? 'Canarias' : 'Canary Islands',
+        size: es ? 'Votos válidos' : 'Valid votes',
+        insets: INSETS.map((inset) => inset.name[es ? 1 : 0]),
         source: `${status}${es ? 'Fuente' : 'Source'}: ${meta.source}, IGN (CC BY 4.0).`,
     }
 
@@ -163,11 +164,48 @@ async function prepare({ election, lang, width, height }) {
     }
     const mix = (a, b, t) => a + (b - a) * t
 
+    // circles of round numbers of votes, nested on a common base: radius grows with the square root of the votes, as
+    // on the cartogram
+    const valid = rows.map((r) => +r.valid_votes || 0)
+    const most = d3.max(valid)
+    const largest = d3.max(circles.values(), (c) => c.r)
+    const round = (v) => {
+        const magnitude = 10 ** Math.floor(Math.log10(v))
+        return Math.max(1, Math.floor(v / magnitude) * magnitude)
+    }
+    const sizes = [...new Set([round(most), round(most / 4), round(most / 16)])]
+    const number = new Intl.NumberFormat(es ? 'es-ES' : 'en-GB')
+    const sizeLegend = (top, width) => {
+        const radius = (v) => largest * Math.sqrt(v / most)
+        const height = 36 + 2 * radius(sizes[0]) + 10
+        box(10, top, width, height)
+        g.fillStyle = '#333333'
+        font(14, true)
+        g.fillText(text.size, 18, top + 20)
+        const x = 18 + radius(sizes[0])
+        const base = top + height - 10
+        g.strokeStyle = '#333333'
+        g.lineWidth = 0.8
+        font(12)
+        for (const v of sizes) {
+            const r = radius(v)
+            g.beginPath()
+            g.arc(x, base - r, r, 0, 2 * Math.PI)
+            g.stroke()
+            g.beginPath()
+            g.moveTo(x, base - 2 * r)
+            g.lineTo(x + radius(sizes[0]) + 8, base - 2 * r)
+            g.stroke()
+            g.fillStyle = '#4c4c4c'
+            g.fillText(number.format(v), x + radius(sizes[0]) + 12, base - 2 * r + 4)
+        }
+    }
+
     window.drawFrame = (t) => {
         g.setTransform(SCALE, 0, 0, SCALE, 0, 0)
         g.fillStyle = '#ffffff'
         g.fillRect(0, 0, width, height)
-        box(frame.x, frame.y, frame.width, frame.height)
+        for (const frame of frames) box(frame.x, frame.y, frame.width, frame.height)
         // the land stays behind the circles, in grey
         if (t > 0) {
             g.globalAlpha = t
@@ -241,9 +279,16 @@ async function prepare({ election, lang, width, height }) {
             g.fillStyle = '#4c4c4c'
             g.fillText(q.label, 45, 115 + i * 22)
         })
-        font(12)
-        g.fillStyle = '#333333'
-        g.fillText(text.canary, frame.x + 8, frame.y + 17)
+        // the sizes of the circles, below the colours, appear with the circles
+        const appear = Math.max(0, t * 2 - 1)
+        if (appear > 0) {
+            g.globalAlpha = appear
+            sizeLegend(70 + 40 + present.length * 22 + 10, legendWidth)
+            g.globalAlpha = 1
+        }
+        g.fillStyle = '#4c4b4b'
+        font(15, true)
+        frames.forEach((frame, i) => g.fillText(text.insets[i], frame.x + 7, frame.y + 20))
         // the source, in the bottom-left corner
         font(11)
         g.fillStyle = '#4c4c4c'

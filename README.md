@@ -28,13 +28,21 @@ Further views:
 | Change | gain or loss in percentage points since the previous election | needs two elections |
 | Swing arrows | swing between two parties or blocs, or one party's gain or loss | needs two elections |
 
-**Place names** adds the main cities, each marked with a dot, to geographic maps (`names=1`); the seat and tile maps show province names, which can be turned off. On the three-party blend, hover a colour of the triangle to see what it means and where it occurs.
+**Place names** adds the main cities, each marked with a dot, to geographic maps (`names=1`); on Dorling cartograms of municipalities the names move with the circles, and those of provinces or communities are named instead. The seat and tile maps show province names, which can be turned off. On the three-party blend, hover a colour of the triangle to see what it means and where it occurs.
+
+On every map:
+
+- **Find** looks up a municipality, province or community by name (accents optional), zooms to it and outlines it or rings its symbol.
+- Hovering a place shows each party's share as a bar. Once a later election is loaded, a thinner grey bar shows the earlier share, with the change in percentage points.
+- Below the map, a bar shows the national result in seats (or votes), with the previous election underneath. It is part of the page, not of the exported image.
+
+The Canary Islands, Ceuta and Melilla are drawn in boxes along the bottom, the two cities enlarged. On phones the map is drawn at the width of the screen, with its legend below, one control per line and pinch to zoom.
 
 The page is in Spanish for browsers set to Spanish, and in English otherwise; add `lang=es` or `lang=en` to a link to choose.
 
 The two maps of change appear once a later election is loaded. [config/comparison.json](config/comparison.json) says which parties are compared together (for example Sumar with Frente Amplio, Podemos and their allies) and defines the swings.
 
-Every map in the first table is available for municipalities, provinces and autonomous communities. Striped circles and pie charts open as Dorling cartograms, with the circles set apart so that none overlap; untick **Dorling** (`dorling=0`) to put each circle back on its place, where city names can be shown too.
+Every map in the first table is available for municipalities, provinces and autonomous communities. Striped circles and pie charts open as Dorling cartograms, with the circles set apart so that none overlap; untick **Dorling** (`dorling=0`) to put each circle back on its place.
 
 ## Where to find things
 
@@ -45,7 +53,7 @@ Every map in the first table is available for municipalities, provinces and auto
 | load new results | [Add or update results](#add-or-update-results) |
 | use the 2023 figures | [municipalities](data/results/2023/municipalities.csv) · [provinces](data/results/2023/provinces.csv) · [autonomous communities](data/results/2023/ccaa.csv) · [parties and details](data/results/2023/meta.json) |
 | change a party's colour, name or order | [config/parties-2023.json](config/parties-2023.json) · [config/parties-2026.json](config/parties-2026.json) |
-| change a map's design | [maps/app.js](maps/app.js) (map types, legends, circle sizes) · [maps/geometry.js](maps/geometry.js) (projection, Canary Islands box) · [maps/index.html](maps/index.html) (controls and styles) |
+| change a map's design | [maps/app.js](maps/app.js) (map types, legends, circle sizes) · [maps/geometry.js](maps/geometry.js) (projection and boxes) · [maps/tooltip.js](maps/tooltip.js) · [maps/search.js](maps/search.js) · [maps/summary.js](maps/summary.js) (result below the map) · [maps/index.html](maps/index.html) (controls and styles) |
 | reuse the boundaries | [data/geometry/spain.topojson](data/geometry/spain.topojson) · [licence](data/geometry/LICENSE.md) · [how Usansolo was added](scripts/update_geometry.py) |
 | see how results are processed | [scripts/build_data.py](scripts/build_data.py) · [CSV template](data/templates/results-template.csv) · [tests](tests/test_build_data.py) |
 | learn about the mapping library | [eurostat-map](https://github.com/eurostat/eurostat-map) · [reference](https://eurostat.github.io/eurostat-map/docs/reference.html) |
@@ -151,7 +159,7 @@ python -m unittest discover -s tests
 ## Sources
 
 - Results: Ministerio del Interior, Spain, [infoelectoral](https://infoelectoral.interior.gob.es).
-- Geometry: [es-atlas](https://github.com/martgnz/es-atlas) 0.6.0 (MIT), derived from data of the [Instituto Geográfico Nacional](https://www.ign.es) (CC BY 4.0), plus Usansolo, split from Galdakao since the 2023 election and added from IGN's features API ([details](data/geometry/LICENSE.md)). On maps of an election without separate figures for Usansolo, the two are drawn as one. Gibraltar is left out. The Canary Islands are moved into a frame. Areas numbered 53xxx are territories shared between municipalities, with no results of their own.
+- Geometry: [es-atlas](https://github.com/martgnz/es-atlas) 0.6.0 (MIT), derived from data of the [Instituto Geográfico Nacional](https://www.ign.es) (CC BY 4.0), plus Usansolo, split from Galdakao since the 2023 election and added from IGN's features API ([details](data/geometry/LICENSE.md)). On maps of an election without separate figures for Usansolo, the two are drawn as one. Gibraltar is left out. The Canary Islands, Ceuta and Melilla are moved into frames; the cities use more detailed outlines ([data/geometry/cities.json](data/geometry/cities.json)). Areas numbered 53xxx are territories shared between municipalities, with no results of their own.
 - Striped circle symbol: [StripedCircle](https://github.com/jgaffuri/StripedCircle) by Julien Gaffuri.
 
 ## Licence

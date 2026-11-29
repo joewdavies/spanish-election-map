@@ -1,8 +1,25 @@
 // One page for every map: the controls are URL parameters (?election=2023&map=striped&level=provinces), so each
 // view can be linked to, and a change simply reloads the page.
 
-const WIDTH = 1130
-const HEIGHT = 840
+// the size of the picture. On a narrow screen it is drawn at the screen's width, with the legend below the map,
+// rather than a large picture shrunk until its words cannot be read
+const available = document.getElementById('map-container').clientWidth
+const narrow = available > 0 && available < NARROW
+const WIDTH = narrow ? Math.max(320, available) : 1130
+const HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 190 : 840
+// cells shrink with the picture; symbols less, or the small ones would vanish
+const SCALE = narrow ? WIDTH / 800 : 1
+const SYMBOL_SCALE = narrow ? Math.max(0.7, SCALE) : 1
+document.documentElement.classList.toggle('narrow', narrow)
+// turning a phone round, or resizing a window across the limit, redraws
+let resized
+addEventListener('resize', () => {
+    clearTimeout(resized)
+    resized = setTimeout(() => {
+        const now = document.getElementById('map-container').clientWidth
+        if (now < NARROW !== narrow || (narrow && Math.abs(now - available) > 60)) location.reload()
+    }, 400)
+})
 
 const MAPS = {
     winner: { label: t('Winning party (choropleth)', 'Partido ganador (coropletas)'), level: 'municipalities', shadable: true },
@@ -82,38 +99,42 @@ async function main() {
     const dorling = type === 'dorling' || (!!MAPS[type].symbols && params.get('dorling') !== '0')
     const shaded = !!MAPS[type].shadable && params.get('shade') === '1'
     // names: of cities on geographic maps (off unless asked for), of regions on cartograms (cell cartograms show them
-    // unless turned off).
-    // Dorling cartograms move symbols away from their places, so they have none.
+    // unless turned off)
     const named = ['seats', 'tiles'].includes(type)
-    const showNames = !dorling && (params.has('names') ? params.get('names') === '1' : named)
+    // (on a phone there is no room for names inside small cells)
+    const showNames = params.has('names') ? params.get('names') === '1' : named && !narrow
 
     setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded })
-    const regionNames = named || type === 'contiguous'
+    // (on a Dorling cartogram of provinces or communities, each circle is one of them)
+    const regionNames = named || type === 'contiguous' || (dorling && level !== 'municipalities')
     const namesLabel = !regionNames
         ? t('Place names', 'Nombres de ciudades')
         : level === 'provinces'
           ? t('Province names', 'Nombres de provincias')
           : t('Region names', 'Nombres de comunidades')
-    setupNamesControl(showNames, !dorling, namesLabel)
+    setupNamesControl(showNames, namesLabel)
 
     const load = (m, year) => d3.csv(`../data/results/${year}/${level}.csv?v=${encodeURIComponent(m.generated)}`)
     const compared = MAPS[type].needs === 'previous'
-    const [topology, rows, previousRows, comparison] = await Promise.all([
+    const [topology, outlines, rows, previousRows, comparison] = await Promise.all([
         fetchJson('../data/geometry/spain.topojson'),
+        fetchJson('../data/geometry/cities.json'),
         load(meta, election),
-        compared ? load(previousMeta, previousElection) : null,
-        compared ? fetchJson('../config/comparison.json') : null,
+        // the earlier election: for the maps of change, and beside the results in tooltips
+        previousMeta?.levels.includes(level) ? load(previousMeta, previousElection) : null,
+        previousMeta ? fetchJson('../config/comparison.json') : null,
     ])
     // a new municipality is drawn within the old one unless every election on the map has figures for it
     const has = (records, code) => records.some((r) => r.code === code && +r.valid_votes)
-    const merged = level === 'municipalities' ? Object.keys(SPLITS).filter((code) => !has(rows, code) || (previousRows && !has(previousRows, code))) : []
-    const geometry = buildGeometry(topology, level, WIDTH, HEIGHT, undefined, merged)
+    const merged = level === 'municipalities' ? Object.keys(SPLITS).filter((code) => !has(rows, code) || (compared && !has(previousRows, code))) : []
+    const build = (atLevel, obstacles) => buildGeometry(topology, atLevel, WIDTH, HEIGHT, obstacles, merged, outlines)
+    const geometry = build(level)
 
     // one record per region that has results
     const names = new Map(geometry.regions.map((f) => [f.id, f.properties.na]))
     const results = readResults(rows, parties, names)
     // the previous election's parties may differ from the current ones
-    const previous = compared && {
+    const previous = previousRows && {
         election: previousElection,
         results: readResults(previousRows, [...previousMeta.parties, { id: 'other' }], names),
     }
@@ -121,6 +142,10 @@ async function main() {
     for (const code of merged) {
         addInto(results, code, SPLITS[code])
         if (previous) addInto(previous.results, code, SPLITS[code])
+    }
+    // where an area has been divided since, its figures then and now are not of the same place
+    for (const [code, from] of Object.entries(SPLITS)) {
+        if (level === 'municipalities' && previous && results.has(code) && !previous.results.has(code)) previous.results.delete(from)
     }
 
     const unmapped = [...results.keys()].filter((code) => !names.has(code))
@@ -130,10 +155,34 @@ async function main() {
     // draw once out of sight to learn the size of the legend and of the footnote, then fit the map around them. The
     // shaded legend is the larger one: measuring it keeps the map in place when the shading is switched on or off
     const obstacles = await measureObstacles({ ...view, shaded: !!MAPS[type].shadable })
-    view.geometry = buildGeometry(topology, level, WIDTH, HEIGHT, obstacles, merged)
+    view.geometry = build(level, obstacles)
     // names are drawn even when switched off, so that switching them on needs no redrawing
-    const cities = !dorling && !regionNames ? cityLabels(view.geometry.project) : null
+    // the cartograms of analysis.js write their own region names
+    const cities = !regionNames
+        ? cityLabels(view.geometry.project, dorling)
+        : dorling
+          ? regionSymbolLabels(view.geometry.regions, level)
+          : null
     draw({ ...view, cities, obstacles })
+
+    const places = gazetteer(topology)
+    setupSearch(places, async (place) => {
+        if (!window.electionMap) return false
+        const regions = view.geometry.regions.map((f) => f.id)
+        let codes = codesAt(place, level, regions)
+        // a municipality drawn within the one it came from
+        codes = codes.map((code) => (merged.includes(code) ? SPLITS[code] : code))
+        // the seat cartogram is made of cells, several to a region
+        if (type === 'seats') codes = codes.flatMap((code) => Array.from({ length: d3.sum(Object.values(results.get(code)?.seats || {})) }, (_, i) => `${code}-${i}`))
+        return window.electionMap.zoomToRegion(codes, { fill: codes.length > 1 ? 0.6 : level === 'municipalities' ? 0.12 : 0.4 })
+    })
+
+    // the national result, below the map
+    const totals = async (m, year) => ({ election: year, meta: m, rows: await d3.csv(`../data/results/${year}/provinces.csv?v=${encodeURIComponent(m.generated)}`) })
+    if (meta.levels.includes('provinces')) {
+        const [now, before] = await Promise.all([totals(meta, election), previousMeta?.levels.includes('provinces') ? totals(previousMeta, previousElection) : null])
+        drawSummary(document.getElementById('summary'), now, before)
+    }
 }
 
 /** The rectangles of the legend, the Canary Islands box and the footnote, with some room around them. */
@@ -157,8 +206,9 @@ async function measureObstacles(view) {
             y1: (r.bottom - origin.top) / scale + room,
         }
     })
-    const inset = insetFrame(HEIGHT)
-    rectangles.push({ x0: inset.x - room, y0: inset.y - room, x1: inset.x + inset.width + room, y1: inset.y + inset.height + room })
+    for (const inset of insetFrames(HEIGHT, WIDTH)) {
+        rectangles.push({ x0: inset.x - room, y0: inset.y - room, x1: inset.x + inset.width + room, y1: inset.y + inset.height + room })
+    }
     draft.closest('.em-map-wrapper')?.remove()
     draft.remove()
     // the draft map made its own tooltip, outside the svg
@@ -236,25 +286,11 @@ function setupControls({ elections, election, available, type, level, levels, pa
 // set once a map which can be shaded has been built: (on) => void
 let reshade
 
-function tooltipFunction(results, parties) {
+function tooltipFunction(results, resultsOf) {
     return (region) => {
         const r = results.get(region.properties.id)
         const title = `<div class="em-tooltip-bar">${escapeHtml(r?.name || region.properties.na)}</div>`
-        if (!r) return title + `<div class="em-tooltip-text">${t('No data', 'Sin datos')}</div>`
-        const rows = parties
-            .filter((p) => r.votes[p.id] > 0)
-            .sort((a, b) => (a.id === 'other') - (b.id === 'other') || r.votes[b.id] - r.votes[a.id])
-            .map(
-                (p) => `<tr><td><span class="swatch" style="background:${p.color}"></span>${escapeHtml(p.label)}</td>
-                    <td>${percent(r.votes[p.id], r.valid)}</td><td>${number(r.votes[p.id])}</td>
-                    ${r.seats ? `<td>${r.seats[p.id] || ''}</td>` : ''}</tr>`
-            )
-            .join('')
-        const turnout = r.census ? `${t('Turnout', 'Participación')} ${percent(r.voters, r.census)} · ` : ''
-        return `${title}<div class="em-tooltip-text">
-            <table class="results"><thead><tr><th></th><th>${t('Share', '%')}</th><th>${t('Votes', 'Votos')}</th>${r.seats ? `<th>${t('Seats', 'Escaños')}</th>` : ''}</tr></thead>
-            <tbody>${rows}</tbody></table>
-            <div class="summary">${turnout}${number(r.valid)} ${t('valid votes', 'votos válidos')}</div></div>`
+        return title + `<div class="em-tooltip-text">${r ? resultsOf(r) : t('No data', 'Sin datos')}</div>`
     }
 }
 
@@ -268,6 +304,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     // region values: { id: value }, ':' where a region has no result
     const values = (fn) => Object.fromEntries(geometry.regions.map((f) => [f.id, results.has(f.id) ? fn(results.get(f.id)) : ':']))
 
+    // borders are white between coloured areas, and dark where the areas are the pale backdrop of symbols
+    const filled = ['winner', 'share', 'turnout', 'stripes', 'change', 'blend', 'faded'].includes(type) ? ' on-fill' : ''
     const layers = [
         // first, so that the Canary Islands are drawn on top of their box
         { id: 'inset-box', class: 'inset-box', features: geometry.frame },
@@ -278,8 +316,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             statisticalRegions: true,
             features: geometry.regions,
         },
-        { id: 'thin-borders', class: 'borders thin', features: geometry.thinBorders },
-        { id: 'borders', class: 'borders', features: geometry.borders },
+        { id: 'thin-borders', class: `borders thin${filled}`, features: geometry.thinBorders },
+        { id: 'borders', class: `borders${filled}`, features: geometry.borders },
         { id: 'coast', class: 'borders coast', features: geometry.coast },
     ]
     // Dorling cartograms move the symbols away from their regions: drop the internal borders that would compete
@@ -290,23 +328,23 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             ? `${t('Provisional results', 'Resultados provisionales')} (${new Date(meta.generated).toLocaleString(LOCALE)}). `
             : ''
     const mapTypes = { winner: 'categorical', share: 'choropleth', turnout: 'choropleth', striped: 'pie', pie: 'pie', dorling: 'ps', stripes: 'stripe' }
-    const sizes = (dorling ? DORLING_SIZES : SIZES)[level]
+    const sizes = (dorling ? DORLING_SIZES : SIZES)[level].map((size) => size * SYMBOL_SCALE)
     // legend: in the left column, high enough for a long one to end above the Canary Islands box
     const legend = { x: 10, y: 75, boxOpacity: 0.9 }
 
-    // everything written on the map, starting with the title of the Canary Islands box
-    const [[frameX, frameY]] = d3.geoPath().bounds(geometry.frame[0])
-    const mapLabels = [{ text: t('Canary Islands', 'Canarias'), x: frameX + 8, y: frameY + 17, class: 'inset-title' }]
+    // everything written on the map, starting with the titles of the boxes, where the legend has its title (a label
+    // is raised by 7px)
+    const mapLabels = insetFrames(HEIGHT, WIDTH).map((frame, i) => ({ text: t(...INSETS[i].name), x: frame.x + 7, y: frame.y + 27, class: 'inset-title' }))
 
     // the further views of analysis.js bring their own geometry layers and settings
     let view
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
-        const left = obstacles ? obstacles[0].x1 : 315
-        const context = { obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left }
+        const left = narrow ? 0 : obstacles ? obstacles[0].x1 : 315
+        const context = { resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG === 'es' ? { labelFormatter: compactSpanish } : {}) } }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
-        if (comparison) {
+        if (comparison && MAPS[type].needs === 'previous') {
             const measures = (type === 'swing' ? swingMeasures : changeMeasures)(context)
             const wanted = params.get('measure') || (type === 'swing' ? 'pp-psoe' : 'pp')
             context.measure = measures.find((m) => m.id === wanted) || measures[0]
@@ -318,6 +356,13 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     const subtitle = (shading) =>
         `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}, ${t('by', 'por')} ${LEVELS[level].toLowerCase()}` +
         (shading ? t(', shaded by vote share', ', sombreado según el porcentaje de voto') : '')
+    // a place's results, beside those of the earlier election
+    const resultsOf = (record) =>
+        resultsTable(
+            record,
+            parties,
+            previous?.results.has(record.code) ? { election: previous.election, record: previous.results.get(record.code), groups: comparison.groups } : undefined
+        )
     // the parties which won somewhere, in their order
     const winners = [...codes, 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
     // settings of the winner maps which depend on the shading
@@ -346,10 +391,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         .hoverColor(symbols || dorling || view?.mapType === 'ps' || view?.mapType === 'pie' ? '#cfcfcf' : '#000000')
 
     map.noDataText(t('Data unavailable', 'Datos no disponibles'))
-    // the library words large numbers in English
-    const spanishCompact = new Intl.NumberFormat('es-ES', { notation: 'compact', compactDisplay: 'long' })
     const sizeLegend = { titlePadding: 22, values: sizeLegendValues(results) }
-    if (LANG === 'es') sizeLegend.labelFormatter = (v) => spanishCompact.format(v)
+    if (LANG === 'es') sizeLegend.labelFormatter = compactSpanish
 
     if (view) {
         view.setup(map)
@@ -440,7 +483,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     if (cities) mapLabels.push(...cities)
     // cell cartograms keep every name; elsewhere names which would collide are hidden until the reader zooms in
     map.labels({ labels: mapLabels, halos: true, hideOverlapping: !['seats', 'tiles'].includes(type) })
-    map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, parties)
+    map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, resultsOf)
     const subject = type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-')
     const nameParts = () => [meta.election, subject, level, dorling && type !== 'dorling' ? 'dorling' : '', MAPS[type].shadable && params.get('shade') === '1' ? 'shaded' : '', cities && params.get('names') === '1' ? 'names' : '']
     map.onBuild(() => {
@@ -468,11 +511,11 @@ function sourceLink(source) {
     return link('https://infoelectoral.interior.gob.es', source)
 }
 
-function setupNamesControl(checked, visible, label) {
+function setupNamesControl(checked, label) {
     const input = document.getElementById('names')
     input.checked = checked
     document.getElementById('names-label').textContent = label
-    document.getElementById('names-control').hidden = !visible
+    document.getElementById('names-control').hidden = false
     input.onchange = () => {
         // no reload: only the names change
         params.set('names', input.checked ? '1' : '0')
@@ -512,7 +555,10 @@ function setupExport(map, nameParts) {
         button.disabled = true
         const filename = ['spain', ...nameParts()].filter(Boolean).join('-')
         try {
-            await map.exportMapToPNG(2 * WIDTH, 2 * HEIGHT, filename)
+            // as tall as the picture is: on a phone the legend adds to it below the map
+            const [, , width, height] = document.getElementById('map').getAttribute('viewBox')?.split(/[ ,]+/).map(Number) || [0, 0, WIDTH, HEIGHT]
+            const times = narrow ? 3 : 2
+            await map.exportMapToPNG(times * width, times * height, filename)
         } catch (error) {
             console.error(error)
             alert(`${t('The map could not be exported', 'No se pudo exportar el mapa')}: ${error.message}`)
@@ -521,6 +567,10 @@ function setupExport(map, nameParts) {
         }
     }
 }
+
+// the library words large numbers in English
+const spanishNumbers = new Intl.NumberFormat('es-ES', { notation: 'compact', compactDisplay: 'long' })
+const compactSpanish = (v) => spanishNumbers.format(v)
 
 /** Two or three round numbers spanning the range of the symbol sizes. */
 function sizeLegendValues(results) {

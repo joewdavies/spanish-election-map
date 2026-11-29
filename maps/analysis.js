@@ -6,7 +6,6 @@
 const nameLabels = (id, x, y, lineHeight) =>
     provinceName(id).map((text, i, lines) => ({ text, x, y: y + (i - (lines.length - 1) / 2) * lineHeight, class: 'cell', dy: 3.5 }))
 
-const isCanaryProvince = (id) => id.startsWith('35') || id.startsWith('38')
 const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + formatNumber(Math.abs(v), 1)
 
 /** The share of valid votes of a set of parties, in percent. */
@@ -60,7 +59,8 @@ const comparisonTooltip = (context, label, value, describe = points) => (region)
     const name = context.results.get(id)?.name || region.properties.na
     const v = value(id)
     return `<div class="em-tooltip-bar">${escapeHtml(name)}</div><div class="em-tooltip-text">${escapeHtml(label)}<br>
-        <b>${v === ':' ? t('No data', 'Sin datos') : describe(v)}</b> ${t('since', 'desde')} ${context.previous.election}</div>`
+        <b>${v === ':' ? t('No data', 'Sin datos') : describe(v)}</b> ${t('since', 'desde')} ${context.previous.election}
+        ${context.results.has(id) ? context.resultsOf(context.results.get(id)) : ''}</div>`
 }
 
 function changeView(context) {
@@ -89,7 +89,7 @@ function swingView(context) {
     const twoSided = !!measure.left
     const value = (id) => (twoSided ? swingIn : changeIn)(measure, results.get(id), previous.results.get(id))
     const colorOf = (ids) => context.parties.find((p) => p.id === ids[0])?.color
-    const size = { municipalities: 16, provinces: 52, ccaa: 70 }[level]
+    const size = { municipalities: 16, provinces: 52, ccaa: 70 }[level] * Math.max(0.6, context.scale)
     const all = [...results.keys()].map(value).filter((v) => v !== ':')
     const largest = Math.max(1, d3.max(all, Math.abs) || 1)
     const legendValues = [...new Set([Math.ceil(largest), Math.ceil(largest / 2), Math.ceil(largest / 5)])]
@@ -161,28 +161,41 @@ function cellLayout(context, count, size, shape, gap) {
         const [x, y] = path.centroid(largestPart(f))
         return { id: f.id, x, y, count: count(f.id) }
     })
-    const [[fx, fy], [fx1, fy1]] = path.bounds(geometry.frame[0])
     const half = size / 2
-    const mainland = eurostatmap.cellCartogram(
-        regions.filter((r) => !isCanaryProvince(r.id)),
-        { size, shape, gap, extent: [[context.left + half, 70 + half], [width - half - 4, height - half - 4]] }
-    )
-    const islands = eurostatmap.cellCartogram(
-        regions.filter((r) => isCanaryProvince(r.id)),
-        { size, shape, gap, extent: [[fx + half + 3, fy + half + 3], [fx1 - half - 3, fy1 - half - 3]] }
-    )
+    const groups = [-1, ...INSETS.keys()].map((index) => {
+        const members = regions.filter((r) => insetOf(r.id, 'provinces') === index)
+        let extent = [[context.left + half, 70 + half], [width - half - 4, height - half - 4]]
+        if (index >= 0) {
+            const [[x0, y0], [x1, y1]] = path.bounds(geometry.frame[index])
+            // a city has one region: its cells are made apart and put in the middle of its box, under the title
+            if (index > 0) {
+                const made = eurostatmap.cellCartogram(members.map((r) => ({ ...r, x: 0, y: 0 })), { size, shape, gap })
+                return moveCells(made, (x0 + x1) / 2, (y0 + 26 + y1) / 2)
+            }
+            extent = [[x0 + half + 3, y0 + half + 3], [x1 - half - 3, y1 - half - 3]]
+        }
+        return eurostatmap.cellCartogram(members, { size, shape, gap, extent })
+    })
     return {
-        cells: [...mainland.cells, ...islands.cells],
-        outlines: [mainland.outlines, islands.outlines],
-        centers: new Map([...mainland.centers, ...islands.centers]),
+        cells: groups.flatMap((g) => g.cells),
+        outlines: groups.map((g) => g.outlines),
+        centers: new Map(groups.flatMap((g) => [...g.centers])),
     }
+}
+
+/** A cell cartogram made around the origin, moved so that the middle of its cells is at (x, y). */
+function moveCells({ cells, outlines, centers }, x, y) {
+    const [[cx, cy]] = [...centers.values()]
+    const move = (c) => (typeof c[0] === 'number' ? [c[0] + x - cx, c[1] + y - cy] : c.map(move))
+    const moved = (f) => ({ ...f, geometry: { type: f.geometry.type, coordinates: move(f.geometry.coordinates) } })
+    return { cells: cells.map(moved), outlines: moved(outlines), centers: new Map([...centers].map(([id, c]) => [id, move(c)])) }
 }
 
 function seatView(context) {
     const { results, parties, legend, geometry, names } = context
     const total = (id) => d3.sum(Object.values(results.get(id)?.seats || {}))
     // a gap between the provinces, so that neighbouring groups of the same colour stay apart
-    const { cells, outlines, centers } = cellLayout(context, total, 26, 'hexagon', 5)
+    const { cells, outlines, centers } = cellLayout(context, total, 26 * context.scale, 'hexagon', 5 * context.scale)
 
     // within a province the seats run from left to right in the order of the parties
     const winnerOfCell = {}
@@ -209,30 +222,26 @@ function seatView(context) {
             map.classToFillStyle(Object.fromEntries(present.map((p) => [p.id, p.color])))
             map.classToText(Object.fromEntries(present.map((p) => [p.id, `${p.label} ${seatsOf[p.id]}`])))
             map.statData().setData(winnerOfCell)
-            context.mapLabels.push(...[...centers].flatMap(([id, [x, y]]) => nameLabels(id, x, y, 11)))
+            context.mapLabels.push(...[...centers].filter(([id]) => insetOf(id, 'provinces') < 1).flatMap(([id, [x, y]]) => nameLabels(id, x, y, 11)))
             map.legend({ ...legend, title: t('Seats', 'Escaños'), order: [...present].sort((a, b) => seatsOf[b.id] - seatsOf[a.id]).map((p) => p.id), noData: false })
         },
         tooltip: (cell) => {
             const r = results.get(cell.properties.region)
-            const rows = parties
-                .filter((p) => r.seats[p.id] > 0)
-                .sort((a, b) => r.seats[b.id] - r.seats[a.id])
-                .map((p) => `<tr><td><span class="swatch" style="background:${p.color}"></span>${escapeHtml(p.label)}</td><td>${r.seats[p.id]}</td></tr>`)
-                .join('')
             return `<div class="em-tooltip-bar">${escapeHtml(r.name)}</div><div class="em-tooltip-text">
-                <table class="results"><tbody>${rows}</tbody></table><div class="summary">${total(r.code)} ${t('seats', 'escaños')}</div></div>`
+                ${context.resultsOf(r)}<div class="summary">${total(r.code)} ${t('seats', 'escaños')}</div></div>`
         },
     }
 }
 
 function tileView(context) {
     const { results, parties, legend, geometry, names, values } = context
-    const size = 70
+    const size = Math.round(70 * context.scale)
     const { cells, centers } = cellLayout(context, () => 1, size, 'square')
     const codes = parties.map((p) => p.id)
     // each name sits right above its circle, and the two are centred in the tile together. So the circles' radii are
     // needed here: eurostat-map sizes them by area between the smallest and the largest total
-    const range = [6, 23]
+    // without names (a phone) the circles can take more of their tiles
+    const range = context.scale < 1 ? [3, size * 0.45] : [6, 23]
     const lineHeight = 10
     const total = (id) => d3.sum(codes, (code) => results.get(id)?.votes[code] || 0)
     const radius = d3.scaleSqrt().domain(d3.extent(cells, (c) => total(c.properties.region))).range(range)
@@ -245,9 +254,12 @@ function tileView(context) {
         const [x, y] = centers.get(id)
         const nameHeight = provinceName(id).length * lineHeight
         const r = radius(total(id))
-        const top = y - (nameHeight + 2 + 2 * r) / 2
-        nameAt.push([id, x, top + nameHeight / 2])
-        symbolShifts.set(id, (nameHeight + 2) / 2)
+        const top = insetOf(id, 'provinces') < 1 ? y - (nameHeight + 2 + 2 * r) / 2 : y - nameHeight - 2 - r
+        // Ceuta and Melilla are named by their boxes
+        if (insetOf(id, 'provinces') < 1) {
+            nameAt.push([id, x, top + nameHeight / 2])
+            symbolShifts.set(id, (nameHeight + 2) / 2)
+        }
         const middle = top + nameHeight + 2 + r
         const half = 6
         const ring = [
@@ -278,7 +290,11 @@ function tileView(context) {
                 .catLabels(Object.fromEntries(parties.map((p) => [p.id, p.label])))
             map.compositionSettings({ type: 'stripedCircle', order: codes, minSize: range[0], maxSize: range[1], strokeFill: '#333333', strokeWidth: 0.5, hoverOutline: false, hoverRing: true })
             context.mapLabels.push(...nameAt.flatMap(([id, x, y]) => nameLabels(id, x, y, lineHeight)))
-            map.legend({ ...legend, colorLegend: { title: t('Party', 'Partido'), noData: false }, sizeLegend: false })
+            map.legend({
+                ...legend,
+                colorLegend: { title: t('Party', 'Partido'), noData: false },
+                sizeLegend: { ...context.sizeLegend, title: t('Votes for candidacies', 'Votos a candidaturas'), noDataText: t('No data', 'Sin datos') },
+            })
         },
     }
 }
@@ -287,8 +303,7 @@ function contiguousView(context) {
     const { results, parties, legend, geometry, values } = context
     const value = (f) => results.get(f.id)?.valid || 0
     const path = d3.geoPath()
-    const mainland = geometry.regions.filter((f) => !isCanaryProvince(f.id))
-    const islands = geometry.regions.filter((f) => isCanaryProvince(f.id))
+    const mainland = geometry.regions.filter((f) => insetOf(f.id, context.level) < 0)
 
     // stretch the mainland, then give the new shape all the room around the legend and the Canary Islands
     const stretched = eurostatmap.contiguousCartogram(mainland, value, { iterations: 8 })
@@ -302,24 +317,28 @@ function contiguousView(context) {
     }
     const fitted = transform(stretched, fit)
 
-    // the islands, apart from the rest, are resized to the same area per vote as the mainland, and set side by side in
-    // their box. Should they not fit, both are reduced alike.
+    // the territories apart from the rest are resized to the same area per vote as the mainland, and set side by side
+    // in their boxes. Where they would not fit, those of one box are reduced alike
     const areaPerVote = d3.sum(fitted, (f) => path.area(f)) / d3.sum(fitted, value)
-    const [[fx0, fy0], [fx1, fy1]] = path.bounds(geometry.frame[0])
-    const slot = (fx1 - fx0) / (islands.length || 1)
-    const wanted = islands.map((f) => {
-        const factor = Math.sqrt((areaPerVote * value(f)) / path.area(f)) || 1
-        const [[left, top], [right, bottom]] = path.bounds(f)
-        return { f, factor, left, top, right, bottom }
-    })
-    const reduction = Math.min(1, ...wanted.map((w) => Math.min((slot - 10) / (w.factor * (w.right - w.left)), (fy1 - fy0 - 10) / (w.factor * (w.bottom - w.top)))))
-    // west to east, as on the map
-    const resized = wanted
-        .sort((p, q) => p.left - q.left)
-        .flatMap(({ f, factor, left, top, right, bottom }, i) => {
-            const k = factor * reduction
-            return transform([f], ([x, y]) => [fx0 + slot * (i + 0.5) + k * (x - (left + right) / 2), (fy0 + fy1) / 2 + k * (y - (top + bottom) / 2)])
+    const resized = geometry.frame.flatMap((frame, index) => {
+        const members = geometry.regions.filter((f) => insetOf(f.id, context.level) === index)
+        const [[fx0, fy0], [fx1, fy1]] = path.bounds(frame)
+        const top0 = fy0 + (index ? 26 : 0)
+        const slot = (fx1 - fx0) / (members.length || 1)
+        const wanted = members.map((f) => {
+            const factor = Math.sqrt((areaPerVote * value(f)) / path.area(f)) || 1
+            const [[left, top], [right, bottom]] = path.bounds(f)
+            return { f, factor, left, top, right, bottom }
         })
+        const reduction = Math.min(1, ...wanted.map((w) => Math.min((slot - 10) / (w.factor * (w.right - w.left)), (fy1 - top0 - 10) / (w.factor * (w.bottom - w.top)))))
+        // west to east, as on the map
+        return wanted
+            .sort((p, q) => p.left - q.left)
+            .flatMap(({ f, factor, left, top, right, bottom }, i) => {
+                const k = factor * reduction
+                return transform([f], ([x, y]) => [fx0 + slot * (i + 0.5) + k * (x - (left + right) / 2), (top0 + fy1) / 2 + k * (y - (top + bottom) / 2)])
+            })
+    })
     const categories = [...parties.map((p) => p.id), 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
     // names go where the regions have moved to
     const nameAt = [...fitted, ...resized].map((f) => [f.id, path.centroid(largestPart(f))])
@@ -338,9 +357,9 @@ function contiguousView(context) {
             map.classToText({ ...Object.fromEntries(parties.map((p) => [p.id, p.label])), tie: t('Tie', 'Empate') })
             map.statData().setData(values((r) => r.winner))
             if (context.level === 'provinces') {
-                context.mapLabels.push(...nameAt.flatMap(([id, [x, y]]) => nameLabels(id, x, y, 11)))
+                context.mapLabels.push(...nameAt.filter(([id]) => insetOf(id, context.level) < 1).flatMap(([id, [x, y]]) => nameLabels(id, x, y, 11)))
             } else {
-                context.mapLabels.push(...nameAt.map(([id, [x, y]]) => ({ text: shortName(context.names.get(id)), x, y, class: 'cell', dy: 3.5 })))
+                context.mapLabels.push(...nameAt.filter(([id]) => insetOf(id, context.level) < 0).map(([id, [x, y]]) => ({ text: shortName(context.names.get(id)), x, y, class: 'cell', dy: 3.5 })))
             }
             map.legend({ ...legend, title: t('Winner', 'Ganador'), order: categories, noData: false })
         },
@@ -381,7 +400,7 @@ function blendColourTooltip(level, labels) {
 }
 
 function blendView(context) {
-    const { values, legend, backgroundLayers, parties, results, names, level } = context
+    const { values, legend, backgroundLayers, parties, level } = context
     const trio = ['psoe', 'vox', 'pp'].map((id) => parties.find((p) => p.id === id)).filter(Boolean)
     return {
         mapType: 'trivariateChoropleth',
@@ -395,6 +414,7 @@ function blendView(context) {
             const lines = [
                 ...trio.map((p) => `<tspan fill="${p.color}" font-weight="bold">■</tspan> ${t(`more ${p.label} than average`, `más ${p.label} que la media`)}`),
                 t('Greyer: closer to the average', 'Más gris: más cerca de la media'),
+                `<tspan fill="#000000">●</tspan> ${t('The black dot: the average', 'El punto negro: la media')}`,
                 t('Hover a small triangle to see', 'Pase el ratón por un triángulo'),
                 t('what its colour means, and where', 'para ver qué significa su color'),
             ]
@@ -403,27 +423,18 @@ function blendView(context) {
                 title: t('Which party stands out?', '¿Qué partido destaca?'),
                 subtitle: lines.map((line, i) => `<tspan x="10" dy="${i ? '1.35em' : '0.4em'}">${line}</tspan>`).join(''),
                 width: 272,
-                height: 320,
-                padding: { top: 110, right: 44, bottom: 40, left: 44 },
+                height: 330,
+                padding: { top: 120, right: 44, bottom: 40, left: 44 },
                 labels: trio.map((p, i) => (i ? `${t(`${p.label} share`, `% ${p.label}`)} →` : `← ${t(`${p.label} share`, `% ${p.label}`)}`)),
                 labelPosition: 'edge',
                 showLines: true,
                 showCenter: true,
-                centerLabel: t('Average', 'Media'),
-                // above the right-hand side of the triangle, clear of the percentages
-                centerAnnotationOffsets: { labelX: 58, labelY: -30, curveX: 4, curveY: 92 },
+                // the dot is explained above: a label and its line would cross the percentages
+                centerLabel: false,
                 showData: false,
                 colorTarget: 'triangles',
                 triangleTooltipFunction: blendColourTooltip(level, trio.map((p) => p.label)),
             })
-        },
-        tooltip: (region) => {
-            const r = results.get(region.properties.id)
-            const rows = r
-                ? trio.map((p) => `<tr><td>${escapeHtml(p.label)}</td><td>${((100 * r.votes[p.id]) / r.valid).toFixed(1)}%</td></tr>`).join('')
-                : `<tr><td>${t('No data', 'Sin datos')}</td></tr>`
-            return `<div class="em-tooltip-bar">${escapeHtml(r?.name || names.get(region.properties.id))}</div>
-                <div class="em-tooltip-text"><table class="results"><tbody>${rows}</tbody></table></div>`
         },
     }
 }

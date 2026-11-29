@@ -1,5 +1,5 @@
 // Loads the es-atlas geometry (IGN, longitude/latitude) and projects it to screen coordinates, with the Canary
-// Islands moved into a frame south-west of the peninsula. Because the result is a single planar layer, every map
+// Islands, Ceuta and Melilla moved into frames in the bottom-left corner (the two cities enlarged). Because the result is a single planar layer, every map
 // type (symbols, Dorling cartograms, zoom...) treats the islands like any other region, without inset maps.
 
 const PADDING = 10
@@ -29,9 +29,33 @@ function roundedRectangle({ x, y, width, height }, r) {
     return { type: 'Feature', properties: {}, geometry: { type: 'Polygon', coordinates: [[...ring, ring[0]]] } }
 }
 
-const isCanary = ([lon, lat]) => lon < -12 && lat < 30
+// The territories drawn apart: their frame (left to right), the codes of their provinces and of their community,
+// and where their coordinates lie
+const INSETS = [
+    { name: ['Canary Islands', 'Canarias'], provinces: ['35', '38'], community: '05', width: 260, holds: ([lon, lat]) => lon < -12 && lat < 30 },
+    { name: ['Ceuta', 'Ceuta'], provinces: ['51'], community: '18', width: 84, holds: ([lon, lat]) => lat < 35.95 && lon > -5.5 && lon < -5.2 },
+    { name: ['Melilla', 'Melilla'], provinces: ['52'], community: '19', width: 84, holds: ([lon, lat]) => lat < 35.4 && lon > -3.1 && lon < -2.8 },
+]
+const INSET_GAP = 8
+const TITLE_HEIGHT = 28
+// pictures narrower than this are laid out for phones
+const NARROW = 700
 
-const insetFrame = (height) => ({ x: PADDING, y: height - 160, width: 260, height: 130 })
+/** The boxes of the territories drawn apart, side by side along the bottom, narrower where the picture is. */
+const insetFrames = (height, width = 1130) => {
+    const needed = d3.sum(INSETS, (inset) => inset.width) + INSET_GAP * (INSETS.length - 1)
+    const scale = Math.min(1, (width - 2 * PADDING) / needed)
+    const boxHeight = Math.round(130 * Math.max(scale, 0.75))
+    let x = PADDING
+    return INSETS.map((inset) => {
+        const frame = { x, y: height - boxHeight - 30, width: inset.width * scale, height: boxHeight }
+        x += frame.width + INSET_GAP * scale
+        return frame
+    })
+}
+
+/** Which box a region is drawn in, or -1 for the mainland and Balearic Islands. */
+const insetOf = (id, level) => INSETS.findIndex((inset) => (level === 'ccaa' ? id === inset.community : inset.provinces.includes(id.slice(0, 2))))
 
 /**
  * The largest scale, and the translation, at which a set of points fits in an area without any of them falling on one
@@ -91,25 +115,37 @@ function outlinePoints(features, project) {
  * @param {object[]} [obstacles] rectangles the mainland has to keep clear of; without them, a wide left column is kept
  */
 function makeProjection(featureCollection, width, height, obstacles) {
-    const canary = featureCollection.features.filter((f) => ['35', '38'].includes(f.id.slice(0, 2)))
-    const mainland = featureCollection.features.filter((f) => !['35', '38'].includes(f.id.slice(0, 2)))
+    const of = (index) => featureCollection.features.filter((f) => insetOf(f.id, 'provinces') === index)
 
     const main = d3.geoConicConformal().rotate([3, 0]).parallels([36, 44]).scale(1000).translate([0, 0])
-    const area = { x0: obstacles ? PADDING : MARGIN_LEFT, y0: MARGIN_TOP, x1: width - PADDING, y1: height - PADDING }
-    const { k, tx, ty } = fitAround(outlinePoints(mainland, main), area, obstacles || [])
+    // on a narrow picture the legend goes below the map, so nothing is kept free on the left
+    const narrow = width < NARROW
+    const area = { x0: obstacles || narrow ? PADDING : MARGIN_LEFT, y0: narrow ? MARGIN_TOP + 14 : MARGIN_TOP, x1: width - PADDING, y1: height - PADDING }
+    const { k, tx, ty } = fitAround(outlinePoints(of(-1), main), area, obstacles || [])
     main.scale(1000 * k).translate([tx, ty])
 
-    // the islands keep the scale of the main map, in the bottom-left corner
-    const frame = insetFrame(height)
-    const islands = d3.geoConicConformal().rotate([15.8, 0]).parallels([27.5, 29.5]).scale(main.scale()).translate([0, 0])
-    const [[x0, y0], [x1, y1]] = d3.geoPath(islands).bounds({ type: 'FeatureCollection', features: canary })
-    const scale = main.scale() * Math.min(1, (frame.width - 16) / (x1 - x0), (frame.height - 16) / (y1 - y0))
-    islands.scale(scale)
-    const [[a, b], [c, d]] = d3.geoPath(islands).bounds({ type: 'FeatureCollection', features: canary })
-    islands.translate([frame.x + frame.width / 2 - (a + c) / 2, frame.y + frame.height / 2 - (b + d) / 2])
+    // each box has its own projection, fitted under its title. The islands keep at most the scale of the main map;
+    // Ceuta and Melilla, a few kilometres across, are enlarged
+    const frames = insetFrames(height, width)
+    const insets = frames.map((frame, i) => {
+        const collection = { type: 'FeatureCollection', features: of(i) }
+        const projection =
+            i === 0
+                ? d3.geoConicConformal().rotate([15.8, 0]).parallels([27.5, 29.5])
+                : d3.geoMercator().rotate([-d3.geoCentroid(collection)[0], 0])
+        projection.scale(main.scale()).translate([0, 0])
+        const [[x0, y0], [x1, y1]] = d3.geoPath(projection).bounds(collection)
+        const room = { width: frame.width - 16, height: frame.height - 16 - (i ? TITLE_HEIGHT : 0) }
+        const fit = Math.min(room.width / (x1 - x0), room.height / (y1 - y0))
+        projection.scale(main.scale() * (i === 0 ? Math.min(1, fit) : fit))
+        const [[a, b], [c, d]] = d3.geoPath(projection).bounds(collection)
+        const middle = frame.y + (i ? (frame.height + TITLE_HEIGHT) / 2 : frame.height / 2)
+        projection.translate([frame.x + frame.width / 2 - (a + c) / 2, middle - (b + d) / 2])
+        return projection
+    })
 
-    const project = (point) => (isCanary(point) ? islands : main)(point)
-    project.frame = frame
+    const project = (point) => (insets[INSETS.findIndex((inset) => inset.holds(point))] || main)(point)
+    project.frames = frames
     return project
 }
 
@@ -127,13 +163,20 @@ const SPLITS = { 48916: '48036' } // Usansolo, from Galdakao
  * @param {object[]} [obstacles] see makeProjection
  * @param {string[]} [merged] new municipalities to draw as part of the one they came from
  */
-function buildGeometry(topology, level, width, height, obstacles, merged = []) {
+function buildGeometry(topology, level, width, height, obstacles, merged = [], cities = {}) {
     const objects = topology.objects
     const object = { municipalities: objects.municipalities, provinces: objects.provinces, ccaa: objects.autonomous_regions }[level]
     // 54 / 20 are Gibraltar, which is not part of the election
     const excluded = (id) => (level === 'ccaa' ? id === '20' : id.startsWith('54'))
 
+    // Ceuta and Melilla are enlarged, and need more detailed outlines than the topology's: province code -> geometry
+    const detailed = (f) => {
+        const index = insetOf(f.id, level)
+        const outline = index > 0 && cities[INSETS[index].provinces[0]]
+        return outline ? { ...f, geometry: outline } : f
+    }
     const all = topojson.feature(topology, objects.provinces)
+    all.features = all.features.map((f) => (cities[f.id] ? { ...f, geometry: cities[f.id] } : f))
     const project = makeProjection({ type: 'FeatureCollection', features: all.features.filter((f) => f.id !== '54') }, width, height, obstacles)
 
     const features = topojson.feature(topology, object).features.filter((f) => !excluded(f.id) && !merged.includes(f.id))
@@ -142,7 +185,7 @@ function buildGeometry(topology, level, width, height, obstacles, merged = []) {
         const parent = features.find((f) => f.id === SPLITS[code])
         if (parent && parts.length === 2) parent.geometry = topojson.merge(topology, parts)
     }
-    const regions = features.map((f) => ({
+    const regions = features.map(detailed).map((f) => ({
             type: 'Feature',
             id: f.id,
             properties: { id: f.id, na: f.properties?.name || f.id },
@@ -150,11 +193,16 @@ function buildGeometry(topology, level, width, height, obstacles, merged = []) {
         }))
 
     const mesh = (o, filter) => ({ type: 'Feature', properties: {}, geometry: projectGeometry(topojson.mesh(topology, o, filter), project) })
-    const frame = roundedRectangle(project.frame, INSET_CORNER_RADIUS)
+    const frames = project.frames.map((frame) => roundedRectangle(frame, INSET_CORNER_RADIUS))
 
     const borders = [mesh(objects.autonomous_regions, (a, b) => a !== b)]
     const thinBorders = level === 'ccaa' ? [] : [mesh(objects.provinces, (a, b) => a !== b)]
-    const coast = [mesh(objects.autonomous_regions, (a, b) => a === b)]
+    // the cities' coasts are their detailed outlines
+    const apart = Object.keys(cities).map((province) => INSETS.find((inset) => inset.provinces[0] === province).community)
+    const coast = [
+        mesh(objects.autonomous_regions, (a, b) => a === b && !apart.includes(a.id)),
+        ...Object.values(cities).map((geometry) => ({ type: 'Feature', properties: {}, geometry: projectGeometry(geometry, project) })),
+    ]
 
-    return { regions, borders, thinBorders, coast, frame: [frame], project }
+    return { regions, borders, thinBorders, coast, frame: frames, project }
 }

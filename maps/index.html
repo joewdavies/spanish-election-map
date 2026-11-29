@@ -111,6 +111,9 @@
         stroke: #666666;
         stroke-width: 0.35px;
       }
+      #map .borders.on-fill path {
+        stroke: #ffffff;
+      }
       #map .borders.coast path {
         stroke: #777777;
         stroke-width: 0.4px;
@@ -149,11 +152,14 @@
         text-anchor: middle;
         pointer-events: none;
       }
+      /* like the title of eurostat-map's legend */
       #map .em-label-inset-title,
       #map .em-label-halo-inset-title {
-        font-size: 12px;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 15px;
+        font-weight: bold;
         text-anchor: start;
-        fill: #333333;
+        fill: #4c4b4b;
         pointer-events: none;
       }
       #map .em-label-city,
@@ -162,9 +168,11 @@
         font-weight: bold;
         pointer-events: none;
       }
-      /* room for four columns: eurostat-map's tooltips are 300px wide at most by default */
-      .em-tooltip {
-        --em-tooltip-max-width: 420px;
+      /* room for the columns of results: eurostat-map's tooltips are 300px wide at most by default */
+      /* more specific than eurostat-map's own rule, which holds tooltips to 150px on small screens */
+      body .em-tooltip {
+        --em-tooltip-max-width: min(500px, 94vw);
+        --em-tooltip-max-height: 70vh;
       }
       .results {
         border-collapse: collapse;
@@ -178,6 +186,31 @@
       .results td:first-child {
         text-align: left;
       }
+      /* a bar for the share now and, below, a thinner grey one for the share at the earlier election */
+      .results td.bars {
+        width: 90px;
+        min-width: 90px;
+        padding: 1px 2px;
+      }
+      .bar {
+        display: block;
+        height: 9px;
+        border-radius: 0 3px 3px 0;
+      }
+      .bar.earlier {
+        height: 4px;
+        margin-top: 2px;
+        background: #a8a8a8;
+        border-radius: 0 2px 2px 0;
+      }
+      .bar.key {
+        display: inline-block;
+        width: 16px;
+        margin: 0 5px 1px 0;
+      }
+      .results td.change {
+        color: #555555;
+      }
       .swatch {
         display: inline-block;
         width: 10px;
@@ -190,6 +223,205 @@
       }
       #message {
         color: #a00;
+      }
+      /* phones: one control per line, large enough to touch, and the map across the whole screen */
+      .narrow body {
+        padding: 8px;
+      }
+      .narrow nav {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        font-size: 14px;
+      }
+      .narrow nav label {
+        grid-column: 1 / -1;
+        min-height: 40px;
+      }
+      .narrow nav label > span:first-child {
+        min-width: 66px;
+      }
+      .narrow nav select,
+      .narrow nav input[type='search'],
+      .narrow nav input[type="search"] {
+        flex: 1;
+        min-width: 0;
+        width: auto;
+        height: 40px;
+        /* smaller text makes phones zoom in on the field */
+        font-size: 16px;
+      }
+      .narrow nav input[type='checkbox'],
+      .narrow nav input[type="checkbox"] {
+        width: 22px;
+        height: 22px;
+      }
+      .narrow nav button {
+        grid-column: 1 / -1;
+        height: 44px;
+      }
+      .narrow #search-results {
+        left: 0;
+        right: 0;
+        top: 44px;
+      }
+      .narrow #search-results li {
+        padding: 11px 12px;
+      }
+      /* two fingers zoom, and the buttons would cover the Melilla box */
+      .narrow .em-zoom-buttons {
+        display: none;
+      }
+      .narrow #map .em-title {
+        font-size: 16px;
+      }
+      .narrow #map .em-subtitle {
+        font-size: 12px;
+      }
+      .narrow #map .em-label-inset-title,
+      .narrow #map .em-label-halo-inset-title {
+        font-size: 11px;
+      }
+      .narrow #map .em-label-city,
+      .narrow #map .em-label-halo-city {
+        font-size: 10px;
+      }
+      .narrow .em-tooltip .results {
+        font-size: 12px;
+      }
+      .narrow .results td,
+      .narrow .results th {
+        padding: 1px 3px;
+      }
+      .narrow .results td.bars {
+        width: 50px;
+        min-width: 50px;
+      }
+      .narrow #summary {
+        margin: 14px 0 0;
+      }
+      .narrow #summary ul,
+      .narrow #summary .note {
+        padding-left: 0;
+        margin-left: 0;
+      }
+      /* the place search */
+      nav .search {
+        position: relative;
+      }
+      nav input[type='search'],
+      nav input[type="search"] {
+        height: 32px;
+        width: 210px;
+        box-sizing: border-box;
+        border: 1px solid #d5d5d5;
+        border-radius: 5px;
+        padding: 0 10px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+        font: inherit;
+        color: #222222;
+      }
+      #search-results {
+        position: absolute;
+        top: 36px;
+        left: 0;
+        z-index: 1000;
+        min-width: 260px;
+        max-height: 300px;
+        overflow-y: auto;
+        margin: 0;
+        padding: 4px 0;
+        list-style: none;
+        background: #ffffff;
+        border-radius: 5px;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        color: #222222;
+      }
+      #search-results li {
+        padding: 6px 10px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+      #search-results li[aria-selected='true'],
+      #search-results li[aria-selected="true"],
+      #search-results li:hover {
+        background: #eef2f8;
+      }
+      #search-results small {
+        color: #666666;
+        margin-left: 6px;
+      }
+      /* the national result below the map */
+      #summary {
+        max-width: 1110px;
+        margin: 18px 10px 0;
+        color: #333333;
+        font-size: 13px;
+      }
+      #summary h2 {
+        font-size: 15px;
+        margin: 0 0 10px;
+        color: #4c4b4b;
+      }
+      #summary .row {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 4px;
+      }
+      #summary .year {
+        width: 34px;
+        color: #555555;
+      }
+      #summary .stack {
+        position: relative;
+        flex: 1;
+        display: flex;
+        gap: 2px;
+        height: 30px;
+      }
+      #summary .stack.earlier {
+        height: 12px;
+        opacity: 0.55;
+      }
+      #summary .segment {
+        flex-basis: 0;
+        min-width: 1px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        font-weight: bold;
+        font-size: 12px;
+      }
+      #summary .segment:hover,
+      #summary .segment:focus-visible {
+        outline: 2px solid #000000;
+        outline-offset: 0;
+      }
+      /* a tick above the bar: across it, it would run through the numbers */
+      #summary .majority {
+        position: absolute;
+        top: -9px;
+        height: 11px;
+        border-left: 2px solid #000000;
+        pointer-events: none;
+      }
+      #summary ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 18px;
+        margin: 12px 0 0;
+        padding: 0 0 0 44px;
+        list-style: none;
+      }
+      #summary small {
+        color: #666666;
+      }
+      #summary .note {
+        margin: 8px 0 0 44px;
+        color: #666666;
+        font-size: 12px;
       }
     </style>
   </head>
@@ -231,12 +463,19 @@
         ><input id="names" type="checkbox" />
         <span id="names-label">Place names</span></label
       >
+      <label id="search-control" class="search" hidden>
+        <span data-es="Buscar">Find</span>
+        <input id="search" type="search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" disabled />
+        <ul id="search-results" role="listbox" hidden></ul>
+        <span id="search-status" role="status"></span>
+      </label>
       <button id="export" type="button" disabled data-es="Exportar PNG">
         Export PNG
       </button>
     </nav>
     <p id="message" hidden></p>
     <div id="map-container"><svg id="map"></svg></div>
+    <section id="summary" hidden></section>
 
     <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -244,7 +483,10 @@
     <script src="i18n.js"></script>
     <script src="geometry.js"></script>
     <script src="names.js"></script>
+    <script src="tooltip.js"></script>
     <script src="analysis.js"></script>
+    <script src="search.js"></script>
+    <script src="summary.js"></script>
     <script src="app.js"></script>
   </body>
 </html>
