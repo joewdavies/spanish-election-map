@@ -103,7 +103,7 @@ function changeView(context) {
         setup(map) {
             map.classificationMethod('threshold').thresholds(thresholds).colors(colors)
             map.statData().setData(values((r) => value(r.code)))
-            map.legend({ ...legend, title: t('Change (points)', 'Cambio (puntos)'), decimals: 1, pointOfDivergence: 4 - first, pointOfDivergenceLabelsAtExtremes: context.scale === 1, pointOfDivergenceLabel: `${t('Increase', 'Subida')}|${t('Decrease', 'Bajada')}`, ...(LANG === 'es' ? { labelFormatter: (v) => formatNumber(v, 1) } : {}) })
+            map.legend({ ...legend, title: t('Change (points)', 'Cambio (puntos)'), decimals: 1, pointOfDivergence: 4 - first, pointOfDivergenceLabelsAtExtremes: context.scale === 1, pointOfDivergenceLabel: `${t('Increase', 'Subida')}|${t('Decrease', 'Bajada')}`, ...(LANG !== 'en' ? { labelFormatter: (v) => formatNumber(v, 1) } : {}) })
         },
         tooltip: comparisonTooltip(context, measure.label, value),
     }
@@ -839,7 +839,7 @@ function dotsView(context) {
             d3.selectAll('#map .em-legend .em-legend-rect').attr('rx', 6).attr('ry', 6)
             d3.selectAll('#map .regions.vote-dots path').style('stroke', (f) => colors[f.properties.category])
             dotsAt(1)
-            addEventListener('estatmap:zoomend-map', (event) => dotsAt(event.detail.__lastTransform?.k || 1))
+            addEventListener('estatmap:zoomend-map', (event) => dotsAt(event.detail.__lastTransform?.k || 1), { signal: context.signal })
             d3.selectAll('#map .regions.places path')
                 .on('mouseover', (event, f) => {
                     const r = results.get(f.properties.id)

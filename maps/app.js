@@ -12,7 +12,8 @@ const narrow = available > 0 && (available < NARROW || (touch && available < 102
 const sideways = narrow && innerHeight < 500 && innerWidth > innerHeight
 const WIDTH = narrow ? Math.max(320, sideways ? Math.min(available, Math.round(innerHeight * 1.5)) : available) : 1130
 document.documentElement.classList.toggle('sideways', sideways)
-let HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 74 : 818
+const BASE_HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 74 : 818
+let HEIGHT = BASE_HEIGHT
 // cells shrink with the picture; symbols less, or the small ones would vanish
 const SCALE = narrow ? Math.min(1, WIDTH / 800) : 1
 const SYMBOL_SCALE = narrow ? Math.max(0.7, SCALE) : 1
@@ -73,20 +74,114 @@ function showLoading(on) {
     if (element) element.hidden = !on
 }
 
-main().catch((error) => {
-    showLoading(false)
-    console.error(error)
-    const box = document.getElementById('message')
-    box.hidden = false
-    box.textContent = `${t('The map could not be drawn', 'No se pudo dibujar el mapa')}: ${error.message}`
+// Choosing another map keeps the page: the address changes, and the map is drawn again from the data already fetched.
+let drawing = false
+let wanted = false // another map was chosen while one was being drawn
+let viewing // aborted when the map is left: for listeners which belong to one map
+
+/** Draws the map the address asks for. */
+async function render() {
+    if (drawing) return (wanted = true)
+    drawing = true
+    viewing?.abort()
+    viewing = new AbortController()
+    leaveMap()
+    try {
+        await main()
+    } catch (error) {
+        showLoading(false)
+        console.error(error)
+        const box = document.getElementById('message')
+        box.hidden = false
+        box.textContent = `${t('The map could not be drawn', 'No se pudo dibujar el mapa')}: ${error.message}`
+    }
+    drawing = false
+    if (wanted) {
+        wanted = false
+        await render()
+    }
+}
+
+// set while the map shown can turn into another without being drawn again: (type) => boolean
+let morph
+const SWAPPABLE = ['striped', 'pie']
+// the choices which change the shapes or their places: with any of them different, the map is drawn afresh
+const SHAPE_CHOICES = ['election', 'level', 'dorling', 'names']
+let shownChoices = ''
+const choices = () => SHAPE_CHOICES.map((key) => params.get(key)).join('|')
+
+/** Goes to the view the parameters now describe. */
+function navigate() {
+    history.pushState(null, '', `?${params}`)
+    // striped circles and pie charts have the same circles in the same places: only what fills them changes
+    if (!drawing && morph && SWAPPABLE.includes(params.get('map')) && choices() === shownChoices && morph(params.get('map'))) return
+    render()
+}
+
+// back and forward move between the maps seen
+addEventListener('popstate', () => {
+    for (const key of [...params.keys()]) params.delete(key)
+    for (const [key, value] of new URLSearchParams(location.search)) params.set(key, value)
+    render()
 })
 
-async function fetchJson(url) {
-    // no-cache: results are overwritten while the count is going on
-    const response = await fetch(url, { cache: 'no-cache' })
-    if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`)
-    return response.json()
+// links to maps (the column of maps, the cards in the information window) stay on the page too
+document.addEventListener('click', (event) => {
+    const link = event.target.closest('#views a, #info li a')
+    if (!link || event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+    event.preventDefault()
+    const chosen = new URL(link.href).searchParams
+    for (const key of [...params.keys()]) params.delete(key)
+    for (const [key, value] of chosen) params.set(key, value)
+    params.set('lang', LANG)
+    document.getElementById('info').close()
+    navigate()
+})
+
+/** Puts away what belongs to the map shown, which stays in sight until its successor is ready to be drawn. */
+function leaveMap() {
+    HEIGHT = BASE_HEIGHT
+    reshade = symbolShifts = morph = undefined
+    document.getElementById('message').hidden = true
+    document.getElementById('export').disabled = true
+    for (const id of ['measure-control', 'party-control', 'dorling-control', 'shade-control']) document.getElementById(id).hidden = true
+    document.getElementById('panel-close').hidden = true
+    document.documentElement.style.setProperty('--panel', '0px')
 }
+
+/** A new, empty element for the map, in place of the old one with all it holds on to (its zoom, its listeners). */
+function freshMap() {
+    const old = document.getElementById('map')
+    if (!old.childNodes.length) return
+    const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+    svg.id = 'map'
+    ;(old.closest('.em-map-wrapper') || old).replaceWith(svg)
+    document.querySelectorAll('.em-tooltip').forEach((tooltip) => tooltip.remove())
+    window.electionMap = undefined
+}
+
+// what has been fetched, kept: going back to a map asks for nothing again
+const fetched = new Map()
+const once = (url, load) => {
+    if (!fetched.has(url))
+        fetched.set(
+            url,
+            load(url).catch((error) => {
+                fetched.delete(url)
+                throw error
+            })
+        )
+    return fetched.get(url)
+}
+const fetchCsv = (url) => once(url, d3.csv)
+
+const fetchJson = (url) =>
+    once(url, async () => {
+        // no-cache: results are overwritten while the count is going on
+        const response = await fetch(url, { cache: 'no-cache' })
+        if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`)
+        return response.json()
+    })
 
 async function main() {
     showLoading(true)
@@ -146,7 +241,7 @@ async function main() {
           : t('Region names', 'Nombres de comunidades')
     setupNamesControl(showNames, namesLabel)
 
-    const load = (m, year) => d3.csv(`../data/results/${year}/${level}.csv?v=${encodeURIComponent(m.generated)}`)
+    const load = (m, year) => fetchCsv(`../data/results/${year}/${level}.csv?v=${encodeURIComponent(m.generated)}`)
     const compared = MAPS[type].needs === 'previous'
     const [topology, outlines, rows, previousRows, comparison] = await Promise.all([
         fetchJson('../data/geometry/spain.topojson'),
@@ -231,14 +326,17 @@ async function main() {
     setupSearch(places, findPlace)
 
     // the national result, below the map
-    const totals = async (m, year) => ({ election: year, meta: m, rows: await d3.csv(`../data/results/${year}/provinces.csv?v=${encodeURIComponent(m.generated)}`) })
+    const totals = async (m, year) => ({ election: year, meta: m, rows: await fetchCsv(`../data/results/${year}/provinces.csv?v=${encodeURIComponent(m.generated)}`) })
     if (meta.levels.includes('provinces')) {
         const [now, before] = await Promise.all([totals(meta, election), previousMeta?.levels.includes('provinces') ? totals(previousMeta, previousElection) : null])
         drawSummary(document.getElementById('summary'), now, before)
         // and place by place: the communities on a map of communities, else the provinces
         const kind = level === 'ccaa' && meta.levels.includes('ccaa') ? 'ccaa' : 'provinces'
-        const rows = kind === 'provinces' ? now.rows : await d3.csv(`../data/results/${election}/ccaa.csv?v=${encodeURIComponent(meta.generated)}`)
+        const rows = kind === 'provinces' ? now.rows : await fetchCsv(`../data/results/${election}/ccaa.csv?v=${encodeURIComponent(meta.generated)}`)
         const nameOf = (code) => places.find((p) => p.kind === kind && p.code === code)?.name || code
+        // (a new element: the table listens for clicks on it)
+        const table = document.getElementById('table')
+        table.replaceWith(table.cloneNode(false))
         drawTable(document.getElementById('table'), { meta, rows }, kind, (code, name) => findPlace({ kind, code, name }), nameOf)
     }
 }
@@ -248,7 +346,6 @@ const zoomButtonsAt = () => [WIDTH - 46, insetFrames(HEIGHT, WIDTH)[2].y - 128]
 
 /** The rectangles of the legend, the Canary Islands box and the footnote, with some room around them. */
 async function measureObstacles(view) {
-    const visible = document.getElementById('map')
     const draft = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     draft.id = 'draft'
     draft.setAttribute('style', 'position: absolute; left: -20000px; top: 0')
@@ -281,7 +378,7 @@ async function measureObstacles(view) {
     draft.remove()
     // the draft map made its own tooltip, outside the svg
     document.getElementById('em-tooltip-draft')?.remove()
-    visible.replaceChildren()
+    freshMap()
     return rectangles
 }
 
@@ -307,7 +404,7 @@ function readResults(rows, parties, names) {
 /** The results of a province or community found on a map of smaller areas, from its own file, shown as a tooltip. */
 async function showPlace(place, election, meta, parties) {
     if (!meta.levels.includes(place.kind)) return
-    const rows = await d3.csv(`../data/results/${election}/${place.kind}.csv?v=${encodeURIComponent(meta.generated)}`)
+    const rows = await fetchCsv(`../data/results/${election}/${place.kind}.csv?v=${encodeURIComponent(meta.generated)}`)
     const record = readResults(rows, parties, new Map([[place.code, place.name]])).get(place.code)
     if (!record) return
     const box = document.getElementById('map').getBoundingClientRect()
@@ -336,7 +433,7 @@ function setupControls({ elections, election, available, type, level, levels, pa
             params.set(id, select.value)
             // each map type has its own natural level and options
             if (id === 'map') ['level', 'dorling', 'measure', 'names', 'shade'].forEach((p) => params.delete(p))
-            location.search = params
+            navigate()
         }
     }
     fill('election', elections.map((e) => [e, e]), election)
@@ -351,7 +448,7 @@ function setupControls({ elections, election, available, type, level, levels, pa
         document.getElementById(`${id}-control`).hidden = !visible
         input.onchange = () => {
             params.set(id, input.checked ? '1' : '0')
-            location.search = params
+            navigate()
         }
     }
     checkbox('dorling', dorling, MAPS[type].symbols && type !== 'dorling')
@@ -359,7 +456,7 @@ function setupControls({ elections, election, available, type, level, levels, pa
     // shading only changes colours: draw() offers to apply it to the map already there
     document.getElementById('shade').onchange = ({ target }) => {
         params.set('shade', target.checked ? '1' : '0')
-        if (!reshade) return (location.search = params)
+        if (!reshade) return navigate()
         history.replaceState(null, '', `?${params}`)
         reshade(target.checked)
     }
@@ -496,7 +593,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
         const left = narrow ? 0 : obstacles ? obstacles[0].x1 : 315
-        const context = { byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG === 'es' ? { labelFormatter: compactSpanish } : {}) } }
+        const context = { signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison && MAPS[type].needs === 'previous') {
@@ -511,7 +608,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     }
 
     const subtitle = (shading) =>
-        `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}, ${t('by', 'por')} ${LEVELS[level].toLowerCase()}` +
+        `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}, ${t('by', 'por')} ${LANG === 'de' ? LEVELS[level] : LEVELS[level].toLowerCase()}` +
         (shading ? t(', shaded by vote share', ', sombreado según el porcentaje de voto') : '')
     // a place's results, beside those of the earlier election
     const resultsOf = (record) =>
@@ -522,6 +619,28 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         )
     // settings of the winner maps which depend on the shading
     let applyShading
+    let visibleSharesNow = false
+    /** The settings of striped circles or pie charts, and the parties their legend lists. */
+    const compositionOf = (kind) => {
+        const striped = kind === 'striped'
+        const shown = visibleShares(striped ? 'stripes' : 'pie', sizes, striped && municipal ? (narrow ? 3.5 : 2) : 0)
+        const settings = {
+                type: striped ? 'stripedCircle' : 'pie',
+                order: codes,
+                minSize: sizes[0],
+                maxSize: sizes[1],
+                strokeFill: '#333333',
+                strokeWidth: striped && !municipal ? 0.5 : 0,
+                // stripes on a circle under 2 px wide cannot be told apart: one disc of the largest share instead, which
+                // divides the number of shapes to draw by about four
+                // (phones draw no circle under 3 px: there the line is a little higher)
+                stripedCircleMinRadius: municipal ? (narrow ? 3.5 : 2) : 0,
+                // a ring rather than an outline: restyling one of 8,000 symbols means redrawing them all
+                hoverOutline: false,
+                hoverRing: true,
+            }
+        return { settings, listed: byVotes(codes).filter((id) => shown.has(id)) }
+    }
     // geographic maps, with the names of cities on them: not cartograms, whose places are moved
     const placed = !draft && !dorling && !['seats', 'tiles', 'tileseats', 'multiples', 'contiguous'].includes(type)
     const map = eurostatmap
@@ -549,7 +668,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         // phones have no zoom buttons: this is the way back from a zoom
         .zoomButtonsReset(t('Show whole map', 'Ver todo el mapa'))
         // the touch layout whatever the width: legends below the map, a finger scrolls the page
-        .layout(narrow ? 'compact' : 'auto')
+        .layout(narrow ? 'compact' : 'desktop')
         // on a phone the legend is a key above the map
         .legendCompactPosition(document.documentElement.classList.contains('key-above') ? 'above' : 'below')
         // two lines of the key, so that the map is in sight at once: the rest on asking
@@ -561,7 +680,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
 
     map.noDataText(t('Data unavailable', 'Datos no disponibles'))
     const sizeLegend = { titlePadding: 22, values: sizeLegendValues(results) }
-    if (LANG === 'es') sizeLegend.labelFormatter = compactSpanish
+    if (LANG !== 'en') sizeLegend.labelFormatter = compactNumber
 
     if (view) {
         view.setup(map)
@@ -598,7 +717,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         const ramp = d3.piecewise(d3.interpolateLab, [d3.interpolateLab('#ffffff', middle)(0.07), middle, dark.formatHex()])
         map.colorSchemeType('continuous').colorFunction(d3.scaleSequential([low, high], ramp).clamp(true))
         map.statData().setData(values(value))
-        map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), tickValues: ticks, tickLabels, highlightTolerance: 2, ...(LANG === 'es' ? { labelFormatter: (v) => `${formatNumber(Math.round(v * 10) / 10)}%` } : {}), width: narrow ? 250 : 150, shapeHeight: narrow ? 12 : 16 })
+        map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), tickValues: ticks, tickLabels, highlightTolerance: 2, ...(LANG !== 'en' ? { labelFormatter: (v) => `${formatNumber(Math.round(v * 10) / 10)}%` } : {}), width: narrow ? 250 : 150, shapeHeight: narrow ? 12 : 16 })
     } else if (type === 'dorling') {
         // one circle per region, sized by all valid votes and coloured by the winner
         // without shading, each category has a single shade: its own colour
@@ -631,25 +750,12 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             const shownShares = visibleShares('areas')
             map.legend({ ...legend, colorLegend: { ...legend.colorLegend, order: byVotes(codes).filter((id) => shownShares.has(id)), title: t('Share of votes', 'Reparto del voto'), noData: false } })
         } else {
-            const shownShares = visibleShares(type === 'striped' ? 'stripes' : 'pie', sizes, type === 'striped' && municipal ? (narrow ? 3.5 : 2) : 0)
-            map.compositionSettings({
-                type: type === 'striped' ? 'stripedCircle' : 'pie',
-                order: codes,
-                minSize: sizes[0],
-                maxSize: sizes[1],
-                strokeFill: '#333333',
-                strokeWidth: type === 'striped' && !municipal ? 0.5 : 0,
-                // stripes on a circle under 2 px wide cannot be told apart: one disc of the largest share instead, which
-                // divides the number of shapes to draw by about four
-                // (phones draw no circle under 3 px: there the line is a little higher)
-                stripedCircleMinRadius: municipal ? (narrow ? 3.5 : 2) : 0,
-                // a ring rather than an outline: restyling one of 8,000 symbols means redrawing them all
-                hoverOutline: false,
-                hoverRing: true,
-            })
+            visibleSharesNow = true
+            const { settings, listed } = compositionOf(type)
+            map.compositionSettings(settings)
             map.legend({
                 ...legend,
-                colorLegend: { ...legend.colorLegend, order: byVotes(codes).filter((id) => shownShares.has(id)), title: t('Party', 'Partido'), noData: false },
+                colorLegend: { ...legend.colorLegend, order: listed, title: t('Party', 'Partido'), noData: false },
                 sizeLegend: { ...sizeLegend, title: t('Votes for candidacies', 'Votos a candidaturas'), noDataText: t('No data', 'Sin datos') },
             })
         }
@@ -697,8 +803,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     map.labels({ labels: mapLabels, halos: true, backgroundFill: 'rgba(255, 255, 255, 0.92)', backgroundBorderRadius: 2, // (on a phone the seat cartogram has no room for every name)
         hideOverlapping: !['seats', 'tiles', 'tileseats', 'multiples'].includes(type) || (narrow && type === 'seats') })
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, resultsOf)
-    const subject = type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-')
-    const nameParts = () => [meta.election, subject, level, dorling && type !== 'dorling' ? 'dorling' : '', isShaded(type) ? 'shaded' : '', cities && params.get('names') !== '0' ? 'names' : '']
+    const subject = () => (type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-'))
+    const nameParts = () => [meta.election, subject(), level, dorling && type !== 'dorling' ? 'dorling' : '', isShaded(type) ? 'shaded' : '', cities && params.get('names') !== '0' ? 'names' : '']
     map.onBuild(() => {
         symbolShifts = view?.symbolShifts
         showMapNames(showNames)
@@ -716,7 +822,28 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
                 const heading = document.querySelector('#map .em-subtitle')
                 if (heading) heading.textContent = subtitle(on)
             })
-        arranged.then(() => setupExport(map, nameParts))
+        arranged.then(() => {
+            setupExport(map, nameParts)
+            if (!SWAPPABLE.includes(type) || !visibleSharesNow) return
+            shownChoices = choices()
+            morph = (next) => {
+                if (next === type) return true
+                type = next
+                const { settings, listed } = compositionOf(type)
+                map.compositionSettings(settings)
+                map.layers_.forEach((layer) => layer.legendObj_?.colorLegend && (layer.legendObj_.colorLegend.order = listed))
+                map.restyle()
+                const heading = document.querySelector('#map .em-subtitle')
+                if (heading) heading.textContent = subtitle(false)
+                document.getElementById('select-map').value = type
+                for (const link of document.querySelectorAll('#views a')) {
+                    if (new URL(link.href).searchParams.get('map') === type) link.setAttribute('aria-current', 'page')
+                    else link.removeAttribute('aria-current')
+                }
+                setDocumentTitle(meta, MAPS[type].label)
+                return true
+            }
+        })
     })
     map.build()
     window.electionMap = map // handy in the console
@@ -801,7 +928,7 @@ function setupMeasureControl(measures, measure) {
     document.getElementById('measure-control').hidden = false
     select.onchange = () => {
         params.set('measure', select.value)
-        location.search = params
+        navigate()
     }
 }
 
@@ -830,8 +957,8 @@ function setupExport(map, nameParts) {
 }
 
 // the library words large numbers in English
-const spanishNumbers = new Intl.NumberFormat('es-ES', { notation: 'compact', compactDisplay: 'long' })
-const compactSpanish = (v) => spanishNumbers.format(v)
+const compactNumbers = new Intl.NumberFormat(LOCALE, { notation: 'compact', compactDisplay: 'long' })
+const compactNumber = (v) => compactNumbers.format(v)
 
 /** Two or three round numbers spanning the range of the symbol sizes. */
 function sizeLegendValues(results) {
@@ -842,3 +969,6 @@ function sizeLegendValues(results) {
     }
     return [...new Set([round(max), round(max / 4), round(max / 16)])]
 }
+
+// once everything above is defined
+render()

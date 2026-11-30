@@ -16,6 +16,11 @@ function shareAddress() {
     return url.href
 }
 
+function closeShare() {
+    document.getElementById('share-menu').hidden = true
+    document.getElementById('share').setAttribute('aria-expanded', 'false')
+}
+
 /** @param {string} text what to say with the link */
 function setupShare(text) {
     const button = document.getElementById('share')
@@ -69,9 +74,14 @@ function setupShare(text) {
         menu.hidden = false
         button.setAttribute('aria-expanded', 'true')
     }
-    document.addEventListener('pointerdown', (event) => {
-        if (!event.target.closest('.share')) close()
-    })
-    document.addEventListener('keydown', (event) => event.key === 'Escape' && close())
+    // once, however many maps are drawn
+    if (!button.dataset.listening) {
+        button.dataset.listening = '1'
+        document.addEventListener('pointerdown', (event) => {
+            if (!event.target.closest('.share')) closeShare()
+        })
+        document.addEventListener('keydown', (event) => event.key === 'Escape' && closeShare())
+    }
+    close()
     button.disabled = false
 }

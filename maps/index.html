@@ -10,6 +10,8 @@
     <link rel="canonical" href="https://joewdavies.github.io/spanish-election-map/maps/" />
     <link rel="alternate" hreflang="es" href="https://joewdavies.github.io/spanish-election-map/maps/?lang=es" />
     <link rel="alternate" hreflang="en" href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en" />
+    <link rel="alternate" hreflang="de" href="https://joewdavies.github.io/spanish-election-map/maps/?lang=de" />
+    <link rel="alternate" hreflang="fr" href="https://joewdavies.github.io/spanish-election-map/maps/?lang=fr" />
     <link rel="alternate" hreflang="x-default" href="https://joewdavies.github.io/spanish-election-map/maps/" />
     <meta property="og:locale" content="es_ES" />
     <meta property="og:locale:alternate" content="en_GB" />
@@ -1080,6 +1082,41 @@
       #share-menu button:hover {
         background: #eef2f8;
       }
+      .language {
+        position: relative;
+      }
+      #language-menu {
+        position: absolute;
+        z-index: 1001;
+        top: 40px;
+        right: 0;
+        min-width: 150px;
+        margin: 0;
+        padding: 4px 0;
+        list-style: none;
+        background: #ffffff;
+        border-radius: 5px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      }
+      #language-menu button {
+        display: block;
+        width: 100%;
+        min-height: 40px;
+        padding: 8px 14px;
+        border: 0;
+        background: none;
+        font: 15px var(--font);
+        text-align: left;
+        color: #222222;
+        cursor: pointer;
+      }
+      #language-menu button[aria-current] {
+        font-weight: bold;
+        background: #f1ede3;
+      }
+      #language-menu button:hover {
+        background: #eef2f8;
+      }
       @media (min-width: 1200px) {
         #toolbar {
           grid-column: 1 / -1;
@@ -1153,8 +1190,11 @@
       #info section {
         padding: 6px 24px 22px;
       }
-      html[lang='es'] #info [lang='en'],
-      html[lang='en'] #info [lang='es'] {
+      /* the window in the page's language only */
+      html[lang='es'] #info section:not([lang='es']),
+      html[lang='en'] #info section:not([lang='en']),
+      html[lang='de'] #info section:not([lang='de']),
+      html[lang='fr'] #info section:not([lang='fr']) {
         display: none;
       }
       #info h2 {
@@ -1306,10 +1346,12 @@
         </button>
         <ul id="share-menu" hidden></ul>
       </div>
-        <button id="language" class="tool" type="button">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>
-        <span>Español</span>
-      </button>
+        <div class="language">
+          <button id="language" class="tool" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="language-menu">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>
+          </button>
+          <ul id="language-menu" hidden></ul>
+        </div>
         <button id="info-button" class="tool symbol" type="button" aria-haspopup="dialog" title="About this site" data-es-title="Sobre este sitio">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>
           <span data-es="Sobre este sitio">About this site</span>
@@ -1428,6 +1470,52 @@
         </ul>
         <p>Data: Spain’s Ministry of the Interior. Boundaries: IGN. Place names: © EuroGeographics (Eurostat euronym). Made by <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> with <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code and data</a>.</p>
       </section>
+      <section lang="de">
+        <h2>Spaniens Parlamentswahlen in Karten</h2>
+        <p>Interaktive Karten der Wahl zum Abgeordnetenhaus nach Gemeinde, Provinz und autonomer Gemeinschaft: wer wo vorn liegt, die Anteile der Parteien, Wahlbeteiligung, Sitze und die Veränderung zwischen den Wahlen. Kartogramme geben jedem Ort eine Größe nach seinen Stimmen, denn Fläche wählt nicht.</p>
+        <h3>Alle Karten</h3>
+        <ul>
+          <li><a href="?map=winner&amp;lang=de">Stärkste Partei in jeder Gemeinde</a></li>
+          <li><a href="?map=dorling&amp;lang=de">Dorling-Kartogramm: Kreise nach Stimmen</a></li>
+          <li><a href="?map=share&amp;lang=de">Stimmanteil jeder Partei</a></li>
+          <li><a href="?map=turnout&amp;lang=de">Wahlbeteiligung</a></li>
+          <li><a href="?map=seats&amp;lang=de">Sitze im Kongress, ein Sechseck je Sitz</a></li>
+          <li><a href="?map=multiples&amp;lang=de">Hochburgen der Parteien</a></li>
+          <li><a href="?map=blend&amp;lang=de">PP, PSOE und Vox in einer Farbe</a></li>
+          <li><a href="?map=striped&amp;lang=de">Gestreifte Kreise: die Verteilung der Stimmen</a></li>
+          <li><a href="?map=pie&amp;lang=de">Kreisdiagramme</a></li>
+          <li><a href="?map=contiguous&amp;lang=de">Flächenkartogramm</a></li>
+          <li><a href="?map=faded&amp;lang=de">Sieger und Wählerdichte</a></li>
+          <li><a href="?map=tileseats&amp;lang=de">Sitze je Provinz auf Kacheln</a></li>
+          <li><a href="?map=tiles&amp;lang=de">Kachelkarte der Provinzen</a></li>
+          <li><a href="?map=stripes&amp;lang=de">Gestreifte Flächen</a></li>
+          <li><a href="?map=dots&amp;lang=de">Punktkarte der Stimmen</a></li>
+        </ul>
+        <p>Daten: spanisches Innenministerium. Grenzen: IGN. Ortsnamen: © EuroGeographics (Eurostat euronym). Von <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> mit <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code und Daten</a>.</p>
+      </section>
+      <section lang="fr">
+        <h2>Les élections législatives espagnoles en cartes</h2>
+        <p>Cartes interactives du vote pour le Congrès des députés par commune, province et communauté autonome : qui arrive en tête, la part de chaque parti, la participation, les sièges et l’évolution d’une élection à l’autre. Les cartogrammes donnent à chaque lieu une taille selon ses voix, car le territoire ne vote pas.</p>
+        <h3>Toutes les cartes</h3>
+        <ul>
+          <li><a href="?map=winner&amp;lang=fr">Parti en tête dans chaque commune</a></li>
+          <li><a href="?map=dorling&amp;lang=fr">Cartogramme de Dorling : des cercles selon les voix</a></li>
+          <li><a href="?map=share&amp;lang=fr">Part des voix de chaque parti</a></li>
+          <li><a href="?map=turnout&amp;lang=fr">Participation</a></li>
+          <li><a href="?map=seats&amp;lang=fr">Sièges au Congrès, un hexagone par siège</a></li>
+          <li><a href="?map=multiples&amp;lang=fr">Bastions des partis</a></li>
+          <li><a href="?map=blend&amp;lang=fr">PP, PSOE et Vox en une seule couleur</a></li>
+          <li><a href="?map=striped&amp;lang=fr">Cercles rayés : la répartition des voix</a></li>
+          <li><a href="?map=pie&amp;lang=fr">Diagrammes circulaires</a></li>
+          <li><a href="?map=contiguous&amp;lang=fr">Cartogramme contigu</a></li>
+          <li><a href="?map=faded&amp;lang=fr">Vainqueurs et densité d’électeurs</a></li>
+          <li><a href="?map=tileseats&amp;lang=fr">Sièges par province en tuiles</a></li>
+          <li><a href="?map=tiles&amp;lang=fr">Carte en tuiles des provinces</a></li>
+          <li><a href="?map=stripes&amp;lang=fr">Surfaces rayées</a></li>
+          <li><a href="?map=dots&amp;lang=fr">Carte à points des voix</a></li>
+        </ul>
+        <p>Données : ministère espagnol de l’Intérieur. Limites : IGN. Noms de lieux : © EuroGeographics (Eurostat euronym). Réalisé par <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> avec <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code et données</a>.</p>
+      </section>
     </dialog>
     </main>
     <noscript><p>Los mapas necesitan JavaScript. The maps need JavaScript.</p></noscript>
@@ -1435,6 +1523,7 @@
     <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
     <script src="../vendor/eurostatmap.min.js"></script>
+    <script src="translations.js"></script>
     <script src="i18n.js"></script>
     <script src="geometry.js"></script>
     <script src="names.js"></script>
