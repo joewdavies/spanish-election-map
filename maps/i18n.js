@@ -1,6 +1,15 @@
-// English and Spanish. Spanish is used when the browser asks for it first; ?lang=es or ?lang=en overrides that.
+// English and Spanish. ?lang=es or ?lang=en chooses; else the language last chosen with the button on this device;
+// else Spanish when the browser asks for it first.
 
-const requested = new URLSearchParams(location.search).get('lang') || navigator.languages?.[0] || navigator.language || 'en'
+function chosenBefore() {
+    try {
+        return localStorage.getItem('lang')
+    } catch {
+        return null
+    }
+}
+
+const requested = new URLSearchParams(location.search).get('lang') || chosenBefore() || navigator.languages?.[0] || navigator.language || 'en'
 const LANG = requested.toLowerCase().startsWith('es') ? 'es' : 'en'
 const LOCALE = LANG === 'es' ? 'es-ES' : 'en-GB'
 
@@ -18,4 +27,21 @@ const formatNumber = (value, decimals) =>
 document.documentElement.lang = LANG
 if (LANG === 'es') {
     for (const element of document.querySelectorAll('[data-es]')) element.textContent = element.dataset.es
+}
+
+// the button offers the other language
+const languageButton = document.getElementById('language')
+if (languageButton) {
+    const other = LANG === 'es' ? 'en' : 'es'
+    languageButton.textContent = other.toUpperCase()
+    languageButton.lang = other
+    languageButton.title = languageButton.ariaLabel = other === 'es' ? 'Ver en español' : 'View in English'
+    languageButton.onclick = () => {
+        try {
+            localStorage.setItem('lang', other)
+        } catch {}
+        const params = new URLSearchParams(location.search)
+        params.set('lang', other)
+        location.search = params
+    }
 }

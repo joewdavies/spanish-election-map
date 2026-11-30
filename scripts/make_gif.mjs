@@ -135,7 +135,7 @@ async function prepare({ election, lang, width, height }) {
         legend: es ? 'Ganador' : 'Winner',
         size: es ? 'Votos válidos' : 'Valid votes',
         insets: INSETS.map((inset) => inset.name[es ? 1 : 0]),
-        source: `${status}${es ? 'Fuente' : 'Source'}: ${meta.source}, IGN (CC BY 4.0). ${es ? 'Mapa' : 'Map'}: @joewdavies.`,
+        source: `${status}${es ? 'Fuente' : 'Source'}: ${meta.source}, IGN CC BY 4.0. ${es ? 'Mapa' : 'Map'}: @joewdavies.`,
     }
 
     // drawn at twice the size and reduced afterwards, for smooth edges

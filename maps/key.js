@@ -1,0 +1,40 @@
+// A compact key above the map on phones, where the map's own legend is far below it.
+
+/**
+ * @param {object} [key] { items: [{ color, label }] } for categories, or { colors, bounds, title } for classes, with
+ * an optional note
+ */
+function drawKey(key) {
+    const element = document.getElementById('key')
+    element.hidden = !key
+    if (!key) return
+    const swatch = (color) => `<i style="background:${color}"></i>`
+    const body = key.items
+        ? `<ul>${key.items.map((i) => `<li>${swatch(i.color)}${escapeHtml(i.label)}</li>`).join('')}</ul>`
+        : `<div class="classes">${key.colors.map(swatch).join('')}</div>
+           <div class="bounds" style="--n:${key.colors.length}">${key.bounds.map((b) => `<span>${escapeHtml(b)}</span>`).join('')}</div>`
+    element.innerHTML = `${key.title ? `<p>${escapeHtml(key.title)}</p>` : ''}${body}${key.note ? `<p>${escapeHtml(key.note)}</p>` : ''}`
+}
+
+/** On phones the tooltip is a panel at the foot of the screen (see index.html): this gives it a way to be closed. */
+function setupPanelClose(map, attempts = 25) {
+    const tooltip = map._tooltip && document.querySelector('.em-tooltip')
+    const button = document.getElementById('panel-close')
+    // the library makes the tooltip a moment after the map is built
+    if (!tooltip) return attempts && setTimeout(setupPanelClose, 200, map, attempts - 1)
+    const follow = () => {
+        // shown with no opacity of its own at times, so what is on screen is asked
+        const open = !!tooltip.textContent.trim() && +getComputedStyle(tooltip).opacity > 0.05
+        button.hidden = !open
+        const height = open ? tooltip.getBoundingClientRect().height : 0
+        if (open) button.style.bottom = `${height - 40}px`
+        // other things at the foot of the screen move up out of the panel's way
+        document.documentElement.style.setProperty('--panel', `${height}px`)
+    }
+    new MutationObserver(follow).observe(tooltip, { attributes: true, childList: true, subtree: true })
+    button.onclick = () => {
+        map._tooltip.mouseout()
+        button.hidden = true
+        document.documentElement.style.setProperty('--panel', '0px')
+    }
+}

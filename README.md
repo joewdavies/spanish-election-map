@@ -35,9 +35,11 @@ On every map:
 
 - **Find** looks up a municipality, province or community by name (accents optional), zooms to it and outlines it or rings its symbol.
 - Hovering a place shows each party's share as a bar. Once a later election is loaded, a thinner grey bar shows the earlier share, with the change in percentage points.
+- **Share** posts the view on screen to WhatsApp, Facebook, X, Bluesky or LinkedIn, copies its link, or opens the phone’s share menu. No network’s script is loaded.
+- The **ES** / **EN** button changes the language, and the choice is remembered on the device.
 - Below the map, a bar shows the national result in seats (or votes), with the previous election underneath. It is part of the page, not of the exported image.
 
-The Canary Islands, Ceuta and Melilla are drawn in boxes along the bottom, the two cities enlarged in smaller boxes. On phones the map is drawn at the width of the screen, with its legend below; the map choice and search stay on top, the other controls open under **Options**, and pinching zooms, with a button back to the whole map. One finger scrolls the page until the map is zoomed in. Striped circles and pie charts open by province there.
+The Canary Islands, Ceuta and Melilla are drawn in boxes along the bottom, the two cities enlarged in smaller boxes. On phones the map is drawn at the width of the screen, with its legend below; the map choice and search stay on top, the other controls open under **Options**, and pinching zooms, with a button back to the whole map. A short key sits above the map, and the results of a tapped or searched place show in a panel at the foot of the screen. One finger scrolls the page until the map is zoomed in. Striped circles and pie charts open by province there.
 
 The page is in Spanish for browsers set to Spanish, and in English otherwise; add `lang=es` or `lang=en` to a link to choose.
 
@@ -89,6 +91,15 @@ It writes two sizes per language to `exports/` (not committed). It needs Node, P
 ## Link preview
 
 `node scripts/make_preview.mjs` draws [maps/preview.png](maps/preview.png), the picture shown when a link to the site is shared. Run it again after loading new results, and commit the file.
+
+## Search engines
+
+The page carries a description, preview image, structured data, language alternates and a list of every map. To have it found:
+
+1. In [Google Search Console](https://search.google.com/search-console), add the URL-prefix property `https://joewdavies.github.io/spanish-election-map/`, verify it (an HTML file or meta tag), and submit [sitemap.xml](sitemap.xml). [Bing Webmaster Tools](https://www.bing.com/webmasters) can import it.
+2. Link to the site from posts, your profile and the repository's "About" box.
+
+A `robots.txt` only works at the root of the domain, so it would belong to a `joewdavies.github.io` repository, not this one. Without one, everything may be crawled.
 
 ## Add or update results
 

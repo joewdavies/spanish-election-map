@@ -75,6 +75,8 @@ function setupSearch(places, choose) {
     const pick = async (place) => {
         input.value = place.name
         close()
+        // on a phone, put the keyboard away: the map and the results are what is wanted now
+        if (document.documentElement.classList.contains('narrow')) input.blur()
         const there = await choose(place)
         document.getElementById('search-status').textContent = there ? '' : t('Not on this map', 'No está en este mapa')
     }

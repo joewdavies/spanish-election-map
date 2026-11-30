@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Resultados de las elecciones generales en mapas interactivos, hasta el municipio. Spanish general election results in interactive maps." />
     <meta name="theme-color" content="#ffffff" />
+    <meta name="robots" content="index, follow, max-image-preview:large" />
+    <meta name="author" content="@joewdavies" />
+    <link rel="canonical" href="https://joewdavies.github.io/spanish-election-map/maps/" />
+    <link rel="alternate" hreflang="es" href="https://joewdavies.github.io/spanish-election-map/maps/?lang=es" />
+    <link rel="alternate" hreflang="en" href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en" />
+    <link rel="alternate" hreflang="x-default" href="https://joewdavies.github.io/spanish-election-map/maps/" />
+    <meta property="og:locale" content="es_ES" />
+    <meta property="og:locale:alternate" content="en_GB" />
+    <meta name="twitter:title" content="Resultados electorales de España: mapas por municipio" />
+    <meta name="twitter:image" content="https://joewdavies.github.io/spanish-election-map/maps/preview.png" />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+    <script type="application/ld+json">
+      {"@context": "https://schema.org", "@type": "WebApplication", "name": "Mapas electorales de España / Spanish election maps", "url": "https://joewdavies.github.io/spanish-election-map/maps/", "description": "Interactive maps of Spanish general election results by municipality, province and autonomous community. Mapas interactivos de los resultados de las elecciones generales por municipio, provincia y comunidad autónoma.", "applicationCategory": "ReferenceApplication", "operatingSystem": "Web", "inLanguage": ["es", "en"], "isAccessibleForFree": true, "image": "https://joewdavies.github.io/spanish-election-map/maps/preview.png", "spatialCoverage": {"@type": "Country", "name": "Spain"}, "keywords": "elecciones generales, resultados electorales, mapa electoral, España, municipios, election map, Spain, cartogram", "author": {"@type": "Person", "name": "joewdavies", "url": "https://bsky.app/profile/joewdavies.bsky.social"}, "license": "https://joewdavies.github.io/spanish-election-map/LICENSE", "codeRepository": "https://github.com/joewdavies/spanish-election-map"}
+    </script>
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Mapas electorales de España · Spanish election maps" />
@@ -16,7 +30,7 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Mapa de España con el partido ganador en cada municipio" />
     <meta name="twitter:card" content="summary_large_image" />
-    <title data-es="Mapas electorales de España">Spanish election maps</title>
+    <title data-es="Resultados electorales de España: mapas por municipio">Spain election results: interactive maps by municipality</title>
     <style>
       body {
         margin: 0;
@@ -310,6 +324,89 @@
       nav .github:focus-visible {
         outline: 2px solid #1a5fd0;
       }
+      .share {
+        position: relative;
+      }
+      #share-menu {
+        position: absolute;
+        z-index: 1001;
+        top: 36px;
+        right: 0;
+        min-width: 170px;
+        margin: 0;
+        padding: 4px 0;
+        list-style: none;
+        background: #ffffff;
+        border-radius: 5px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      }
+      #share-menu a,
+      nav #share-menu button {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        height: auto;
+        padding: 9px 14px;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+        font: 14px Arial, sans-serif;
+        text-align: left;
+        text-decoration: none;
+        color: #222222;
+        cursor: pointer;
+      }
+      #share-menu a:hover,
+      nav #share-menu button:hover:not(:disabled) {
+        background: #eef2f8;
+      }
+      /* quieter than the main button */
+      nav #share,
+      nav #language {
+        font-weight: normal;
+        color: #222222;
+        background-color: #ffffff;
+        border-color: #d5d5d5;
+      }
+      nav #share:hover:not(:disabled),
+      nav #language:hover {
+        background-color: #eeeeee;
+      }
+      nav #language {
+        padding: 0 10px;
+      }
+      #key,
+      #panel-close {
+        display: none;
+      }
+      /* about the site */
+      #about {
+        max-width: 1110px;
+        margin: 30px 10px 0;
+        border-top: 1px solid #dddddd;
+        color: #444444;
+        font-size: 13px;
+        line-height: 1.5;
+      }
+      #about h1 {
+        font-size: 16px;
+        color: #333333;
+      }
+      #about h2 {
+        font-size: 13px;
+      }
+      #about ul {
+        columns: 260px;
+        padding-left: 18px;
+      }
+      #about a {
+        color: #0e47cb;
+      }
+      html[lang='es'] #about [lang='en'],
+      html[lang='en'] #about [lang='es'] {
+        display: none;
+      }
       #message {
         color: #a00;
       }
@@ -366,7 +463,7 @@
       .narrow nav button {
         order: -1;
         height: 36px;
-        padding: 0 12px;
+        padding: 0 9px;
         font-weight: normal;
         font-size: 13px;
         color: #222222;
@@ -392,6 +489,10 @@
       }
       .narrow nav {
         flex-wrap: wrap;
+        column-gap: 6px;
+      }
+      .narrow nav .github {
+        padding: 3px 0;
       }
       .narrow #search-results {
         left: 0;
@@ -401,17 +502,125 @@
       .narrow #search-results li {
         padding: 11px 12px;
       }
-      /* at the bottom of the screen, wherever the map is scrolled to */
+      /* at the foot of the screen, wherever the map is scrolled to, and above the panel of results when it is open */
       .narrow .em-reset-view {
         position: fixed;
         top: auto;
         right: auto;
-        bottom: 16px;
+        bottom: calc(var(--panel, 0px) + 14px);
         left: 50%;
         transform: translateX(-50%);
         border-radius: 22px;
         padding: 0 22px;
         min-height: 44px;
+      }
+      .narrow nav .share {
+        order: -1;
+      }
+      .narrow nav #language {
+        order: -1;
+      }
+      .narrow #share-menu {
+        top: 40px;
+        left: 0;
+        right: auto;
+      }
+      .narrow #share-menu a,
+      .narrow nav #share-menu button {
+        order: 0;
+        height: auto;
+        padding: 12px 16px;
+        font-size: 16px;
+      }
+      /* the key to the colours, above the map */
+      .narrow #key:not([hidden]) {
+        display: block;
+        margin-bottom: 6px;
+        font-size: 12px;
+        color: #333333;
+      }
+      #key p {
+        margin: 0 0 4px;
+        color: #555555;
+      }
+      #key ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px 12px;
+        margin: 0 0 4px;
+        padding: 0;
+        list-style: none;
+      }
+      #key li {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+      }
+      #key li i {
+        width: 12px;
+        height: 12px;
+      }
+      #key .classes {
+        display: flex;
+        gap: 1px;
+      }
+      #key .classes i {
+        flex: 1;
+        height: 12px;
+      }
+      /* each bound sits where two classes meet */
+      #key .bounds {
+        display: flex;
+        margin: 2px calc(50% / var(--n)) 0;
+      }
+      #key .bounds span {
+        flex: 1;
+        text-align: center;
+      }
+      /* the results of the place tapped: a panel at the foot of the screen, not a box over the map */
+      html.narrow body .em-tooltip {
+        position: fixed;
+        top: auto !important;
+        bottom: 0;
+        left: 0 !important;
+        width: 100%;
+        max-width: none;
+        max-height: 55vh;
+        --em-tooltip-max-width: 100vw;
+        --em-tooltip-max-height: 55vh;
+        --em-tooltip-bounds-width: 100vw;
+        --em-tooltip-bounds-height: 55vh;
+        --em-tooltip-placement-height: 55vh;
+        box-sizing: border-box;
+        border-radius: 12px 12px 0 0;
+        box-shadow: 0 -3px 14px rgba(0, 0, 0, 0.25);
+      }
+      html.narrow body .em-tooltip .em-tooltip-bar {
+        padding: 12px 52px 12px 14px;
+        font-size: 17px;
+        font-weight: bold;
+      }
+      html.narrow body .em-tooltip .em-tooltip-text {
+        max-width: 100%;
+        padding: 8px 14px 14px;
+      }
+      html.narrow body .em-tooltip .results {
+        width: 100%;
+      }
+      html.narrow #panel-close:not([hidden]) {
+        display: block;
+        position: fixed;
+        z-index: 100000000;
+        right: 6px;
+        width: 36px;
+        height: 36px;
+        border: 0;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.15);
+        font-size: 24px;
+        line-height: 1;
+        color: #ffffff;
+        cursor: pointer;
       }
       /* two fingers zoom, and the buttons would cover the Melilla box */
       .narrow .em-zoom-buttons {
@@ -446,7 +655,8 @@
         width: 50px;
         min-width: 50px;
       }
-      .narrow #summary {
+      .narrow #summary,
+      .narrow #about {
         margin: 14px 0 0;
       }
       .narrow #summary ul,
@@ -622,6 +832,11 @@
       <button id="export" type="button" disabled data-es="Exportar PNG">
         Export PNG
       </button>
+      <div class="share">
+        <button id="share" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="share-menu" disabled data-es="Compartir">Share</button>
+        <ul id="share-menu" hidden></ul>
+      </div>
+      <button id="language" type="button">ES</button>
       <a
         class="github"
         href="https://github.com/joewdavies/spanish-election-map"
@@ -633,8 +848,55 @@
       >
     </nav>
     <p id="message" hidden></p>
+    <div id="key" hidden></div>
     <div id="map-container"><svg id="map"></svg></div>
+    <button id="panel-close" type="button" aria-label="Close / Cerrar" hidden>×</button>
     <section id="summary" hidden></section>
+    <footer id="about">
+      <section lang="es">
+        <h1>Resultados de las elecciones generales en España, en mapas</h1>
+        <p>Mapas interactivos del voto al Congreso de los Diputados por municipio, provincia y comunidad autónoma: quién gana en cada lugar, qué porcentaje obtiene cada partido, la participación, los escaños y el cambio entre elecciones. Los cartogramas dan a cada lugar un tamaño según sus votos, porque el territorio no vota.</p>
+        <h2>Todos los mapas</h2>
+        <ul>
+          <li><a href="?map=winner&amp;lang=es">Partido ganador en cada municipio</a></li>
+          <li><a href="?map=dorling&amp;lang=es">Cartograma de Dorling: círculos según los votos</a></li>
+          <li><a href="?map=share&amp;lang=es">Porcentaje de voto de cada partido</a></li>
+          <li><a href="?map=turnout&amp;lang=es">Participación</a></li>
+          <li><a href="?map=seats&amp;lang=es">Escaños en el Congreso, un hexágono por escaño</a></li>
+          <li><a href="?map=multiples&amp;lang=es">Bastiones de cada partido</a></li>
+          <li><a href="?map=blend&amp;lang=es">PP, PSOE y Vox en un solo color</a></li>
+          <li><a href="?map=striped&amp;lang=es">Círculos rayados: el reparto del voto</a></li>
+          <li><a href="?map=pie&amp;lang=es">Gráficos circulares</a></li>
+          <li><a href="?map=contiguous&amp;lang=es">Cartograma contiguo</a></li>
+          <li><a href="?map=faded&amp;lang=es">Ganadores y número de votos</a></li>
+          <li><a href="?map=tiles&amp;lang=es">Mapa de teselas por provincias</a></li>
+          <li><a href="?map=stripes&amp;lang=es">Áreas rayadas</a></li>
+        </ul>
+        <p>Datos: Ministerio del Interior. Cartografía: IGN. Hecho por <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> con <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Código y datos</a>.</p>
+      </section>
+      <section lang="en">
+        <h1>Spanish general election results, in maps</h1>
+        <p>Interactive maps of the vote for the Congress of Deputies by municipality, province and autonomous community: who leads in each place, each party’s share, turnout, seats and the change between elections. Cartograms size each place by its votes, because land does not vote.</p>
+        <h2>All the maps</h2>
+        <ul>
+          <li><a href="?map=winner&amp;lang=en">Winning party in each municipality</a></li>
+          <li><a href="?map=dorling&amp;lang=en">Dorling cartogram: circles sized by votes</a></li>
+          <li><a href="?map=share&amp;lang=en">Vote share of each party</a></li>
+          <li><a href="?map=turnout&amp;lang=en">Turnout</a></li>
+          <li><a href="?map=seats&amp;lang=en">Seats in Congress, one hexagon per seat</a></li>
+          <li><a href="?map=multiples&amp;lang=en">Party strongholds</a></li>
+          <li><a href="?map=blend&amp;lang=en">PP, PSOE and Vox in one colour</a></li>
+          <li><a href="?map=striped&amp;lang=en">Striped circles: how the vote split</a></li>
+          <li><a href="?map=pie&amp;lang=en">Pie charts</a></li>
+          <li><a href="?map=contiguous&amp;lang=en">Contiguous cartogram</a></li>
+          <li><a href="?map=faded&amp;lang=en">Winners and number of votes</a></li>
+          <li><a href="?map=tiles&amp;lang=en">Tile map by province</a></li>
+          <li><a href="?map=stripes&amp;lang=en">Striped areas</a></li>
+        </ul>
+        <p>Data: Spain’s Ministry of the Interior. Boundaries: IGN. Made by <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> with <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code and data</a>.</p>
+      </section>
+    </footer>
+    <noscript><p>Los mapas necesitan JavaScript. The maps need JavaScript.</p></noscript>
 
     <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
@@ -646,6 +908,8 @@
     <script src="analysis.js"></script>
     <script src="search.js"></script>
     <script src="summary.js"></script>
+    <script src="share.js"></script>
+    <script src="key.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

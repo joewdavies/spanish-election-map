@@ -81,6 +81,11 @@ function changeView(context) {
         mapType: 'choropleth',
         layers: backgroundLayers(),
         subtitle: `${measure.label}: ${t('change since', 'cambio desde')} ${previous.election} (${t('percentage points', 'puntos porcentuales')})`,
+        key: {
+            title: t('Change (points)', 'Cambio (puntos)'),
+            colors: d3.range(thresholds.length + 1).map((i) => ramp(i / thresholds.length)),
+            bounds: thresholds.map((v) => signed(v)),
+        },
         setup(map) {
             map.classificationMethod('threshold')
                 .thresholds(thresholds)
@@ -102,6 +107,11 @@ function swingView(context) {
     const largest = Math.max(1, d3.max(all, Math.abs) || 1)
     const legendValues = [...new Set([Math.ceil(largest), Math.ceil(largest / 2), Math.ceil(largest / 5)])]
     return {
+        key: {
+            items: twoSided
+                ? [measure.right, measure.left].map((ids, i) => ({ color: colorOf(ids), label: `${t('Towards', 'Hacia')} ${(i ? measure.leftLabel : measure.rightLabel).split(' (')[0]}` }))
+                : [{ color: measure.color, label: t('Gain', 'Subida') }, { color: '#6b4a2f', label: t('Loss', 'Bajada') }],
+        },
         mapType: 'ps',
         layers: symbolLayers(),
         subtitle: twoSided
@@ -221,6 +231,7 @@ function seatView(context) {
     const present = parties.filter((p) => seatsOf[p.id] > 0)
 
     return {
+        key: { items: [...present].sort((a, b) => seatsOf[b.id] - seatsOf[a.id]).map((p) => ({ color: p.color, label: `${p.label} ${seatsOf[p.id]}` })) },
         mapType: 'categorical',
         layers: [
             { id: 'inset-box', class: 'inset-box', features: geometry.frame },
@@ -353,6 +364,7 @@ function contiguousView(context) {
     // names go where the regions have moved to
     const nameAt = [...fitted, ...resized].map((f) => [f.id, path.centroid(largestPart(f))])
     return {
+        key: { items: categories.map((id) => ({ color: parties.find((p) => p.id === id)?.color || '#444444', label: parties.find((p) => p.id === id)?.label || t('Tie', 'Empate') })) },
         mapType: 'categorical',
         layers: [
             { id: 'inset-box', class: 'inset-box', features: geometry.frame },
@@ -413,6 +425,7 @@ function blendView(context) {
     const { values, legend, backgroundLayers, parties, level } = context
     const trio = ['psoe', 'vox', 'pp'].map((id) => parties.find((p) => p.id === id)).filter(Boolean)
     return {
+        key: { items: trio.map((p) => ({ color: p.color, label: `${t('more', 'más')} ${p.label}` })), note: t('Greyer: closer to the average. Full triangle below the map.', 'Más gris: más cerca de la media. Triángulo completo bajo el mapa.') },
         mapType: 'trivariateChoropleth',
         layers: backgroundLayers(),
         subtitle: `${t('Blend of', 'Mezcla de')} ${trio.map((p) => p.label).join(', ')}: ${
@@ -431,7 +444,7 @@ function blendView(context) {
                 ...trio.map((p) => `<tspan fill="${p.color}" font-weight="bold">■</tspan> ${t(`more ${p.label} than average`, `más ${p.label} que la media`)}`),
                 t('Greyer: closer to the average', 'Más gris: más cerca de la media'),
                 `<tspan fill="#000000">●</tspan> ${t('The black dot: the average', 'El punto negro: la media')}`,
-                t('Hover a small triangle to see', 'Pase el ratón por un triángulo'),
+                matchMedia('(hover: none)').matches ? t('Tap a small triangle to see', 'Toque un triángulo pequeño') : t('Hover a small triangle to see', 'Pase el ratón por un triángulo'),
                 t('what its colour means, and where', 'para ver qué significa su color'),
             ]
             map.legend({
@@ -464,6 +477,7 @@ function fadedView(context) {
     }[level]
     const categories = [...parties.map((p) => p.id), 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
     return {
+        key: { items: categories.map((id) => ({ color: parties.find((p) => p.id === id)?.color || '#444444', label: parties.find((p) => p.id === id)?.label || t('Tie', 'Empate') })), note: t('Paler: fewer votes', 'Más pálido: menos votos') },
         mapType: 'categorical',
         layers: backgroundLayers(),
         subtitle: t('Winning party, faded where few votes were cast', 'Partido ganador, atenuado donde hubo pocos votos'),
@@ -571,6 +585,7 @@ function multiplesView(context) {
     })
 
     return {
+        key: null,
         mapType: 'categorical',
         noBoxes: true,
         hoverColor: false,

@@ -179,11 +179,15 @@ async function main() {
         let codes = codesAt(place, level, regions)
         // a municipality drawn within the one it came from
         codes = codes.map((code) => (merged.includes(code) ? SPLITS[code] : code))
+        const areas = codes.length
         // each area has a square in every panel
         if (type === 'multiples') codes = codes.flatMap((code) => meta.parties.map((p) => `${code}-${p.id}`))
         // the seat cartogram is made of cells, several to a region
         if (type === 'seats') codes = codes.flatMap((code) => Array.from({ length: d3.sum(Object.values(results.get(code)?.seats || {})) }, (_, i) => `${code}-${i}`))
-        return window.electionMap.zoomToRegion(codes, { fill: codes.length > 1 ? 0.6 : level === 'municipalities' ? 0.12 : 0.4 })
+        // on arriving, the results of the place itself: its area's, or for a wider place its own official totals
+        const there = await window.electionMap.zoomToRegion(codes, { fill: codes.length > 1 ? 0.6 : level === 'municipalities' ? 0.12 : 0.4, tooltip: areas === 1 })
+        if (there && areas > 1 && place.kind !== 'municipalities') showPlace(place, election, meta, parties)
+        return there
     })
 
     // the national result, below the map
@@ -243,6 +247,20 @@ function readResults(rows, parties, names) {
         if (record.valid) results.set(row.code, record)
     }
     return results
+}
+
+/** The results of a province or community found on a map of smaller areas, from its own file, shown as a tooltip. */
+async function showPlace(place, election, meta, parties) {
+    if (!meta.levels.includes(place.kind)) return
+    const rows = await d3.csv(`../data/results/${election}/${place.kind}.csv?v=${encodeURIComponent(meta.generated)}`)
+    const record = readResults(rows, parties, new Map([[place.code, place.name]])).get(place.code)
+    if (!record) return
+    const box = document.getElementById('map').getBoundingClientRect()
+    const at = { pageX: box.left + box.width / 2 + scrollX, pageY: Math.max(box.top, 0) + 80 + scrollY }
+    window.electionMap._tooltip.mouseover(
+        `<div class="em-tooltip-bar">${escapeHtml(place.name)}</div><div class="em-tooltip-text">${resultsTable(record, parties)}</div>`,
+        at
+    )
 }
 
 /** Counts the figures of one region as part of another's: for comparing with an election which had them as one. */
@@ -383,6 +401,20 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     const winners = [...codes, 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
     // settings of the winner maps which depend on the shading
     let applyShading
+    // the key above the map on phones
+    const keyOf = (shading) => {
+        const entry = (id) => ({ color: colors[id] || '#444444', label: labels[id] || t('Tie', 'Empate') })
+        if (view && view.key !== undefined) return view.key
+        if (type === 'share' || type === 'turnout') {
+            return { colors: scaleColors, bounds: scaleBounds.map((v) => `${formatNumber(v)}%`) }
+        }
+        if (type === 'winner' || type === 'dorling') {
+            return { items: winners.map(entry), note: shading ? t('Darker: a larger share of the vote', 'Más oscuro: mayor porcentaje de voto') : undefined }
+        }
+        return { items: codes.filter((id) => [...results.values()].some((r) => r.votes[id] > 0)).map(entry) }
+    }
+    let scaleColors
+    let scaleBounds
 
     const map = eurostatmap
         .map(view ? view.mapType : mapTypes[type])
@@ -394,8 +426,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         .footnote(
             // IGN asks for its licence to be named: the full wording is in data/geometry/LICENSE.md
             `${status}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}, ${link('https://www.ign.es', 'IGN')} ` +
-                `(${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}). ` +
-                `${t('Map', 'Mapa')}: ${link('https://github.com/joewdavies', '@joewdavies')}.`
+                `${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}. ` +
+                `${t('Map', 'Mapa')}: ${link('https://bsky.app/profile/joewdavies.bsky.social', '@joewdavies')}.`
         )
         // the footnote is complete as it is: no disclaimer on hovering it, and no second source link
         .footnoteTooltipText(false)
@@ -428,9 +460,9 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         const dark = isShare ? d3.rgb(party.color).darker(1.4) : d3.rgb('#3f007d')
         const middle = isShare ? party.color : '#807dba'
         const ramp = d3.piecewise(d3.interpolateLab, ['#f7f7f7', middle, dark.formatHex()])
-        map.classificationMethod('threshold')
-            .thresholds(thresholds)
-            .colors(d3.range(thresholds.length + 1).map((i) => ramp(i / thresholds.length)))
+        scaleColors = d3.range(thresholds.length + 1).map((i) => ramp(i / thresholds.length))
+        scaleBounds = thresholds
+        map.classificationMethod('threshold').thresholds(thresholds).colors(scaleColors)
         map.statData().setData(values((r) => (isShare ? (100 * r.votes[party.id]) / r.valid : r.census ? (100 * r.voters) / r.census : ':')))
         map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), decimals: 0 })
     } else if (type === 'dorling') {
@@ -509,11 +541,18 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         symbolShifts = view?.symbolShifts
         showMapNames(showNames)
         view?.built?.()
+        if (narrow) {
+            drawKey(keyOf(shaded))
+            setupPanelClose(map)
+        }
+        setupShare(t('Spain’s election results, in maps', 'Resultados electorales de España, en mapas'))
+        setDocumentTitle(meta, view ? MAPS[type].label : `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}`)
         reshade =
             applyShading &&
             ((on) => {
                 applyShading(on)
                 map.restyle()
+                if (narrow) drawKey(keyOf(on))
                 const heading = document.querySelector('#map .em-subtitle')
                 if (heading) heading.textContent = subtitle(on)
             })
@@ -552,6 +591,16 @@ function setupOptions() {
             sessionStorage.setItem('options', open ? 'open' : '')
         } catch {}
     }
+}
+
+/** The tab's title and the address search engines should list say which view this is. */
+function setDocumentTitle(meta, view) {
+    document.title = `${view} · ${t(meta.title, meta.titleEs || meta.title)}`
+    const canonical = document.querySelector('link[rel="canonical"]')
+    const address = new URL(canonical.dataset.base || (canonical.dataset.base = canonical.href))
+    address.searchParams.set('lang', LANG)
+    if (params.has('map')) address.searchParams.set('map', params.get('map'))
+    canonical.href = address.href
 }
 
 function setupNamesControl(checked, label) {
