@@ -111,6 +111,33 @@
         stroke: #666666;
         stroke-width: 0.35px;
       }
+      /* the squares of the small multiples */
+      #map .regions.demers path {
+        stroke: none;
+      }
+      #map .regions.demers path.twin {
+        stroke: #000000;
+        stroke-width: 2px;
+      }
+      #map .em-label-panel-title,
+      #map .em-label-halo-panel-title {
+        font-size: 15px;
+        font-weight: bold;
+        fill: #4c4b4b;
+        text-anchor: start;
+      }
+      #map .em-label-panel-low,
+      #map .em-label-halo-panel-low,
+      #map .em-label-panel-high,
+      #map .em-label-halo-panel-high {
+        font-size: 12px;
+        fill: #4c4b4b;
+        text-anchor: end;
+      }
+      #map .em-label-panel-high,
+      #map .em-label-halo-panel-high {
+        text-anchor: start;
+      }
       #map .borders.on-fill path {
         stroke: #ffffff;
       }

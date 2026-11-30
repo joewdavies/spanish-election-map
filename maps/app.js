@@ -6,7 +6,7 @@
 const available = document.getElementById('map-container').clientWidth
 const narrow = available > 0 && available < NARROW
 const WIDTH = narrow ? Math.max(320, available) : 1130
-const HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 190 : 840
+let HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 190 : 840
 // cells shrink with the picture; symbols less, or the small ones would vanish
 const SCALE = narrow ? WIDTH / 800 : 1
 const SYMBOL_SCALE = narrow ? Math.max(0.7, SCALE) : 1
@@ -33,6 +33,7 @@ const MAPS = {
     blend: { label: t('Three-party blend (PP, PSOE, Vox)', 'Mezcla de tres partidos (PP, PSOE, Vox)'), level: 'municipalities' },
     contiguous: { label: t('Contiguous cartogram (area follows votes)', 'Cartograma contiguo (superficie según los votos)'), level: 'provinces', levels: ['provinces', 'ccaa'] },
     seats: { label: t('Seat cartogram (one hexagon per seat)', 'Cartograma de escaños (un hexágono por escaño)'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
+    multiples: { label: t('Party strongholds (sized squares)', 'Bastiones de cada partido (cuadrados proporcionales)'), level: 'provinces', levels: ['provinces', 'ccaa'] },
     tiles: { label: t('Tile map of striped circles', 'Mapa de teselas con círculos rayados'), level: 'provinces', levels: ['provinces'] },
     change: { label: t('Change since the previous election', 'Cambio desde las elecciones anteriores'), level: 'provinces', needs: 'previous' },
     swing: { label: t('Swing arrows', 'Flechas de trasvase'), level: 'provinces', needs: 'previous' },
@@ -100,8 +101,10 @@ async function main() {
     const shaded = !!MAPS[type].shadable && params.get('shade') === '1'
     // names: of cities on geographic maps (off unless asked for), of regions on cartograms (cell cartograms show them
     // unless turned off)
-    const named = ['seats', 'tiles'].includes(type)
+    const named = ['seats', 'tiles', 'multiples'].includes(type)
     // (on a phone there is no room for names inside small cells)
+    // one panel under another on a phone
+    if (narrow && type === 'multiples') HEIGHT = 94 + 4 * Math.round(WIDTH * 0.92)
     const showNames = params.has('names') ? params.get('names') === '1' : named && !narrow
 
     setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded })
@@ -172,6 +175,8 @@ async function main() {
         let codes = codesAt(place, level, regions)
         // a municipality drawn within the one it came from
         codes = codes.map((code) => (merged.includes(code) ? SPLITS[code] : code))
+        // each area has a square in every panel
+        if (type === 'multiples') codes = codes.flatMap((code) => meta.parties.map((p) => `${code}-${p.id}`))
         // the seat cartogram is made of cells, several to a region
         if (type === 'seats') codes = codes.flatMap((code) => Array.from({ length: d3.sum(Object.values(results.get(code)?.seats || {})) }, (_, i) => `${code}-${i}`))
         return window.electionMap.zoomToRegion(codes, { fill: codes.length > 1 ? 0.6 : level === 'municipalities' ? 0.12 : 0.4 })
@@ -351,6 +356,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             setupMeasureControl(measures, context.measure)
         }
         view = ANALYSIS[type](context)
+        // a view without the boxes of the islands and cities has no titles for them
+        if (view.noBoxes) mapLabels.length = 0
     }
 
     const subtitle = (shading) =>
@@ -388,7 +395,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         .zoomExtent([1, 25])
         .transitionDuration(0)
         // black is no party's colour. Behind symbols the land only needs a quiet highlight.
-        .hoverColor(symbols || dorling || view?.mapType === 'ps' || view?.mapType === 'pie' ? '#cfcfcf' : '#000000')
+        .hoverColor(view?.hoverColor ?? (symbols || dorling || view?.mapType === 'ps' || view?.mapType === 'pie' ? '#cfcfcf' : '#000000'))
 
     map.noDataText(t('Data unavailable', 'Datos no disponibles'))
     const sizeLegend = { titlePadding: 22, values: sizeLegendValues(results) }
@@ -482,13 +489,14 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     // hidden where they would collide with each other or with the legend, and shown again on zooming in
     if (cities) mapLabels.push(...cities)
     // cell cartograms keep every name; elsewhere names which would collide are hidden until the reader zooms in
-    map.labels({ labels: mapLabels, halos: true, hideOverlapping: !['seats', 'tiles'].includes(type) })
+    map.labels({ labels: mapLabels, halos: true, hideOverlapping: !['seats', 'tiles', 'multiples'].includes(type) })
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, resultsOf)
     const subject = type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-')
     const nameParts = () => [meta.election, subject, level, dorling && type !== 'dorling' ? 'dorling' : '', MAPS[type].shadable && params.get('shade') === '1' ? 'shaded' : '', cities && params.get('names') === '1' ? 'names' : '']
     map.onBuild(() => {
         symbolShifts = view?.symbolShifts
         showMapNames(showNames)
+        view?.built?.()
         reshade =
             applyShading &&
             ((on) => {

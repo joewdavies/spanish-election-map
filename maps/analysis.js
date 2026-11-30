@@ -469,7 +469,135 @@ function fadedView(context) {
     }
 }
 
+/**
+ * Party strongholds as small multiples: for each of the largest parties, the same Demers cartogram (a square per
+ * area, sized by its votes, near where it is) shaded by that party's share. Shows where each party's votes come from.
+ */
+function multiplesView(context) {
+    const { results, parties, geometry, names, level, width, height, scale } = context
+    const total = (id) => d3.sum(parties, (p) => results.get(id)?.votes[p.id] || 0)
+    const shown = parties
+        .filter((p) => p.id !== 'other')
+        .map((p) => ({ ...p, votes: d3.sum([...results.values()], (r) => r.votes[p.id] || 0) }))
+        .sort((a, b) => b.votes - a.votes)
+        .slice(0, 4)
+
+    // where each area is on the mainland's projection. The territories drawn in boxes elsewhere are put south-west
+    // (the Canary Islands) and south (Ceuta and Melilla) of the peninsula
+    const path = d3.geoPath()
+    const anchors = geometry.regions.filter((f) => results.has(f.id)).map((f) => ({ f, inset: insetOf(f.id, level), at: path.centroid(largestPart(f)) }))
+    const mainland = anchors.filter((a) => a.inset < 0)
+    const [x0, x1] = d3.extent(mainland, (a) => a.at[0])
+    const [y0, y1] = d3.extent(mainland, (a) => a.at[1])
+    const placed = anchors.map(({ f, inset, at }) => {
+        let [x, y] = at
+        if (inset === 0) [x, y] = [x0 - 0.04 * (x1 - x0) + (f.id === '38' ? 0 : 0.09 * (x1 - x0)), y1 + 0.02 * (y1 - y0)]
+        if (inset > 0) [x, y] = [x0 + (inset === 1 ? 0.3 : 0.62) * (x1 - x0), y1 + 0.08 * (y1 - y0)]
+        return { id: f.id, x, y }
+    })
+
+    // panels, two by two, or one under another on a narrow picture
+    const columns = scale < 1 ? 1 : 2
+    const top = 70
+    const header = 40
+    const panel = { width: width / columns, height: (height - top - 24) / Math.ceil(shown.length / columns) }
+    const area = { width: panel.width - 40, height: panel.height - header - 14 }
+    const [ax0, ax1] = d3.extent(placed, (r) => r.x)
+    const [ay0, ay1] = d3.extent(placed, (r) => r.y)
+    const fit = Math.min(area.width / (ax1 - ax0), area.height / (ay1 - ay0)) * 0.9
+    const sum = d3.sum(placed, (r) => total(r.id))
+    const largest = Math.sqrt((0.36 * area.width * area.height * d3.max(placed, (r) => total(r.id))) / sum)
+    const layout = eurostatmap.demersCartogram(
+        placed.map((r) => ({ id: r.id, x: area.width / 2 + fit * (r.x - (ax0 + ax1) / 2), y: area.height / 2 + fit * (r.y - (ay0 + ay1) / 2), value: total(r.id) })),
+        { largest, padding: 1.5, extent: [[0, 0], [area.width, area.height]] }
+    )
+
+    const features = []
+    const fills = {}
+    const classOf = {}
+    const keys = new Map() // key swatch id -> what its colour means
+    const panels = shown.map((party, index) => {
+        const left = (index % columns) * panel.width + 20
+        const upper = top + Math.floor(index / columns) * panel.height
+        // six classes spanning most of the party's shares, in steps of whole fives
+        const shares = placed.map((r) => (100 * (results.get(r.id).votes[party.id] || 0)) / results.get(r.id).valid).sort(d3.ascending)
+        const low = 5 * Math.floor(d3.quantileSorted(shares, 0.04) / 5)
+        const high = Math.max(low + 6, 5 * Math.ceil(d3.quantileSorted(shares, 0.96) / 5))
+        const thresholds = d3.range(1, 6).map((i) => low + (i * (high - low)) / 6)
+        const ramp = d3.interpolateLab(d3.interpolateLab('#ffffff', party.color)(0.1), d3.interpolateLab(party.color, '#000000')(0.18))
+        for (let i = 0; i < 6; i++) fills[`${party.id}-${i}`] = ramp(i / 5)
+
+        const move = (c) => (typeof c[0] === 'number' ? [c[0] + left, c[1] + upper + header] : c.map(move))
+        for (const square of layout.squares) {
+            const region = square.properties.id
+            const id = `${region}-${party.id}`
+            const record = results.get(region)
+            const share = (100 * (record.votes[party.id] || 0)) / record.valid
+            classOf[id] = `${party.id}-${thresholds.filter((v) => share >= v).length}`
+            features.push({ type: 'Feature', properties: { id, region, party: party.id, na: names.get(region) }, geometry: { type: 'Polygon', coordinates: move(square.geometry.coordinates) } })
+        }
+        // the key: six small squares between the lowest and highest share
+        for (let i = 0; i < 6; i++) {
+            const id = `key-${party.id}-${i}`
+            const x = left + 34 + i * 14
+            const y = upper + 24
+            classOf[id] = `${party.id}-${i}`
+            const from = i ? formatNumber(thresholds[i - 1], 0) : null
+            const to = i < 5 ? formatNumber(thresholds[i], 0) : null
+            keys.set(id, `${party.label}: ${from === null ? `${t('under', 'menos de')} ${to}%` : to === null ? `${from}% ${t('or more', 'o más')}` : `${from}–${to}%`}`)
+            features.push({ type: 'Feature', properties: { id, na: party.label }, geometry: { type: 'Polygon', coordinates: [[[x + 11, y], [x + 11, y + 11], [x, y + 11], [x, y], [x + 11, y]]] } })
+        }
+        return { party, left, upper, low, high }
+    })
+
+    return {
+        mapType: 'categorical',
+        noBoxes: true,
+        hoverColor: false,
+        layers: [{ id: 'demers', class: 'regions demers', statisticalRegions: true, features }],
+        subtitle: t(
+            'Square area shows the votes cast; shade shows the share of each party',
+            'La superficie de cada cuadrado indica los votos emitidos y el tono, el porcentaje de cada partido'
+        ),
+        setup(map) {
+            map.classToFillStyle(fills)
+            map.statData().setData(classOf)
+            for (const { party, left, upper, low, high } of panels) {
+                context.mapLabels.push(
+                    { text: party.label, x: left, y: upper + 16, class: 'panel-title', dy: 0 },
+                    { text: `${formatNumber(low, 0)}%`, x: left + 29, y: upper + 34, class: 'panel-low', dy: 0 },
+                    { text: `${formatNumber(high, 0)}%`, x: left + 123, y: upper + 34, class: 'panel-high', dy: 0 }
+                )
+                // names in the squares with room for them, in full
+                for (const [region, [x, y]] of layout.centers) {
+                    const name = level === 'provinces' ? provinceName(region).join(' ').replace('- ', '') : shortName(names.get(region))
+                    if (name.length * 5.6 + 6 <= layout.sides.get(region)) context.mapLabels.push({ text: name, x: left + x, y: upper + header + y, class: 'cell', dy: 3.5 })
+                }
+            }
+        },
+        tooltip: (square) => {
+            const { id, region, party } = square.properties
+            if (!region) return `<div class="em-tooltip-bar">${escapeHtml(keys.get(id))}</div>`
+            const record = results.get(region)
+            const label = shown.find((p) => p.id === party).label
+            return `<div class="em-tooltip-bar">${escapeHtml(record.name)}</div><div class="em-tooltip-text">
+                <b>${escapeHtml(label)}: ${percent(record.votes[party] || 0, record.valid)}</b>${context.resultsOf(record)}</div>`
+        },
+        // pointing at a square outlines the same area in every panel
+        built() {
+            const squares = [...document.querySelectorAll('#map .regions.demers path')]
+            const twins = d3.group(squares.filter((e) => e.__data__.properties.region), (e) => e.__data__.properties.region)
+            for (const element of squares) {
+                const same = twins.get(element.__data__.properties.region) || []
+                element.addEventListener('pointerenter', () => same.forEach((e) => e.classList.add('twin')))
+                element.addEventListener('pointerleave', () => same.forEach((e) => e.classList.remove('twin')))
+            }
+        },
+    }
+}
+
 const ANALYSIS = {
+    multiples: multiplesView,
     change: changeView,
     swing: swingView,
     seats: seatView,

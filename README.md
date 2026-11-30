@@ -24,6 +24,7 @@ Further views:
 | [Three-party blend](https://joewdavies.github.io/spanish-election-map/maps/?map=blend) | balance of PP, PSOE and Vox as one colour | all |
 | [Contiguous cartogram](https://joewdavies.github.io/spanish-election-map/maps/?map=contiguous) | areas stretched to follow votes | provinces, communities |
 | [Seat cartogram](https://joewdavies.github.io/spanish-election-map/maps/?map=seats) | one hexagon per seat | provinces (needs seat figures) |
+| [Party strongholds](https://joewdavies.github.io/spanish-election-map/maps/?map=multiples) | Demers cartogram (a square per area, sized by votes), once for each of the four largest parties, shaded by its share | provinces, communities |
 | [Tile map](https://joewdavies.github.io/spanish-election-map/maps/?map=tiles) | one tile per province with a striped circle | provinces |
 | Change | gain or loss in percentage points since the previous election | needs two elections |
 | Swing arrows | swing between two parties or blocs, or one party's gain or loss | needs two elections |
