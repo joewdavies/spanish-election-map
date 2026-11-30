@@ -35,7 +35,9 @@ if (languageButton) {
     const other = LANG === 'es' ? 'en' : 'es'
     languageButton.textContent = other.toUpperCase()
     languageButton.lang = other
-    languageButton.title = languageButton.ariaLabel = other === 'es' ? 'Ver en español' : 'View in English'
+    languageButton.title = other === 'es' ? 'Ver en español' : 'View in English'
+    // what is read out starts with what is written on the button
+    languageButton.ariaLabel = `${other.toUpperCase()}: ${languageButton.title}`
     languageButton.onclick = () => {
         try {
             localStorage.setItem('lang', other)

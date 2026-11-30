@@ -1,6 +1,17 @@
 // The national result below the map: one stacked bar of seats (or of votes, without seat figures), with the previous
 // election's as a thinner bar for comparison. It is part of the page, not of the map or its exported image.
 
+/** White or black writing on a colour, whichever is easier to read (WCAG contrast). */
+function inkOn(color) {
+    const luminance = (c) => {
+        const { r, g, b } = d3.rgb(c)
+        const channel = (v) => ((v /= 255) <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)
+        return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    }
+    const background = luminance(color)
+    return 1.05 / (background + 0.05) >= (background + 0.05) / (luminance('#000000') + 0.05) ? '#ffffff' : '#000000'
+}
+
 /** National totals from the rows of a province file. */
 function nationalTotals(rows, parties) {
     const votes = Object.fromEntries(parties.map((p) => [p.id, d3.sum(rows, (r) => +r[p.id] || 0)]))
@@ -39,7 +50,7 @@ function drawSummary(element, now, before) {
                 const detail = `${p.label}, ${e.election}: ${useSeats && e.seats ? `${value} ${unit}, ` : ''}${formatNumber((100 * e.votes[p.id]) / e.valid, 1)}% ${t('of valid votes', 'de los votos válidos')}`
                 // a number inside the segments with room for it
                 const inside = !small && share > (useSeats ? 0.028 : 0.06) ? value : ''
-                return `<span class="segment" tabindex="0" style="flex-grow:${amount(e, p.id)};background:${p.color};color:${d3.lab(p.color).l > 68 ? '#111111' : '#ffffff'}" title="${escapeHtml(detail)}" aria-label="${escapeHtml(detail)}">${inside}</span>`
+                return `<span class="segment" role="img" tabindex="0" style="flex-grow:${amount(e, p.id)};background:${p.color};color:${inkOn(p.color)}" title="${escapeHtml(detail)}" aria-label="${escapeHtml(detail)}">${inside}</span>`
             })
             .join('')
         return `<div class="row"><span class="year">${e.election}</span><div class="stack${small ? ' earlier' : ''}">${segments}${
