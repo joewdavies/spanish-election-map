@@ -34,6 +34,7 @@ const MAPS = {
     contiguous: { label: t('Contiguous cartogram (area follows votes)', 'Cartograma contiguo (superficie según los votos)'), level: 'provinces', levels: ['provinces', 'ccaa'] },
     seats: { label: t('Seat cartogram (one hexagon per seat)', 'Cartograma de escaños (un hexágono por escaño)'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
     multiples: { label: t('Party strongholds (sized squares)', 'Bastiones de cada partido (cuadrados proporcionales)'), level: 'provinces', levels: ['provinces', 'ccaa'] },
+    tileseats: { label: t('Tile map of seats', 'Mapa de teselas con escaños'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
     tiles: { label: t('Tile map of striped circles', 'Mapa de teselas con círculos rayados'), level: 'provinces', levels: ['provinces'] },
     change: { label: t('Change since the previous election', 'Cambio desde las elecciones anteriores'), level: 'provinces', needs: 'previous' },
     swing: { label: t('Swing arrows', 'Flechas de trasvase'), level: 'provinces', needs: 'previous' },
@@ -105,13 +106,14 @@ async function main() {
     const shaded = !!MAPS[type].shadable && params.get('shade') === '1'
     // names: of cities on geographic maps (off unless asked for), of regions on cartograms (cell cartograms show them
     // unless turned off)
-    const named = ['seats', 'tiles', 'multiples'].includes(type)
+    const named = ['seats', 'tiles', 'tileseats', 'multiples'].includes(type)
     // (on a phone there is no room for names inside small cells)
     // one panel under another on a phone
     if (narrow && type === 'multiples') HEIGHT = 94 + 4 * Math.round(WIDTH * 0.92)
     const showNames = params.has('names') ? params.get('names') === '1' : named && !narrow
 
     setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded })
+    drawViewList(available, type)
     // (on a Dorling cartogram of provinces or communities, each circle is one of them)
     const regionNames = named || type === 'contiguous' || (dorling && level !== 'municipalities')
     const namesLabel = !regionNames
@@ -183,7 +185,7 @@ async function main() {
         // each area has a square in every panel
         if (type === 'multiples') codes = codes.flatMap((code) => meta.parties.map((p) => `${code}-${p.id}`))
         // the seat cartogram is made of cells, several to a region
-        if (type === 'seats') codes = codes.flatMap((code) => Array.from({ length: d3.sum(Object.values(results.get(code)?.seats || {})) }, (_, i) => `${code}-${i}`))
+        if (type === 'seats' || type === 'tileseats') codes = codes.flatMap((code) => Array.from({ length: d3.sum(Object.values(results.get(code)?.seats || {})) }, (_, i) => `${code}-${i}`))
         // on arriving, the results of the place itself: its area's, or for a wider place its own official totals
         const there = await window.electionMap.zoomToRegion(codes, { fill: codes.length > 1 ? 0.6 : level === 'municipalities' ? 0.12 : 0.4, tooltip: areas === 1 })
         if (there && areas > 1 && place.kind !== 'municipalities') showPlace(place, election, meta, parties)
@@ -500,6 +502,10 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
                 maxSize: sizes[1],
                 strokeFill: '#333333',
                 strokeWidth: type === 'striped' && !municipal ? 0.5 : 0,
+                // stripes on a circle under 2 px wide cannot be told apart: one disc of the largest share instead, which
+                // divides the number of shapes to draw by about four
+                // (phones draw no circle under 3 px: there the line is a little higher)
+                stripedCircleMinRadius: municipal ? (narrow ? 3.5 : 2) : 0,
                 // a ring rather than an outline: restyling one of 8,000 symbols means redrawing them all
                 hoverOutline: false,
                 hoverRing: true,
@@ -533,7 +539,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     // hidden where they would collide with each other or with the legend, and shown again on zooming in
     if (cities) mapLabels.push(...cities)
     // cell cartograms keep every name; elsewhere names which would collide are hidden until the reader zooms in
-    map.labels({ labels: mapLabels, halos: true, hideOverlapping: !['seats', 'tiles', 'multiples'].includes(type) })
+    map.labels({ labels: mapLabels, halos: true, hideOverlapping: !['seats', 'tiles', 'tileseats', 'multiples'].includes(type) })
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, resultsOf)
     const subject = type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-')
     const nameParts = () => [meta.election, subject, level, dorling && type !== 'dorling' ? 'dorling' : '', MAPS[type].shadable && params.get('shade') === '1' ? 'shaded' : '', cities && params.get('names') === '1' ? 'names' : '']
@@ -542,6 +548,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         showMapNames(showNames)
         view?.built?.()
         if (narrow) {
+            setupZoomButtons(map)
             drawKey(keyOf(shaded))
             setupPanelClose(map)
         }

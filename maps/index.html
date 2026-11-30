@@ -377,8 +377,70 @@
         padding: 0 10px;
       }
       #key,
-      #panel-close {
+      #panel-close,
+      #zoom-controls,
+      #views {
         display: none;
+      }
+      /* a column of the maps beside the map, on wide screens */
+      @media (min-width: 1200px) {
+        body {
+          display: grid;
+          grid-template-columns: 190px minmax(0, 1fr);
+          column-gap: 20px;
+          align-items: start;
+        }
+        #views {
+          display: block;
+          position: sticky;
+          top: 12px;
+          max-height: calc(100vh - 24px);
+          overflow-y: auto;
+        }
+        /* the column does the choosing */
+        nav label.main {
+          display: none;
+        }
+      }
+      #views h2 {
+        margin: 4px 0 8px 6px;
+        font-size: 13px;
+        font-weight: bold;
+        color: #555555;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      #views ul {
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      #views a {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 5px 6px;
+        border-radius: 6px;
+        font-size: 12.5px;
+        line-height: 1.25;
+        color: #333333;
+        text-decoration: none;
+      }
+      #views a:hover {
+        background: #f1f1f1;
+      }
+      #views a[aria-current] {
+        background: #e8eef8;
+        font-weight: bold;
+      }
+      #views svg {
+        flex: none;
+        border-radius: 3px;
+        background: #ffffff;
+        box-shadow: 0 0 0 1px #dddddd;
+      }
+      #map .regions.dots path {
+        stroke: none;
       }
       /* about the site */
       #about {
@@ -513,6 +575,34 @@
         border-radius: 22px;
         padding: 0 22px;
         min-height: 44px;
+      }
+      /* on a phone the code is linked below the map, and a place is found by zooming and tapping */
+      .narrow nav .github,
+      .narrow nav .search {
+        display: none;
+      }
+      .narrow #zoom-controls:not([hidden]) {
+        display: flex;
+        flex-direction: column;
+        position: fixed;
+        z-index: 1000;
+        right: 12px;
+        bottom: calc(var(--panel, 0px) + 14px);
+        border-radius: 8px;
+        background: #ffffff;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
+        overflow: hidden;
+      }
+      .narrow #zoom-controls button {
+        width: 44px;
+        height: 44px;
+        border: 0;
+        background: #ffffff;
+        font: 24px Arial, sans-serif;
+        color: #222222;
+      }
+      .narrow #zoom-controls button + button {
+        border-top: 1px solid #dddddd;
       }
       .narrow nav .share {
         order: -1;
@@ -785,6 +875,8 @@
     </style>
   </head>
   <body>
+    <aside id="views" aria-label="Maps / Mapas"></aside>
+    <main>
     <nav>
       <label class="extra"
         ><span data-es="Elecciones">Election</span>
@@ -850,6 +942,10 @@
     <p id="message" hidden></p>
     <div id="key" hidden></div>
     <div id="map-container"><svg id="map"></svg></div>
+    <div id="zoom-controls" hidden>
+      <button type="button" class="in" aria-label="Zoom in / Acercar">+</button>
+      <button type="button" class="out" aria-label="Zoom out / Alejar">−</button>
+    </div>
     <button id="panel-close" type="button" aria-label="Close / Cerrar" hidden>×</button>
     <section id="summary" hidden></section>
     <footer id="about">
@@ -869,6 +965,7 @@
           <li><a href="?map=pie&amp;lang=es">Gráficos circulares</a></li>
           <li><a href="?map=contiguous&amp;lang=es">Cartograma contiguo</a></li>
           <li><a href="?map=faded&amp;lang=es">Ganadores y número de votos</a></li>
+          <li><a href="?map=tileseats&amp;lang=es">Escaños por provincia en teselas</a></li>
           <li><a href="?map=tiles&amp;lang=es">Mapa de teselas por provincias</a></li>
           <li><a href="?map=stripes&amp;lang=es">Áreas rayadas</a></li>
         </ul>
@@ -890,12 +987,14 @@
           <li><a href="?map=pie&amp;lang=en">Pie charts</a></li>
           <li><a href="?map=contiguous&amp;lang=en">Contiguous cartogram</a></li>
           <li><a href="?map=faded&amp;lang=en">Winners and number of votes</a></li>
+          <li><a href="?map=tileseats&amp;lang=en">Seats by province on tiles</a></li>
           <li><a href="?map=tiles&amp;lang=en">Tile map by province</a></li>
           <li><a href="?map=stripes&amp;lang=en">Striped areas</a></li>
         </ul>
         <p>Data: Spain’s Ministry of the Interior. Boundaries: IGN. Made by <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> with <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code and data</a>.</p>
       </section>
     </footer>
+    </main>
     <noscript><p>Los mapas necesitan JavaScript. The maps need JavaScript.</p></noscript>
 
     <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
@@ -910,6 +1009,7 @@
     <script src="summary.js"></script>
     <script src="share.js"></script>
     <script src="key.js"></script>
+    <script src="views.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

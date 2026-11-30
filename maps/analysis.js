@@ -262,7 +262,7 @@ function tileView(context) {
     // each name sits right above its circle, and the two are centred in the tile together. So the circles' radii are
     // needed here: eurostat-map sizes them by area between the smallest and the largest total
     // without names (a phone) the circles can take more of their tiles
-    const range = context.scale < 1 ? [3, size * 0.45] : [6, 21]
+    const range = context.scale < 1 ? [3, size * 0.45] : [6, 26]
     const lineHeight = 12
     const total = (id) => d3.sum(codes, (code) => results.get(id)?.votes[code] || 0)
     const radius = d3.scaleSqrt().domain(d3.extent(cells, (c) => total(c.properties.region))).range(range)
@@ -635,7 +635,76 @@ function multiplesView(context) {
     }
 }
 
+/**
+ * One tile per province, with a dot for each of its seats in the colours of the parties which won them: how the
+ * seats of Congress are shared out, place by place.
+ */
+function tileSeatsView(context) {
+    const { results, parties, legend, geometry, names } = context
+    const size = Math.round(70 * context.scale)
+    const { cells, centers } = cellLayout(context, () => 1, size, 'square')
+    const seatsOf = (id) => parties.flatMap((p) => Array(results.get(id)?.seats?.[p.id] || 0).fill(p.id))
+    const most = d3.max(cells, (c) => seatsOf(c.properties.region).length)
+    // the same dot everywhere, so that the area of dots follows the number of seats
+    const lineHeight = 12
+    // as many columns as leave the largest dots which still fit under a one-line name
+    const fitting = (columns) => Math.min(9.5 * context.scale, (size - 6) / columns, (size - 6 - lineHeight - 3) / Math.ceil(most / columns))
+    const columns = d3.range(4, 12).reduce((best, c) => (fitting(c) > fitting(best) ? c : best), 4)
+    const step = fitting(columns)
+    const radius = step * 0.42
+    const dots = []
+    const partyOf = {}
+    const nameAt = []
+    for (const cell of cells) {
+        const id = cell.properties.region
+        const seats = seatsOf(id)
+        const [x, y] = centers.get(id)
+        const named = insetOf(id, 'provinces') < 1
+        const nameHeight = named ? provinceName(id).length * lineHeight : 0
+        const rows = Math.ceil(seats.length / columns)
+        const top = y - (nameHeight + 3 + rows * step) / 2
+        if (named) nameAt.push([id, x, top + nameHeight / 2])
+        seats.forEach((party, i) => {
+            const row = Math.floor(i / columns)
+            // the last row centred
+            const inRow = Math.min(columns, seats.length - row * columns)
+            const cx = x + ((i % columns) - (inRow - 1) / 2) * step
+            const cy = top + nameHeight + 3 + (row + 0.5) * step
+            const ring = d3.range(0, 361, 30).map((a) => [cx + radius * Math.cos((a * Math.PI) / 180), cy + radius * Math.sin((a * Math.PI) / 180)])
+            const dotId = `${id}-${i}`
+            partyOf[dotId] = party
+            dots.push({ type: 'Feature', properties: { id: dotId, region: id, na: names.get(id) }, geometry: { type: 'Polygon', coordinates: [ring] } })
+        })
+    }
+    const total = Object.fromEntries(parties.map((p) => [p.id, d3.sum([...results.values()], (r) => r.seats?.[p.id] || 0)]))
+    const present = parties.filter((p) => total[p.id] > 0).sort((a, b) => total[b.id] - total[a.id])
+    return {
+        key: { items: present.map((p) => ({ color: p.color, label: `${p.label} ${total[p.id]}` })) },
+        mapType: 'categorical',
+        layers: [
+            { id: 'inset-box', class: 'inset-box', features: geometry.frame },
+            { id: 'tiles', class: 'tiles', features: cells },
+            { id: 'seat-dots', class: 'regions dots', statisticalRegions: true, features: dots },
+        ],
+        subtitle: `${t('One tile per province, one dot per seat', 'Una tesela por provincia, un punto por escaño')} (${d3.sum(Object.values(total))} ${t('seats', 'escaños')})`,
+        setup(map) {
+            map.classToFillStyle(Object.fromEntries(present.map((p) => [p.id, p.color])))
+            map.classToText(Object.fromEntries(present.map((p) => [p.id, `${p.label} ${total[p.id]}`])))
+            map.statData().setData(partyOf)
+            context.mapLabels.push(...nameAt.flatMap(([id, x, y]) => nameLabels(id, x, y, lineHeight, 'tile')))
+            map.legend({ ...legend, title: t('Seats', 'Escaños'), order: present.map((p) => p.id), noData: false })
+        },
+        tooltip: (dot) => {
+            const r = results.get(dot.properties.region)
+            const seats = d3.sum(Object.values(r.seats || {}))
+            return `<div class="em-tooltip-bar">${escapeHtml(r.name)}</div><div class="em-tooltip-text">
+                ${context.resultsOf(r)}<div class="summary">${seats} ${t('seats', 'escaños')}</div></div>`
+        },
+    }
+}
+
 const ANALYSIS = {
+    tileseats: tileSeatsView,
     multiples: multiplesView,
     change: changeView,
     swing: swingView,

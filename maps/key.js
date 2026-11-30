@@ -38,3 +38,12 @@ function setupPanelClose(map, attempts = 25) {
         document.documentElement.style.setProperty('--panel', '0px')
     }
 }
+
+/** Zoom buttons at the foot of the screen on phones, shown while the map is in view. */
+function setupZoomButtons(map) {
+    const controls = document.getElementById('zoom-controls')
+    controls.querySelector('.in').onclick = () => map.zoomBy(2)
+    controls.querySelector('.out').onclick = () => map.zoomBy(0.5)
+    const svg = document.getElementById('map')
+    new IntersectionObserver(([entry]) => (controls.hidden = !entry.isIntersecting), { rootMargin: '-120px 0px -140px 0px' }).observe(svg)
+}
