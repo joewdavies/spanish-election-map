@@ -76,7 +76,12 @@ function setupSearch(places, choose) {
         input.value = place.name
         close()
         // on a phone, put the keyboard away: the map and the results are what is wanted now
-        if (document.documentElement.classList.contains('narrow')) input.blur()
+        if (document.documentElement.classList.contains('narrow')) {
+            input.blur()
+            // and the options out of the way of the map
+            const options = document.getElementById('options')
+            if (options.getAttribute('aria-expanded') === 'true') options.click()
+        }
         const there = await choose(place)
         document.getElementById('search-status').textContent = there ? '' : t('Not on this map', 'No está en este mapa')
     }
@@ -99,6 +104,7 @@ function setupSearch(places, choose) {
                 return item
             })
         )
+        if (!found.length && input.value.trim().length > 1) document.getElementById('search-status').textContent = t('No place found', 'Ningún lugar encontrado')
         list.hidden = !found.length
         input.setAttribute('aria-expanded', String(!!found.length))
         if (found.length) mark(0)

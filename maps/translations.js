@@ -79,6 +79,7 @@ const TRANSLATIONS = {
     Comparison: ['Vergleich', 'Comparaison'],
     Swipe: ['Wischen', 'Glisser'],
     'Swings between two sides': ['Verschiebungen zwischen zwei Seiten', 'Basculements entre deux camps'],
+    'No place found': ['Kein Ort gefunden', 'Aucun lieu trouvé'],
     'Find place': ['Ort suchen', 'Chercher un lieu'],
     'Town or province': ['Gemeinde oder Provinz', 'Commune ou province'],
     'Compare with': ['Vergleich mit', 'Comparer avec'],

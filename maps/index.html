@@ -19,7 +19,7 @@
     <meta name="twitter:image" content="https://joewdavies.github.io/spanish-election-map/maps/preview.png" />
     <link rel="preconnect" href="https://cdn.jsdelivr.net" />
     <script type="application/ld+json">
-      {"@context": "https://schema.org", "@type": "WebApplication", "name": "Mapas electorales de España / Spanish election maps", "url": "https://joewdavies.github.io/spanish-election-map/maps/", "description": "Interactive maps of Spanish general election results by municipality, province and autonomous community. Mapas interactivos de los resultados de las elecciones generales por municipio, provincia y comunidad autónoma.", "applicationCategory": "ReferenceApplication", "operatingSystem": "Web", "inLanguage": ["es", "en"], "isAccessibleForFree": true, "image": "https://joewdavies.github.io/spanish-election-map/maps/preview.png", "spatialCoverage": {"@type": "Country", "name": "Spain"}, "keywords": "elecciones generales, resultados electorales, mapa electoral, España, municipios, election map, Spain, cartogram", "author": {"@type": "Person", "name": "joewdavies", "url": "https://bsky.app/profile/joewdavies.bsky.social"}, "license": "https://joewdavies.github.io/spanish-election-map/LICENSE", "codeRepository": "https://github.com/joewdavies/spanish-election-map"}
+      {"@context": "https://schema.org", "@type": "WebApplication", "name": "Mapas electorales de España / Spanish election maps", "url": "https://joewdavies.github.io/spanish-election-map/maps/", "description": "Interactive maps of Spanish general election results by municipality, province and autonomous community. Mapas interactivos de los resultados de las elecciones generales por municipio, provincia y comunidad autónoma.", "applicationCategory": "ReferenceApplication", "operatingSystem": "Web", "inLanguage": ["es", "en", "de", "fr"], "isAccessibleForFree": true, "image": "https://joewdavies.github.io/spanish-election-map/maps/preview.png", "spatialCoverage": {"@type": "Country", "name": "Spain"}, "keywords": "elecciones generales, resultados electorales, mapa electoral, España, municipios, election map, Spain, cartogram", "author": {"@type": "Person", "name": "joewdavies", "url": "https://bsky.app/profile/joewdavies.bsky.social"}, "license": "https://joewdavies.github.io/spanish-election-map/LICENSE", "codeRepository": "https://github.com/joewdavies/spanish-election-map"}
     </script>
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
     <meta property="og:type" content="website" />
@@ -155,6 +155,11 @@
       #map-container {
         position: relative;
         max-width: 1130px;
+      }
+      /* on a wide screen the whole map is in sight at once, where the screen is tall enough for its words to stay
+         readable: no wider than lets its height (854 for 1130 across) fit under the bars */
+      html:not(.narrow) #map-container {
+        max-width: min(1130px, max(940px, calc((100vh - 175px) * 1.323)));
       }
       #loading {
         position: absolute;
@@ -679,7 +684,7 @@
         order: -3;
       }
       .narrow nav .search {
-        order: -2;
+        order: 0;
       }
       .narrow nav .extra {
         order: 1;
@@ -747,8 +752,8 @@
       .narrow #search-results li {
         padding: 11px 12px;
       }
-      /* on a phone the code is linked below the map, and a place is found by zooming and tapping */
-      .narrow nav .search {
+      /* on a phone a place is searched for among the options, or found by zooming and tapping */
+      .narrow nav:not(.open) .search {
         display: none;
       }
       /* the results of the place tapped: a panel at the foot of the screen, not a box over the map */
@@ -1274,13 +1279,6 @@
       .narrow #map .em-size-legend-title {
         font-size: 13px;
       }
-      /* the smallest phones have no room for the name beside the buttons */
-      @media (max-width: 359px) {
-        .narrow #toolbar .brand {
-          visibility: hidden;
-          width: 0;
-        }
-      }
       /* a phone: the choice of map and the options in one line, so that the map comes sooner */
       .narrow nav {
         row-gap: 6px;
@@ -1604,8 +1602,8 @@
     </main>
     <noscript><p>Los mapas necesitan JavaScript. The maps need JavaScript.</p></noscript>
 
-    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js" integrity="sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i" crossorigin="anonymous"></script>
+    <script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js" integrity="sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67" crossorigin="anonymous"></script>
     <script src="../vendor/eurostatmap.min.js"></script>
     <script src="translations.js"></script>
     <script src="i18n.js"></script>

@@ -928,7 +928,7 @@ function draw({ population, merged, meta, type, host, swiping, level, parties, p
     if (cities) mapLabels.push(...cities)
     // cell cartograms keep every name; elsewhere names which would collide are hidden until the reader zooms in
     map.labels({ labels: mapLabels, halos: true, backgroundFill: 'rgba(255, 255, 255, 0.92)', backgroundBorderRadius: 2, // (on a phone the seat cartogram has no room for every name)
-        hideOverlapping: !['seats', 'tiles', 'tileseats', 'multiples'].includes(type) || (narrow && type === 'seats') })
+        hideOverlapping: !['seats', 'tiles', 'tileseats', 'multiples'].includes(type) || (narrow && (type === 'seats' || (WIDTH < 360 && type.startsWith('tile')))) })
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, resultsOf)
     const subject = () => (type === 'share' ? `share-${party.id}` : [type, measureId].filter(Boolean).join('-'))
     const nameParts = () => [meta.election, subject(), level, dorling && type !== 'dorling' ? 'dorling' : '', isShaded(type) ? 'shaded' : '', cities && params.get('names') !== '0' ? 'names' : '']

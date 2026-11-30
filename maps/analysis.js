@@ -192,6 +192,18 @@ function largestPart(feature) {
 
 /** Where cell cartograms start from: the middle of each province, with the room each part of the map has. */
 function cellLayout(context, count, size, shape, gap) {
+    // on some screens (tablets, whose boxes are low, and the smallest phones) there is not room for every cell at the
+    // size wanted: they are made smaller, a step at a time, until each part of the country holds its own
+    for (let k = 1; ; k *= 0.94) {
+        try {
+            return { ...layoutCells(context, count, size * k, shape, gap && gap * k), size: size * k }
+        } catch (error) {
+            if (k < 0.35 || !String(error.message).includes('not enough room')) throw error
+        }
+    }
+}
+
+function layoutCells(context, count, size, shape, gap) {
     const { geometry, width, height } = context
     const path = d3.geoPath()
     const regions = geometry.regions.map((f) => {
@@ -276,8 +288,9 @@ function seatView(context) {
 
 function tileView(context) {
     const { results, parties, legend, geometry, names, values } = context
-    const size = Math.round(70 * context.scale)
-    const { cells, centers } = cellLayout(context, () => 1, size, 'square')
+    let size = Math.round(70 * context.scale)
+    const { cells, centers, size: fitted } = cellLayout(context, () => 1, size, 'square')
+    size = fitted
     const codes = parties.map((p) => p.id)
     // each name sits right above its circle, and the two are centred in the tile together. So the circles' radii are
     // needed here: eurostat-map sizes them by area between the smallest and the largest total
@@ -698,8 +711,9 @@ function multiplesView(context) {
  */
 function tileSeatsView(context) {
     const { results, parties, legend, geometry, names } = context
-    const size = Math.round(70 * context.scale)
-    const { cells, centers } = cellLayout(context, () => 1, size, 'square')
+    let size = Math.round(70 * context.scale)
+    const { cells, centers, size: fitted } = cellLayout(context, () => 1, size, 'square')
+    size = fitted
     const seatsOf = (id) => parties.flatMap((p) => Array(results.get(id)?.seats?.[p.id] || 0).fill(p.id))
     const most = d3.max(cells, (c) => seatsOf(c.properties.region).length)
     // the same dot everywhere, so that the area of dots follows the number of seats
