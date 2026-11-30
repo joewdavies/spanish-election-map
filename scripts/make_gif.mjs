@@ -450,7 +450,8 @@ try {
             fs.writeFileSync(path.join(folder, 'frames.json'), JSON.stringify({ frames, colors }))
 
             for (const [suffix, width] of SIZES) {
-                const out = path.join(root, 'exports', `spain-${election}-${name}-${lang}${suffix}.gif`)
+                // a folder to each language
+                const out = path.join(root, 'exports', lang, `spain-${election}-${name}-${lang}${suffix}.gif`)
                 const python = spawnSync(process.env.PYTHON || 'python', [path.join(root, 'scripts/assemble_gif.py'), folder, out, String(width)], { stdio: 'inherit' })
                 if (python.status !== 0) throw new Error('assemble_gif.py failed (it needs Python with Pillow: pip install Pillow)')
             }

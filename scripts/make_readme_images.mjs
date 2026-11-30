@@ -78,7 +78,7 @@ const python = spawnSync(process.env.PYTHON || 'python', ['-c', resize, work, ou
 fs.rmSync(work, { recursive: true, force: true })
 if (python.status !== 0) throw new Error('Resizing failed (it needs Python with Pillow: pip install Pillow)')
 
-const animation = path.join(root, 'exports', `spain-${election}-land-to-stripes-en-small.gif`)
+const animation = path.join(root, 'exports', 'en', `spain-${election}-land-to-stripes-en-small.gif`)
 if (fs.existsSync(animation)) fs.copyFileSync(animation, path.join(out, 'land-to-stripes.gif'))
 else console.warn(`No animation: run node scripts/make_gif.mjs ${election} first`)
 for (const file of fs.readdirSync(out)) console.log(file, `${Math.round(fs.statSync(path.join(out, file)).size / 1000)} kB`)

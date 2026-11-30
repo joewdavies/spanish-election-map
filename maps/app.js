@@ -1165,18 +1165,37 @@ function setupExport(map, nameParts) {
     button.onclick = async () => {
         button.disabled = true
         const filename = ['spain', ...nameParts()].filter(Boolean).join('-')
-        let unsign
+        let undo
         try {
-            unsign = signPicture()
-            // as tall as the picture is: on a phone the legend adds to it below the map
-            const [, , width, height] = document.getElementById('map').getAttribute('viewBox')?.split(/[ ,]+/).map(Number) || [0, 0, WIDTH, HEIGHT]
             const times = narrow ? 3 : 2
-            await map.exportMapToPNG(times * width, times * height, filename, { background: PAGE })
+            const options = { background: PAGE }
+            if (narrow) {
+                // signed where it is, for the library to write its shortened key in full; put back afterwards
+                undo = signPicture(document.getElementById('map'))
+                // as tall as the picture is: on a phone the legend adds to it below the map
+                const [, , width, height] = document.getElementById('map').getAttribute('viewBox')?.split(/[ ,]+/).map(Number) || [0, 0, WIDTH, HEIGHT]
+                await map.exportMapToPNG(times * width, times * height, filename, options)
+            } else {
+                // a copy of the map, out of sight, is rearranged and saved: the library keeps the one on the page
+                // in its own layout
+                const original = document.getElementById('map')
+                const copy = original.cloneNode(true)
+                copy.style.cssText = `width: ${original.getBoundingClientRect().width}px; max-width: none`
+                // (what holds it is out of sight, not the copy, whose own place would be saved with it)
+                const aside = document.createElement('div')
+                aside.style.cssText = 'position: absolute; left: -20000px; top: 0'
+                aside.appendChild(copy)
+                original.parentNode.appendChild(aside)
+                undo = () => aside.remove()
+                signPicture(copy)
+                const height = window.electionMap.height()
+                await eurostatmap.exportSvgToPNG(copy, { ...options, width: times * WIDTH, height: times * height, filename })
+            }
         } catch (error) {
             console.error(error)
             alert(`${t('The map could not be exported', 'No se pudo exportar el mapa')}: ${error.message}`)
         } finally {
-            unsign?.()
+            undo?.()
             button.disabled = false
         }
     }
@@ -1184,15 +1203,16 @@ function setupExport(map, nameParts) {
 
 /**
  * Signs a picture about to be downloaded, as the animations are signed: who made it in larger letters in the bottom
- * right corner, rather than at the end of the source. On a wide picture the source goes below the name, on the right;
- * on a phone's, whose source takes several lines, the name takes the place of the last. Returns what undoes it.
+ * right corner, rather than at the end of the source. A wide picture has the source under the name, both within the
+ * map's own height beside the boxes of the islands, with no strip below; on a phone's, whose source takes several
+ * lines, the name takes the place of the last. Returns what undoes it, for a picture signed on the page.
  */
-function signPicture() {
-    const footnote = document.querySelector('#map .em-footnote')
+function signPicture(svg) {
+    const footnote = svg.querySelector('.em-footnote')
     const author = footnote?.querySelector('a[href*="bsky.app"]')
     if (!author) return
     const before = footnote.cloneNode(true)
-    const width = Number(document.getElementById('map').getAttribute('viewBox')?.split(/[ ,]+/)[2]) || WIDTH
+    const width = Number(svg.getAttribute('viewBox')?.split(/[ ,]+/)[2]) || WIDTH
     // 'Map: @joewdavies.' goes from the source: a line of its own on a phone, else its end
     const line = author.parentNode
     const lines = [...footnote.querySelectorAll('tspan')]
@@ -1207,6 +1227,11 @@ function signPicture() {
         author.remove()
         footnote.style.textAnchor = 'end'
         for (const element of [footnote, ...lines]) element.setAttribute('x', width - 10)
+        // the footer comes up into the map, whose bottom right is empty, and the picture ends where the map does
+        const height = window.electionMap.height()
+        footnote.closest('.em-footer')?.setAttribute('transform', `translate(0, ${height - 10 - baseline})`)
+        svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+        svg.setAttribute('height', height)
     }
     const tag = document.createElementNS('http://www.w3.org/2000/svg', 'text')
     tag.textContent = '@joewdavies'
