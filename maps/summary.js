@@ -47,7 +47,7 @@ function drawSummary(element, now, before) {
             .map((p) => {
                 const share = amount(e, p.id) / (useSeats && e.seats ? sum : e.valid)
                 const value = useSeats && e.seats ? formatNumber(amount(e, p.id)) : formatNumber(100 * share, 1) + '%'
-                const detail = `${p.label}, ${e.election}: ${useSeats && e.seats ? `${value} ${unit}, ` : ''}${formatNumber((100 * e.votes[p.id]) / e.valid, 1)}% ${t('of valid votes', 'de los votos válidos')}`
+                const detail = `${p.label}, ${e.election}: ${useSeats && e.seats ? `${value} ${amount(e, p.id) === 1 ? t('seat', 'escaño') : unit}, ` : ''}${formatNumber((100 * e.votes[p.id]) / e.valid, 1)}% ${t('of valid votes', 'de los votos válidos')}`
                 // a number inside the segments with room for it
                 const inside = !small && share > (useSeats ? 0.028 : 0.06) ? value : ''
                 return `<span class="segment" role="img" tabindex="0" style="flex-grow:${amount(e, p.id)};background:${p.color};color:${inkOn(p.color)}" title="${escapeHtml(detail)}" aria-label="${escapeHtml(detail)}">${inside}</span>`

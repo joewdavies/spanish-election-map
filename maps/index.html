@@ -599,6 +599,21 @@
       html[lang='en'] #about [lang='es'] {
         display: none;
       }
+      /* for keyboards: shown only when reached */
+      .skip {
+        position: absolute;
+        left: 8px;
+        top: -60px;
+        z-index: 2000;
+        padding: 8px 14px;
+        border-radius: 5px;
+        background: #333333;
+        color: #ffffff;
+        font-size: 14px;
+      }
+      .skip:focus {
+        top: 8px;
+      }
       #message {
         color: #a00;
       }
@@ -1028,6 +1043,7 @@
     </style>
   </head>
   <body>
+    <a class="skip" href="#map-container" data-es="Ir al mapa">Skip to the map</a>
     <aside id="views" aria-label="Maps / Mapas"></aside>
     <main>
     <nav>
@@ -1094,7 +1110,7 @@
     </nav>
     <p id="message" hidden></p>
     <div id="key" hidden></div>
-    <div id="map-container">
+    <div id="map-container" tabindex="-1">
       <p id="loading" role="status" data-es="Cargando el mapa…">Loading the map…</p>
       <svg id="map"></svg>
     </div>
