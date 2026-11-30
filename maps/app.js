@@ -1165,7 +1165,9 @@ function setupExport(map, nameParts) {
     button.onclick = async () => {
         button.disabled = true
         const filename = ['spain', ...nameParts()].filter(Boolean).join('-')
+        let unsign
         try {
+            unsign = signPicture()
             // as tall as the picture is: on a phone the legend adds to it below the map
             const [, , width, height] = document.getElementById('map').getAttribute('viewBox')?.split(/[ ,]+/).map(Number) || [0, 0, WIDTH, HEIGHT]
             const times = narrow ? 3 : 2
@@ -1174,8 +1176,47 @@ function setupExport(map, nameParts) {
             console.error(error)
             alert(`${t('The map could not be exported', 'No se pudo exportar el mapa')}: ${error.message}`)
         } finally {
+            unsign?.()
             button.disabled = false
         }
+    }
+}
+
+/**
+ * Signs a picture about to be downloaded, as the animations are signed: who made it in larger letters in the bottom
+ * right corner, rather than at the end of the source. On a wide picture the source goes below the name, on the right;
+ * on a phone's, whose source takes several lines, the name takes the place of the last. Returns what undoes it.
+ */
+function signPicture() {
+    const footnote = document.querySelector('#map .em-footnote')
+    const author = footnote?.querySelector('a[href*="bsky.app"]')
+    if (!author) return
+    const before = footnote.cloneNode(true)
+    const width = Number(document.getElementById('map').getAttribute('viewBox')?.split(/[ ,]+/)[2]) || WIDTH
+    // 'Map: @joewdavies.' goes from the source: a line of its own on a phone, else its end
+    const line = author.parentNode
+    const lines = [...footnote.querySelectorAll('tspan')]
+    let baseline = Number(footnote.getAttribute('y')) || 0
+    if (narrow) {
+        const last = footnote.getBBox()
+        baseline = last.y + last.height - 3
+        line.textContent = ''
+    } else {
+        author.previousSibling.textContent = author.previousSibling.textContent.replace(/\.[^.]*$/, '.')
+        author.nextSibling?.remove()
+        author.remove()
+        footnote.style.textAnchor = 'end'
+        for (const element of [footnote, ...lines]) element.setAttribute('x', width - 10)
+    }
+    const tag = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    tag.textContent = '@joewdavies'
+    tag.setAttribute('x', width - 10)
+    tag.setAttribute('y', narrow ? baseline : baseline - 20)
+    tag.style.cssText = `font: bold 19px ${FONT}; fill: #333333; text-anchor: end`
+    footnote.after(tag)
+    return () => {
+        tag.remove()
+        footnote.replaceWith(before)
     }
 }
 
