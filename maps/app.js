@@ -471,7 +471,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         .projectionFunction(d3.geoIdentity())
         .zoomExtent([1, 25])
         // phones have no zoom buttons: this is the way back from a zoom
-        .resetViewButton(narrow && t('Show whole map', 'Ver todo el mapa'))
+        .zoomButtonsReset(t('Show whole map', 'Ver todo el mapa'))
         // the touch layout whatever the width: legends below the map, a finger scrolls the page
         .layout(narrow ? 'compact' : 'auto')
         .transitionDuration(0)
@@ -488,7 +488,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         map.classToFillStyle({ ...colors, tie: '#444444' }).classToText({ ...labels, tie: t('Tie', 'Empate') })
         map.statData().setData(values((r) => r.winner))
         map.statData('shade').setData(values((r) => r.winnerShare))
-        applyShading = (on) => map.categoryShading(on ? { thresholds: SHARE_THRESHOLDS, title: t('% of valid votes', '% de votos válidos') } : false)
+        applyShading = (on) => map.categoryShading(on ? { thresholds: SHARE_THRESHOLDS, compact: true, title: t('% of valid votes', '% de votos válidos') } : false)
         applyShading(shaded)
         map.legend({ ...legend, title: t('Winner', 'Ganador'), order: winners })
     } else if (type === 'share' || type === 'turnout') {
@@ -508,6 +508,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         applyShading = (on) => {
             map.categoryShading({
                 thresholds: on ? SHARE_THRESHOLDS : [],
+                compact: on,
                 title: on ? t('% of valid votes', '% de votos válidos') : undefined,
                 shades: on ? undefined : (color) => [color],
                 colors: { ...colors, tie: '#444444' },
@@ -683,6 +684,9 @@ function setupMeasureControl(measures, measure) {
     }
 }
 
+// the colour of the page, also behind exported pictures
+const PAGE = getComputedStyle(document.body).backgroundColor
+
 /** The button downloads the map as it is on screen (zoom included), at twice its size, for posting elsewhere. */
 function setupExport(map, nameParts) {
     const button = document.getElementById('export')
@@ -699,11 +703,11 @@ function setupExport(map, nameParts) {
             const file = (blob) => new File([blob], filename + '.png', { type: 'image/png' })
             const probe = new File([''], 'map.png', { type: 'image/png' })
             if (touch && navigator.canShare?.({ files: [probe] })) {
-                const blob = await eurostatmap.exportSvgToPNG(document.getElementById('map'), { width: times * width, height: times * height, filename, download: false })
+                const blob = await eurostatmap.exportSvgToPNG(document.getElementById('map'), { width: times * width, height: times * height, filename, download: false, background: PAGE })
                 await navigator.share({ files: [file(blob)], title: document.title }).catch((error) => {
                     if (error.name !== 'AbortError') throw error
                 })
-            } else await map.exportMapToPNG(times * width, times * height, filename)
+            } else await map.exportMapToPNG(times * width, times * height, filename, { background: PAGE })
         } catch (error) {
             console.error(error)
             alert(`${t('The map could not be exported', 'No se pudo exportar el mapa')}: ${error.message}`)

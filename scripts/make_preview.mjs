@@ -42,7 +42,7 @@ try {
         const height = (width * 630) / 1200
         const box = { x: (left + right - width) / 2, y: (top + bottom - height) / 2, width, height }
         // the picture may be wider than the map: show nothing else around it
-        document.body.style.background = '#ffffff'
+        document.body.style.background = '#f6f3ec'
         for (const e of document.querySelectorAll('nav, #views, #summary')) e.style.visibility = 'hidden'
         const credit = document.createElement('div')
         credit.textContent = 'IGN CC BY 4.0 · @joewdavies'

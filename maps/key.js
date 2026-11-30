@@ -43,21 +43,23 @@ function setupPanelClose(map, attempts = 25) {
 function setupZoomButtons(map) {
     const controls = document.getElementById('zoom-controls')
     // acting on the touch itself, not on the click a phone may (or after some gestures, may not) send after it
-    const press = (button, factor) => {
+    const press = (button, action) => {
         button.addEventListener('touchend', (event) => {
             event.preventDefault()
-            map.zoomBy(factor)
+            action()
         })
-        button.onclick = () => map.zoomBy(factor)
+        button.onclick = action
     }
-    press(controls.querySelector('.in'), 2)
-    press(controls.querySelector('.out'), 0.5)
+    press(controls.querySelector('.in'), () => map.zoomBy(2))
+    press(controls.querySelector('.out'), () => map.zoomBy(0.5))
+    const reset = controls.querySelector('.reset')
+    reset.ariaLabel = reset.title = t('Show whole map', 'Ver todo el mapa')
+    press(reset, () => map.resetView())
     const svg = document.getElementById('map')
-    // they float over the page only while the map is on screen; the button back to the whole map too
+    // they float over the page only while the map is on screen
     new IntersectionObserver(
         ([entry]) => {
             controls.hidden = !entry.isIntersecting
-            document.documentElement.classList.toggle('map-away', !entry.isIntersecting)
         },
         { rootMargin: '-120px 0px -140px 0px' }
     ).observe(svg)

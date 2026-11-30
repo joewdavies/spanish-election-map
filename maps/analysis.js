@@ -494,7 +494,7 @@ function fadedView(context) {
                 thresholds,
                 title: t('Valid votes', 'Votos válidos'),
                 labelFormatter: d3.format('~s'),
-                swatchWidth: 26,
+                compact: true,
                 // "value by alpha": the party colour, increasingly opaque over white
                 shades: (color, count) => d3.range(count).map((i) => d3.interpolateRgb('#ffffff', color)(0.15 + (0.85 * i) / (count - 1))),
             })

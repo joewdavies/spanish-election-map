@@ -33,11 +33,13 @@ if (LANG === 'es') {
 const languageButton = document.getElementById('language')
 if (languageButton) {
     const other = LANG === 'es' ? 'en' : 'es'
-    languageButton.textContent = other.toUpperCase()
+    // the other language by its own name, in that language
+    const name = other === 'es' ? 'Español' : 'English'
+    languageButton.querySelector('span').textContent = name
     languageButton.lang = other
     languageButton.title = other === 'es' ? 'Ver en español' : 'View in English'
     // what is read out starts with what is written on the button
-    languageButton.ariaLabel = `${other.toUpperCase()}: ${languageButton.title}`
+    languageButton.ariaLabel = `${name}: ${languageButton.title}`
     languageButton.onclick = () => {
         try {
             localStorage.setItem('lang', other)

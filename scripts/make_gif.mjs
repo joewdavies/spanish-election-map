@@ -203,13 +203,14 @@ async function prepare({ election, lang, width, height }) {
 
     window.drawFrame = (t) => {
         g.setTransform(SCALE, 0, 0, SCALE, 0, 0)
-        g.fillStyle = '#ffffff'
+        // the colour of the page
+        g.fillStyle = '#f6f3ec'
         g.fillRect(0, 0, width, height)
         for (const frame of frames) box(frame.x, frame.y, frame.width, frame.height)
-        // the land stays behind the circles, in grey
+        // the land stays behind the circles, in white
         if (t > 0) {
             g.globalAlpha = t
-            g.fillStyle = '#f5f5f5'
+            g.fillStyle = '#ffffff'
             for (const s of shapes) g.fill(s.full)
         }
         // internal borders fade away; the coast stays, to show the shape of the country
