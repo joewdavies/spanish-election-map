@@ -40,12 +40,19 @@ const SKETCHES = {
 function drawViewList(available, current) {
     const list = document.getElementById('views')
     if (!list) return
+    const offered = available.map(([id]) => id)
     const items = available.map(([id, view]) => {
+        const group = groupOf(id)
+        const members = group ? group.maps.filter((m) => offered.includes(m)) : [id]
+        // one entry for a group, where its first map would come: it leads to the map of the group shown, else its first
+        if (id !== available.find(([m]) => members.includes(m))[0]) return ''
+        const shown = members.includes(current) ? current : members[0]
+        const { label, technique } = members.length > 1 ? group : view
         const address = new URLSearchParams(location.search)
-        for (const key of ['level', 'dorling', 'measure', 'names', 'party', 'shade', 'compare']) address.delete(key)
-        address.set('map', id)
-        const here = id === current ? ' aria-current="page"' : ''
-        return `<li><a href="?${address}"${here}><svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true">${SKETCHES[id] || ''}</svg><span>${escapeHtml(view.label)}<em>${escapeHtml(view.technique)}</em></span></a></li>`
+        for (const key of ['level', 'dorling', 'measure', 'names', 'party', 'shade', 'compare', 'swipe', 'joined']) address.delete(key)
+        address.set('map', shown)
+        const here = shown === current ? ' aria-current="page"' : ''
+        return `<li><a href="?${address}"${here}><svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true">${SKETCHES[members[0]] || ''}</svg><span>${escapeHtml(label)}<em>${escapeHtml(technique)}</em></span></a></li>`
     })
     list.innerHTML = `<h2>${t('Maps', 'Mapas')}</h2><ul>${items.join('')}</ul>`
 }

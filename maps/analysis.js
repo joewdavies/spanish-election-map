@@ -343,10 +343,12 @@ function contiguousView(context) {
     const path = d3.geoPath()
     const mainland = geometry.regions.filter((f) => insetOf(f.id, context.level) < 0)
 
-    // stretch the mainland, then give the new shape all the room around the legend and the Canary Islands
-    const stretched = eurostatmap.contiguousCartogram(mainland, value, { iterations: 8 })
+    // joined: the mainland is stretched. Apart: each area keeps its shape and place, and is scaled. A few of the very
+    // dense ones grow beyond their outlines, or the rest of the country would be specks
+    const apart = !context.joined
+    const stretched = apart ? eurostatmap.nonContiguousCartogram(mainland, value, { reference: 0.9 }) : eurostatmap.contiguousCartogram(mainland, value, { iterations: 8 })
     const { k, tx, ty } = context.obstacles
-        ? fitAround(outlinePoints(stretched, (p) => p), { x0: 10, y0: 62, x1: context.width - 10, y1: context.height - 10 }, context.obstacles)
+        ? fitAround(outlinePoints(apart ? mainland : stretched, (p) => p), { x0: 10, y0: 62, x1: context.width - 10, y1: context.height - 10 }, context.obstacles)
         : { k: 1, tx: 0, ty: 0 }
     const fit = ([x, y]) => [k * x + tx, k * y + ty]
     const transform = (features, fn) => {
@@ -384,9 +386,13 @@ function contiguousView(context) {
         mapType: 'categorical',
         layers: [
             { id: 'inset-box', class: 'inset-box', features: geometry.frame },
+            // behind shrunken areas, their true outlines
+            ...(apart ? [{ id: 'outlines', class: 'regions ghost', features: transform(mainland, fit) }] : []),
             { id: 'regions', class: 'regions cartogram', statisticalRegions: true, features: [...fitted, ...resized] },
         ],
-        subtitle: t('Each area sized by its valid votes; colour shows the winner', 'Cada zona según sus votos válidos; el color indica el ganador'),
+        subtitle: apart
+            ? t('Each area keeps its shape, sized by its valid votes; colour shows the winner', 'Cada zona conserva su forma, con tamaño según sus votos válidos; el color indica el ganador')
+            : t('Each area sized by its valid votes; colour shows the winner', 'Cada zona según sus votos válidos; el color indica el ganador'),
         setup(map) {
             map.classToFillStyle({ ...Object.fromEntries(parties.map((p) => [p.id, p.color])), tie: '#444444' })
             map.classToText({ ...Object.fromEntries(parties.map((p) => [p.id, p.label])), tie: t('Tie', 'Empate') })

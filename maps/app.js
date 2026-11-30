@@ -39,7 +39,7 @@ const MAPS = {
     faded: { label: t('Winners where people live', 'Ganadores donde vive la gente'), technique: t('Value-by-alpha map', 'Mapa de valor por transparencia'), level: 'municipalities' },
     dots: { label: t('Where the votes are', 'Dónde están los votos'), technique: t('Dot density map', 'Mapa de densidad de puntos'), level: 'municipalities', levels: ['municipalities'] },
     blend: { label: t('PP, PSOE and Vox compared', 'PP, PSOE y Vox comparados'), technique: t('Ternary map', 'Mapa ternario'), level: 'municipalities' },
-    contiguous: { label: t('Area by votes', 'Superficie según los votos'), technique: t('Contiguous cartogram', 'Cartograma contiguo'), level: 'provinces', levels: ['provinces', 'ccaa'] },
+    contiguous: { label: t('Area by votes', 'Superficie según los votos'), technique: t('Area cartogram', 'Cartograma de superficie'), level: 'provinces', levels: ['provinces', 'ccaa'] },
     seats: { label: t('Seats in Congress', 'Escaños en el Congreso'), technique: t('Hexagon cartogram', 'Cartograma de hexágonos'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
     multiples: { label: t('Party strongholds', 'Bastiones de cada partido'), technique: t('Demers cartogram', 'Cartograma de Demers'), level: 'provinces', levels: ['provinces', 'ccaa'] },
     tileseats: { label: t('Seats by province', 'Escaños por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
@@ -47,6 +47,35 @@ const MAPS = {
     change: { label: t('Gains and losses', 'Subidas y bajadas'), technique: t('Change map', 'Mapa de cambios'), level: 'provinces', needs: 'previous' },
     swing: { label: t('Which way votes moved', 'Hacia dónde se movió el voto'), technique: t('Swing arrows', 'Flechas de trasvase'), level: 'provinces', needs: 'previous' },
 }
+
+// maps which are ways of showing the same thing share one entry in the column of maps, and a 'Show as' choice
+const GROUPS = [
+    {
+        maps: ['winner', 'faded'],
+        label: t('Winning party', 'Partido ganador'),
+        technique: t('Choropleth map', 'Mapa de coropletas'),
+        options: [t('All areas alike', 'Todas las zonas igual'), t('Faded where few live', 'Atenuado donde vive poca gente')],
+    },
+    {
+        maps: ['dorling', 'striped', 'pie'],
+        label: t('Votes as circles', 'El voto en círculos'),
+        technique: t('Dorling cartogram', 'Cartograma de Dorling'),
+        options: [t('Winner', 'Ganador'), t('Vote split: stripes', 'Reparto: rayas'), t('Vote split: pies', 'Reparto: porciones')],
+    },
+    {
+        maps: ['tileseats', 'tiles'],
+        label: t('Province tiles', 'Provincias en teselas'),
+        technique: t('Tile map', 'Mapa de teselas'),
+        options: [t('Seats', 'Escaños'), t('Vote split', 'Reparto del voto')],
+    },
+    {
+        maps: ['change', 'swing'],
+        label: t('Change in the vote', 'Cambios en el voto'),
+        technique: t('Change map', 'Mapa de cambios'),
+        options: [t('Gains and losses', 'Subidas y bajadas'), t('Swing arrows', 'Flechas de trasvase')],
+    },
+]
+const groupOf = (type) => GROUPS.find((g) => g.maps.includes(type))
 
 const LEVELS = {
     municipalities: t('Municipalities', 'Municipios'),
@@ -144,7 +173,7 @@ function leaveMap() {
     reshade = symbolShifts = morph = undefined
     document.getElementById('message').hidden = true
     document.getElementById('export').disabled = true
-    for (const id of ['measure-control', 'party-control', 'dorling-control', 'shade-control', 'compare-control']) document.getElementById(id).hidden = true
+    for (const id of ['variant-control', 'measure-control', 'party-control', 'dorling-control', 'shade-control', 'compare-control', 'swipe-control', 'joined-control']) document.getElementById(id).hidden = true
     document.getElementById('panel-close').hidden = true
     document.documentElement.style.setProperty('--panel', '0px')
 }
@@ -234,6 +263,18 @@ async function main() {
     const showNames = params.get('names') !== '0'
 
     setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded })
+    // maps of areas can be swiped between this election and the one before
+    const swipable = ['winner', 'share', 'turnout'].includes(type) && !comparing && !!previousMeta?.levels.includes(level)
+    const swiping = swipable && params.get('swipe') === '1'
+    if (swipable) {
+        document.getElementById('swipe-label').textContent = `${t('Swipe to compare with', 'Deslizar para comparar con')} ${previousElection}`
+        document.getElementById('swipe').checked = swiping
+        document.getElementById('swipe-control').hidden = false
+        document.getElementById('swipe').onchange = ({ target }) => {
+            params.set('swipe', target.checked ? '1' : '0')
+            navigate()
+        }
+    }
     if (type === 'turnout' && previousMeta?.levels.includes(level)) {
         document.getElementById('compare-label').textContent = `${t('Compare with', 'Comparar con')} ${previousElection}`
         document.getElementById('compare').checked = comparing
@@ -290,7 +331,7 @@ async function main() {
     const unmapped = [...results.keys()].filter((code) => !names.has(code))
     if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
 
-    const view = { meta, type: drawn, comparing, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison }
+    const view = { meta, type: drawn, comparing, swiping, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison }
     // draw once out of sight to learn the size of the legend, then fit the map around it. The
     // shaded legend is the larger one: measuring it keeps the map in place when the shading is switched on or off
     // The legend depends on the results, not on the shapes: of 8,000 municipalities, the draft only needs those which
@@ -445,12 +486,35 @@ function setupControls({ elections, election, available, type, level, levels, pa
         select.onchange = () => {
             params.set(id, select.value)
             // each map type has its own natural level and options
-            if (id === 'map') ['level', 'dorling', 'measure', 'names', 'shade', 'compare'].forEach((p) => params.delete(p))
+            if (id === 'map') ['level', 'dorling', 'measure', 'names', 'shade', 'compare', 'swipe', 'joined'].forEach((p) => params.delete(p))
             navigate()
         }
     }
     fill('election', elections.map((e) => [e, e]), election)
     fill('map', available.map(([id, m]) => [id, m.label]), type)
+    // (the list of a phone keeps every map, those which share an entry elsewhere under its name)
+    const mapSelect = document.getElementById('select-map')
+    for (const group of GROUPS) {
+        const options = [...mapSelect.querySelectorAll('option')].filter((o) => group.maps.includes(o.value))
+        if (options.length < 2) continue
+        const box = document.createElement('optgroup')
+        box.label = group.label
+        options[0].before(box)
+        box.append(...options)
+    }
+    mapSelect.value = type
+    shownMaps = available
+    const group = groupOf(type)
+    const variants = group ? group.maps.map((id, i) => [id, group.options[i]]).filter(([id]) => available.some(([a]) => a === id)) : []
+    document.getElementById('variant-control').hidden = variants.length < 2
+    const variant = document.getElementById('select-variant')
+    variant.replaceChildren(...variants.map(([v, label]) => new Option(label, v, false, v === type)))
+    // another way of showing the same: the level and the names stay as they are
+    variant.onchange = () => {
+        params.set('map', variant.value)
+        ;['measure', 'shade', 'compare', 'swipe', 'joined'].forEach((p) => params.delete(p))
+        navigate()
+    }
     fill('level', levels.map((l) => [l, LEVELS[l]]), level)
     fill('party', parties.map((p) => [p.id, p.label]), party.id)
     document.getElementById('party-control').hidden = type !== 'share'
@@ -465,6 +529,7 @@ function setupControls({ elections, election, available, type, level, levels, pa
         }
     }
     checkbox('dorling', dorling, MAPS[type].symbols && type !== 'dorling')
+    checkbox('joined', params.get('joined') !== '0', type === 'contiguous')
     checkbox('shade', shaded, !!MAPS[type].shadable)
     // shading only changes colours: draw() offers to apply it to the map already there
     document.getElementById('shade').onchange = ({ target }) => {
@@ -488,6 +553,9 @@ if (narrow) {
     document.querySelector('nav').appendChild(button)
 }
 
+// the maps offered for the election shown
+let shownMaps = []
+
 // set once a map which can be shaded has been built: (on) => void
 let reshade
 
@@ -499,7 +567,7 @@ function tooltipFunction(results, resultsOf) {
     }
 }
 
-function draw({ meta, type, comparing, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison, obstacles, draft }) {
+function draw({ meta, type, comparing, swiping, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison, obstacles, draft }) {
     const municipal = level === 'municipalities'
     const symbols = MAPS[type].symbols
     const codes = parties.map((p) => p.id)
@@ -606,7 +674,7 @@ function draw({ meta, type, comparing, level, parties, party, dorling, shaded, s
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
         const left = narrow ? 0 : obstacles ? obstacles[0].x1 : 315
-        const context = { signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
+        const context = { joined: params.get('joined') !== '0', signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison && MAPS[type].needs === 'previous') {
@@ -630,6 +698,9 @@ function draw({ meta, type, comparing, level, parties, party, dorling, shaded, s
             parties,
             previous?.results.has(record.code) ? { election: previous.election, record: previous.results.get(record.code), groups: comparison.groups } : undefined
         )
+    // the colour a region had at the election before, for the swipe comparison
+    const NO_DATA = '#adadad'
+    let earlierColour
     // settings of the winner maps which depend on the shading
     let applyShading
     let visibleSharesNow = false
@@ -703,6 +774,14 @@ function draw({ meta, type, comparing, level, parties, party, dorling, shaded, s
         map.statData('shade').setData(values((r) => r.winnerShare))
         applyShading = (on) => map.categoryShading(on ? { thresholds: SHARE_THRESHOLDS, compact: true, title: t('% of valid votes', '% de votos válidos') } : false)
         applyShading(shaded)
+        // the winner before, in the colours of today: a party which has joined another takes its colour
+        earlierColour = (r) => {
+            if (!r) return NO_DATA
+            const group = comparison?.groups.find((g) => g.parties.includes(r.winner))
+            const id = colors[r.winner] ? r.winner : group?.parties.find((p) => colors[p])
+            const colour = r.winner === 'tie' ? '#444444' : colors[id] || NO_DATA
+            return isShaded(type) ? eurostatmap.shadeColor({ thresholds: SHARE_THRESHOLDS }, colour, eurostatmap.shadeClass(r.winnerShare, SHARE_THRESHOLDS) ?? 0) : colour
+        }
         const shownWinners = visibleWinners()
         map.legend({ ...legend, title: t('Winner', 'Ganador'), order: winners.filter((id) => shownWinners.has(id)) })
     } else if (type === 'share' || type === 'turnout') {
@@ -728,7 +807,16 @@ function draw({ meta, type, comparing, level, parties, party, dorling, shaded, s
         const middle = isShare ? party.color : '#807dba'
         // the palest keeps a tint, to stand out from the page
         const ramp = d3.piecewise(d3.interpolateLab, [d3.interpolateLab('#ffffff', middle)(0.07), middle, dark.formatHex()])
-        map.colorSchemeType('continuous').colorFunction(d3.scaleSequential([low, high], ramp).clamp(true))
+        const colourOf = d3.scaleSequential([low, high], ramp).clamp(true)
+        // the election before, on the same scale. A party which stood in another's company is counted with it
+        const group = isShare ? comparison?.groups.find((g) => g.parties.includes(party.id)) : null
+        earlierColour = (r) => {
+            if (!r) return NO_DATA
+            const votes = r.votes[party.id] || d3.sum(group?.parties || [], (id) => r.votes[id] || 0)
+            const v = isShare ? (100 * votes) / r.valid : r.census ? (100 * r.voters) / r.census : null
+            return v === null ? NO_DATA : colourOf(v)
+        }
+        map.colorSchemeType('continuous').colorFunction(colourOf)
         map.statData().setData(values(value))
         map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), tickValues: ticks, tickLabels, highlightTolerance: 2, ...(LANG !== 'en' ? { labelFormatter: (v) => `${formatNumber(Math.round(v * 10) / 10)}%` } : {}), width: narrow ? 250 : 150, shapeHeight: narrow ? 12 : 16 })
     } else if (type === 'dorling') {
@@ -822,6 +910,13 @@ function draw({ meta, type, comparing, level, parties, party, dorling, shaded, s
         symbolShifts = view?.symbolShifts
         showMapNames(showNames)
         view?.built?.()
+        if (swiping && previous) {
+            map.swipeCompare({
+                fill: (code) => earlierColour(previous.results.get(code)),
+                labels: [previous.election, meta.election],
+                label: t('Comparison divider', 'Divisor de comparación'),
+            })
+        }
         if (narrow) {
             setupPanelClose(map)
         }
@@ -832,6 +927,7 @@ function draw({ meta, type, comparing, level, parties, party, dorling, shaded, s
             ((on) => {
                 applyShading(on)
                 map.restyle()
+                if (swiping) return navigate()
                 const heading = document.querySelector('#map .em-subtitle')
                 if (heading) heading.textContent = subtitle(on)
             })
@@ -849,10 +945,8 @@ function draw({ meta, type, comparing, level, parties, party, dorling, shaded, s
                 const heading = document.querySelector('#map .em-subtitle')
                 if (heading) heading.textContent = subtitle(false)
                 document.getElementById('select-map').value = type
-                for (const link of document.querySelectorAll('#views a')) {
-                    if (new URL(link.href).searchParams.get('map') === type) link.setAttribute('aria-current', 'page')
-                    else link.removeAttribute('aria-current')
-                }
+                document.getElementById('select-variant').value = type
+                drawViewList(shownMaps, type)
                 setDocumentTitle(meta, MAPS[type].label)
                 return true
             }

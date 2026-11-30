@@ -516,6 +516,15 @@
         fill: #ffffff;
         stroke: none;
       }
+      /* the true outlines behind a cartogram of areas apart */
+      #map .regions.ghost path {
+        fill: #ffffff;
+        stroke: #c8c1b1;
+        stroke-width: 0.6px;
+      }
+      #map .em-swipe-label {
+        font-family: var(--font) !important;
+      }
       #map .regions.vote-dots path {
         fill: none;
         stroke-linecap: round;
@@ -1426,6 +1435,10 @@
         ><span data-es="Mapa">Map</span>
         <select id="select-map"></select
       ></label>
+      <label id="variant-control" class="extra" hidden
+        ><span data-es="Mostrar como">Show as</span>
+        <select id="select-variant"></select
+      ></label>
       <label class="extra"
         ><span data-es="Nivel">Level</span>
         <select id="select-level"></select
@@ -1447,6 +1460,14 @@
       <label id="compare-control" class="extra" hidden
         ><input id="compare" type="checkbox" />
         <span id="compare-label"></span></label
+      >
+      <label id="swipe-control" class="extra" hidden
+        ><input id="swipe" type="checkbox" />
+        <span id="swipe-label"></span></label
+      >
+      <label id="joined-control" class="extra" hidden
+        ><input id="joined" type="checkbox" />
+        <span data-es="Mantener las zonas unidas">Keep areas joined</span></label
       >
       <label id="dorling-control" class="extra" hidden
         ><input id="dorling" type="checkbox" />
