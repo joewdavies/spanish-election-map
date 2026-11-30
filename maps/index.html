@@ -503,6 +503,12 @@
       #map .regions.vote-dots path {
         fill: none;
         stroke-linecap: round;
+        /* the dots keep their size on screen as the map is zoomed */
+        vector-effect: non-scaling-stroke;
+      }
+      /* the black dot which marks a city would be taken for a dot of the data */
+      #map.dot-map .em-label-marker {
+        display: none;
       }
       #map .regions.places path {
         fill: transparent;

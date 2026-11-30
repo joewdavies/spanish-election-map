@@ -739,20 +739,39 @@ function tileSeatsView(context) {
     }
 }
 
+// the colours a reader can tell apart in dots of a couple of pixels: the national parties which win seats, one colour
+// for all the parties of a region, and grey for the rest
+const DOT_GROUPS = [
+    { id: 'pp', parties: ['pp', 'upn'] },
+    { id: 'psoe', parties: ['psoe'] },
+    { id: 'vox', parties: ['vox'] },
+    { id: 'fa', parties: ['fa', 'sumar'] },
+    { id: 'regional', color: '#6a2c91', label: ['Regional and nationalist parties', 'Partidos territoriales y nacionalistas'], parties: ['erc', 'bildu', 'erc_bildu', 'junts', 'pnv', 'bng', 'compromis', 'adelante', 'cca', 'upc', 'gbai'] },
+    { id: 'rest', color: '#9a9a9a', label: ['Others', 'Otros'] },
+]
+
 /**
  * A dot density map: one dot for so many votes, in the colour of the party, scattered inside its municipality. Where
- * people vote and for whom, without the weight a map of areas gives to empty land.
+ * people vote and for whom, without the weight a map of areas gives to empty land. Zoomed in, each dot stands for
+ * fewer votes, so that the countryside does not thin away.
  */
 function dotsView(context) {
-    const { results, parties, geometry, legend, symbolLayers, level } = context
-    // small enough a value for the countryside to show, large enough for most towns not to be a blot
-    const perDot = onPhone() ? 2500 : 1000
-    const size = onPhone() ? 1.25 : 1.7
+    const { results, parties, geometry, legend, symbolLayers } = context
+    const phone = onPhone()
+    // far: the whole country; near: from three times the size, where there is room for eight times as many dots
+    const far = { perDot: phone ? 5000 : 2000, size: phone ? 1.35 : 1.8 }
+    const near = { perDot: phone ? 500 : 250, size: far.size, from: 3 }
+    const grouped = new Set(DOT_GROUPS.flatMap((g) => g.parties || []))
+    const groups = DOT_GROUPS.map((g) => {
+        const own = parties.filter((p) => (g.parties ? g.parties.includes(p.id) : !grouped.has(p.id)))
+        const first = own.find((p) => p.id === g.id) || own[0]
+        return { id: g.id, parties: own.map((p) => p.id), color: g.color || first?.color, label: g.label ? t(...g.label) : first?.label }
+    }).filter((g) => g.parties.length)
+    const colors = Object.fromEntries(groups.map((g) => [g.id, g.color]))
     const areas = [...geometry.regions].filter((f) => results.has(f.id)).sort((a, b) => (a.id < b.id ? -1 : 1))
-    const { features, dots } = eurostatmap.dotDensity(areas, (f) => results.get(f.id).votes, { perDot, batches: 8 })
-    const colors = Object.fromEntries(parties.map((p) => [p.id, p.color]))
-    // the parties with dots enough to be noticed
-    const listed = context.byVotes(parties.map((p) => p.id).filter((id) => (dots[id] || 0) >= (onPhone() ? 30 : 60)))
+    const scatter = (perDot) =>
+        eurostatmap.dotDensity(areas, (f) => Object.fromEntries(groups.map((g) => [g.id, d3.sum(g.parties, (id) => results.get(f.id).votes[id] || 0)])), { perDot, batches: 8 }).features
+    const features = scatter(far.perDot)
     const land = symbolLayers().find((l) => l.id === 'regions')
     const layers = symbolLayers().flatMap((l) =>
         l.id !== 'regions'
@@ -763,26 +782,64 @@ function dotsView(context) {
                   { id: 'vote-dots', class: 'regions vote-dots', statisticalRegions: true, features },
               ]
     )
+    const amount = (perDot) => formatNumber(perDot)
+    const subtitle = (perDot) =>
+        t(`One dot for every ${amount(perDot)} votes, placed at random within its municipality`, `Un punto por cada ${amount(perDot)} votos, colocado al azar dentro de su municipio`)
+    const legendTitle = (perDot) => t(`One dot: ${amount(perDot)} votes`, `Un punto: ${amount(perDot)} votos`)
+
     let map
+    let nearDots // drawn the first time the map is zoomed far enough
+    let shown = far
+    /** The dots for a zoom factor: their value and size, and the words which state them. */
+    const dotsAt = (k) => {
+        const level = k >= near.from ? near : far
+        if (level === near && !nearDots) {
+            const layer = d3.select(document.querySelector('#map .regions.vote-dots'))
+            nearDots = layer.append('g').attr('class', 'near')
+            nearDots
+                .selectAll('path')
+                .data(scatter(near.perDot))
+                .join('path')
+                // a line of no length for each dot
+                .attr('d', (f) => f.geometry.coordinates.map(([[x, y]]) => `M${x.toFixed(1)},${y.toFixed(1)}h0`).join(''))
+                .style('stroke', (f) => colors[f.properties.category])
+        }
+        const all = d3.selectAll('#map .regions.vote-dots path')
+        all.filter(function () {
+            return !this.parentNode.classList.contains('near')
+        }).style('display', level === far ? null : 'none')
+        nearDots?.style('display', level === near ? null : 'none')
+        // a little larger as the map grows, within each set
+        all.style('stroke-width', `${level.size * Math.min(1.6, Math.sqrt(Math.max(1, k / (level.from || 1))))}px`)
+        if (level === shown) return
+        // (the numbers are written again where they are, which keeps the lines the library broke the words into)
+        for (const element of document.querySelectorAll('#map .em-subtitle, #map .em-legend-title')) {
+            const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+            for (let node = walker.nextNode(); node; node = walker.nextNode()) node.textContent = node.textContent.replace(amount(shown.perDot), amount(level.perDot))
+        }
+        shown = level
+    }
+
     return {
         mapType: 'categorical',
         // on top, the municipalities again, unseen: they answer the pointer, where dots would be too small to
         layers: [...layers, { id: 'places', class: 'regions places', features: land.features }],
-        subtitle: t(
-            `One dot for every ${formatNumber(perDot)} votes, placed at random within its municipality`,
-            `Un punto por cada ${formatNumber(perDot)} votos, colocado al azar dentro de su municipio`
-        ),
+        subtitle: subtitle(far.perDot),
         setup(built) {
             map = built
             map.classToFillStyle(colors)
-            map.classToText(Object.fromEntries(parties.map((p) => [p.id, p.label])))
+            map.classToText(Object.fromEntries(groups.map((g) => [g.id, g.label])))
             map.statData().setData(Object.fromEntries(features.map((f) => [f.id, f.properties.category])))
-            map.legend({ ...legend, title: t(`One dot: ${formatNumber(perDot)} votes`, `Un punto: ${formatNumber(perDot)} votos`), order: listed, noData: false })
+            map.legend({ ...legend, title: legendTitle(far.perDot), order: groups.map((g) => g.id), noData: false, shapeWidth: 12, shapeHeight: 12, shapePadding: 6 })
         },
         built() {
-            d3.selectAll('#map .regions.vote-dots path')
-                .style('stroke', (f) => colors[f.properties.category])
-                .style('stroke-width', `${size}px`)
+            const svg = document.getElementById('map')
+            svg.classList.add('dot-map')
+            // the legend shows dots, as the map does
+            d3.selectAll('#map .em-legend .em-legend-rect').attr('rx', 6).attr('ry', 6)
+            d3.selectAll('#map .regions.vote-dots path').style('stroke', (f) => colors[f.properties.category])
+            dotsAt(1)
+            addEventListener('estatmap:zoomend-map', (event) => dotsAt(event.detail.__lastTransform?.k || 1))
             d3.selectAll('#map .regions.places path')
                 .on('mouseover', (event, f) => {
                     const r = results.get(f.properties.id)

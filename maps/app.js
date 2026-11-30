@@ -552,8 +552,6 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         // two lines of the key, so that the map is in sight at once: the rest on asking
         .legendCompactLines(2)
         .legendCompactText({ more: t('+{n} more', '+{n} más'), less: t('Show less', 'Ver menos') })
-        // with a mouse, the wheel scrolls the page; the map zooms with Ctrl or ⌘ held, or with its buttons
-        .cooperativeZoom(narrow ? false : t('Hold {key} and scroll to zoom the map', 'Mantenga {key} y desplace para ampliar el mapa'))
         .transitionDuration(0)
         // black is no party's colour. Behind symbols the land only needs a quiet highlight.
         .hoverColor(view?.hoverColor ?? (symbols || dorling || view?.mapType === 'ps' || view?.mapType === 'pie' ? '#cfcfcf' : '#000000'))
