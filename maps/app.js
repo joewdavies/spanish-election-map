@@ -554,6 +554,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     }
 
     if (draft) {
+        // at its full size: a draft which shrinks to fit its place has no size at all in some browsers, being nowhere
+        map.responsive(false)
         // measuring only: the legend does not depend on where Dorling would move the symbols
         map.onBuild(() => setTimeout(draft))
         map.build()

@@ -207,10 +207,18 @@
         stroke: #777777;
         stroke-width: 0.4px;
       }
+      /* Safari does not draw the shadow of eurostat-map's boxes on SVG shapes: an edge keeps them visible there */
+      #map .em-legend-background {
+        stroke: rgba(0, 0, 0, 0.09);
+        stroke-width: 1px;
+      }
       /* the Canary Islands box is drawn exactly like the legend box (eurostat-map's .em-legend-background) */
       #map .inset-box path {
         fill: white;
-        stroke: none;
+        /* an edge where Safari does not draw the shadow */
+        stroke: rgba(0, 0, 0, 0.09);
+        stroke-width: 1px;
+        vector-effect: non-scaling-stroke;
         opacity: 0.9;
         filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.25));
         pointer-events: none;
@@ -859,6 +867,24 @@
       }
       .map-away .em-reset-view {
         display: none;
+      }
+      /* Safari would make a list as wide as the text of the option chosen, wider than the screen: it may shrink, and
+         the nav may not grow past the screen */
+      .narrow nav {
+        max-width: 100%;
+        min-width: 0;
+      }
+      .narrow nav label {
+        min-width: 0;
+        max-width: 100%;
+      }
+      .narrow nav label select {
+        flex: 1 1 0;
+        width: 0;
+        max-width: 100%;
+        text-overflow: ellipsis;
+        /* the text of the chosen option still counts towards the page's width without this */
+        overflow: hidden;
       }
       /* two fingers zoom, and the buttons would cover the Melilla box */
       .narrow .em-zoom-buttons {
