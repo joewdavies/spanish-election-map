@@ -595,7 +595,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         const ramp = d3.piecewise(d3.interpolateLab, [d3.interpolateLab('#ffffff', middle)(0.07), middle, dark.formatHex()])
         map.colorSchemeType('continuous').colorFunction(d3.scaleSequential([low, high], ramp).clamp(true))
         map.statData().setData(values(value))
-        map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), tickValues: ticks, tickLabels, width: narrow ? 250 : 150, shapeHeight: narrow ? 12 : 16 })
+        map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), tickValues: ticks, tickLabels, highlightTolerance: 2, ...(LANG === 'es' ? { labelFormatter: (v) => `${formatNumber(Math.round(v * 10) / 10)}%` } : {}), width: narrow ? 250 : 150, shapeHeight: narrow ? 12 : 16 })
     } else if (type === 'dorling') {
         // one circle per region, sized by all valid votes and coloured by the winner
         // without shading, each category has a single shade: its own colour
