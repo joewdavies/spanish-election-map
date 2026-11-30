@@ -25,7 +25,7 @@ const { chromium } = playwright()
 const browser = await chromium.launch()
 try {
     const page = await browser.newPage({ viewport: { width: 1200, height: 900 }, deviceScaleFactor: 2 })
-    const types = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.csv': 'text/csv', '.svg': 'image/svg+xml' }
+    const types = { '.woff2': 'font/woff2', '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.csv': 'text/csv', '.svg': 'image/svg+xml' }
     await page.route('http://maps.local/**', (route) => {
         const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname))
         if (!file.startsWith(root) || !fs.existsSync(file)) return route.fulfill({ status: 404 })
@@ -46,7 +46,7 @@ try {
         for (const e of document.querySelectorAll('nav, #views, #summary')) e.style.visibility = 'hidden'
         const credit = document.createElement('div')
         credit.textContent = 'IGN CC BY 4.0 · @joewdavies'
-        credit.style.cssText = `position:absolute;z-index:99;font:13px Arial;color:#555;white-space:nowrap;left:${box.x + box.width - 215}px;top:${box.y + box.height - 24 + scrollY}px`
+        credit.style.cssText = `position:absolute;z-index:99;font:14px 'Source Sans 3',Arial;color:#555;white-space:nowrap;left:${box.x + box.width - 215}px;top:${box.y + box.height - 24 + scrollY}px`
         document.body.appendChild(credit)
         return box
     })

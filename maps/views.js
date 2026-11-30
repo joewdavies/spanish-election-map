@@ -3,7 +3,7 @@
 const B = '#1d84ce'
 const R = '#e30613'
 const G = '#4e9a20'
-const P = '#e0218a'
+const P = '#ff8258'
 const Y = '#f2a900'
 const L = '#e8e8e8'
 

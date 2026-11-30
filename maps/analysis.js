@@ -10,7 +10,7 @@ const nameLines = (id) => (onPhone() ? 1 : provinceName(id).length)
 /** A province name cut to fit a width in pixels, in the small type of phone cartograms. */
 function shortenedName(id, width) {
     measuring ||= document.createElement('canvas').getContext('2d')
-    measuring.font = 'bold 8px Arial, Helvetica, sans-serif'
+    measuring.font = `bold 8px ${FONT}`
     const name = provinceName(id).join(' ').replace('- ', '')
     return fittedName(name, (text) => measuring.measureText(text).width <= width) || name.slice(0, 3)
 }
@@ -22,7 +22,7 @@ let measuring
 /** Width in pixels of a name written in a square. */
 function squareTextWidth(text) {
     measuring ||= document.createElement('canvas').getContext('2d')
-    measuring.font = 'bold 12px Arial, Helvetica, sans-serif'
+    measuring.font = `bold 12px ${FONT}`
     return measuring.measureText(text).width
 }
 

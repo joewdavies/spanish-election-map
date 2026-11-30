@@ -166,7 +166,9 @@ async function prepare({ election, lang, width, height, smallest }) {
     canvas.width = width * SCALE
     canvas.height = height * SCALE
     const g = canvas.getContext('2d')
-    const font = (size, bold) => (g.font = `${bold ? 'bold ' : ''}${size}px Arial, Helvetica, sans-serif`)
+    // (a little larger than asked: Source Sans is smaller than most faces at a given size)
+    const font = (size, bold) => (g.font = `${bold ? 'bold ' : ''}${Math.round(size * 1.07 * 10) / 10}px "Source Sans 3", Arial, sans-serif`)
+    await Promise.all([400, 700].map((weight) => document.fonts.load(`${weight} 14px "Source Sans 3"`)))
     // like the legend and inset boxes of eurostat-map
     const box = (x, y, w, h) => {
         g.save()
@@ -399,7 +401,7 @@ const work = fs.mkdtempSync(path.join(os.tmpdir(), 'election-gif-'))
 try {
     for (const lang of languages) {
         const page = await browser.newPage({ viewport: { width: 1180, height: 960 } })
-        const types = { '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.csv': 'text/csv' }
+        const types = { '.woff2': 'font/woff2', '.html': 'text/html', '.js': 'application/javascript', '.json': 'application/json', '.csv': 'text/csv' }
         // the repository, served without a web server
         await page.route('http://maps.local/**', (route) => {
             const file = path.join(root, decodeURIComponent(new URL(route.request().url()).pathname))

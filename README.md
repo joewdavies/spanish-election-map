@@ -60,4 +60,4 @@ The striped circle follows [StripedCircle](https://github.com/jgaffuri/StripedCi
 
 ## Licence
 
-The code is under the [European Union Public Licence 1.2](LICENSE), the licence of eurostat-map. The results are published by the Ministerio del Interior and the boundaries are IGN's (CC BY 4.0); see [data/geometry/LICENSE.md](data/geometry/LICENSE.md).
+The code is under the [European Union Public Licence 1.2](LICENSE), the licence of eurostat-map. The results are published by the Ministerio del Interior and the boundaries are IGN's (CC BY 4.0); see [data/geometry/LICENSE.md](data/geometry/LICENSE.md). The font is [Source Sans 3](maps/fonts/LICENSE.txt) (SIL Open Font License).

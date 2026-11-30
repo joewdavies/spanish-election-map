@@ -16,6 +16,9 @@ const LOCALE = LANG === 'es' ? 'es-ES' : 'en-GB'
 /** The text in the page's language. Both are written where they are used. */
 const t = (english, spanish) => (LANG === 'es' ? spanish : english)
 
+/** The font of the page, for measuring words on a canvas. It has to be loaded before anything is measured. */
+const FONT = '"Source Sans 3", Arial, Helvetica, sans-serif'
+
 const formatNumber = (value, decimals) =>
     // Spanish usually leaves four-digit numbers ungrouped; in tables of votes, group them like the rest
     value.toLocaleString(LOCALE, {

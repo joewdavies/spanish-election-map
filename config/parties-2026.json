@@ -4,9 +4,9 @@
   "otherColor": "#bdbdbd",
   "parties": [
     { "id": "podemos", "label": "Podemos", "color": "#8a64e9", "match": ["PODEMOS( .*)?"] },
-    { "id": "fa", "label": "Frente Amplio", "color": "#b8d856", "match": ["FA", "FRENTE AMPLIO.*", "ARA MES.*", ".*FRONT AMPLI.*"] },
+    { "id": "fa", "label": "Frente Amplio", "color": "#ff8258", "match": ["FA", "FRENTE AMPLIO.*", "ARA MES.*", ".*FRONT AMPLI.*"] },
     { "id": "adelante", "label": "Adelante Andalucía", "color": "#24c87f", "match": ["ADELANTE ANDALUCIA"] },
-    { "id": "compromis", "label": "Compromís", "color": "#f2711c", "match": ["COMPROMIS.*"] },
+    { "id": "compromis", "label": "Compromís", "color": "#b84a00", "match": ["COMPROMIS.*"] },
     { "id": "upc", "label": "UPC (Canarias)", "color": "#4f8a5b", "match": ["UPC", "UNIDAD DEL PUEBLO CANARIO.*", "NC BC PODEMOS IU SUMAR"] },
     { "id": "erc_bildu", "label": "ERC–EH Bildu", "color": "#d98c00", "match": ["ERC EH BILDU", "ESQUERRA REPUBLICANA DE CATALUNYA EUSKAL HERRIA BILDU.*"] },
     { "id": "bildu", "label": "EH Bildu", "color": "#7f8c0d", "match": ["EH BILDU", "EUSKAL HERRIA BILDU"] },
@@ -14,12 +14,12 @@
     { "id": "bng", "label": "BNG", "color": "#76b3dd", "match": ["B N G", "BNG", "BLOQUE NACIONALISTA GALEGO"] },
     { "id": "psoe", "label": "PSOE", "color": "#e30613", "match": ["PSOE", "PSC( PSOE)?", "PSE EE( PSOE)?"] },
     { "id": "pnv", "label": "EAJ-PNV", "color": "#00793a", "match": ["EAJ PNV", "PNV"] },
-    { "id": "gbai", "label": "Geroa Bai", "color": "#fa8278", "match": ["GBAI", "GEROA BAI"] },
+    { "id": "gbai", "label": "Geroa Bai", "color": "#a6336b", "match": ["GBAI", "GEROA BAI"] },
     { "id": "cca", "label": "Coalición Canaria", "color": "#ffd700", "match": ["CCA( .*)?", "CC", "COALICION CANARIA.*"] },
     { "id": "junts", "label": "Junts", "color": "#20c0b2", "match": ["JUNTS", "JXCAT( JUNTS)?", "JUNTS PER CATALUNYA"] },
     { "id": "pp", "label": "PP", "color": "#1d84ce", "match": ["PP", "PP PAR", "PARTIDO POPULAR"] },
     { "id": "upn", "label": "UPN–PP", "color": "#123f7a", "match": ["UPN PP"] },
     { "id": "vox", "label": "Vox", "color": "#4e9a20", "match": ["VOX"] },
-    { "id": "salf", "label": "SALF", "color": "#8b5a2b", "match": ["SALF", "SE ACABO LA FIESTA"] }
+    { "id": "salf", "label": "SALF", "color": "#91786d", "match": ["SALF", "SE ACABO LA FIESTA"] }
   ]
 }

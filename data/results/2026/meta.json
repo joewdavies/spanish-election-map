@@ -5,7 +5,7 @@
   "status": "provisional",
   "source": "Ministerio del Interior",
   "asOf": "2026-11-30T03:12+01:00",
-  "generated": "2026-11-30T11:21+01:00",
+  "generated": "2026-11-30T12:24+01:00",
   "levels": [
     "municipalities",
     "provinces",
@@ -27,7 +27,7 @@
     {
       "id": "fa",
       "label": "Frente Amplio",
-      "color": "#b8d856"
+      "color": "#ff8258"
     },
     {
       "id": "adelante",
@@ -37,7 +37,7 @@
     {
       "id": "compromis",
       "label": "Compromís",
-      "color": "#f2711c"
+      "color": "#b84a00"
     },
     {
       "id": "upc",
@@ -72,7 +72,7 @@
     {
       "id": "gbai",
       "label": "Geroa Bai",
-      "color": "#fa8278"
+      "color": "#a6336b"
     },
     {
       "id": "cca",
@@ -102,7 +102,7 @@
     {
       "id": "salf",
       "label": "SALF",
-      "color": "#8b5a2b"
+      "color": "#91786d"
     }
   ],
   "otherColor": "#bdbdbd"

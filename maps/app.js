@@ -89,6 +89,8 @@ async function fetchJson(url) {
 
 async function main() {
     showLoading(true)
+    // the map is measured as it is drawn (legends, names which would collide): with its own font from the start
+    const fontsReady = Promise.all([400, 700].map((weight) => document.fonts.load(`${weight} 14px ${FONT}`))).catch(() => {})
     const elections = await fetchJson('../data/results/index.json')
     const election = elections.includes(params.get('election')) ? params.get('election') : elections[elections.length - 1]
     const meta = await fetchJson(`../data/results/${election}/meta.json`)
@@ -193,6 +195,7 @@ async function main() {
         const winners = [...d3.group(geometry.regions.filter((f) => results.has(f.id)), (f) => results.get(f.id).winner).values()].map((g) => g[0])
         draftGeometry = { ...geometry, regions: [...new Set([...largest, ...missing, ...winners])] }
     }
+    await fontsReady
     const obstacles = await measureObstacles({ ...view, geometry: draftGeometry, shaded: !!MAPS[type].shadable })
     view.geometry = build(level, obstacles)
     // names are drawn even when switched off, so that switching them on needs no redrawing

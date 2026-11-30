@@ -31,12 +31,41 @@
     <meta property="og:image:alt" content="Mapa de España con el partido ganador en cada municipio" />
     <meta name="twitter:card" content="summary_large_image" />
     <title data-es="Resultados electorales de España: mapas por municipio">Spain election results: interactive maps by municipality</title>
+    <link rel="preload" href="fonts/source-sans-3-latin.woff2" as="font" type="font/woff2" crossorigin />
     <style>
+      @font-face {
+        font-family: 'Source Sans 3';
+        font-style: normal;
+        font-weight: 200 900;
+        font-display: swap;
+        src: url(fonts/source-sans-3-latin.woff2) format('woff2');
+        unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+      }
+      @font-face {
+        font-family: 'Source Sans 3';
+        font-style: normal;
+        font-weight: 200 900;
+        font-display: swap;
+        src: url(fonts/source-sans-3-latin-ext.woff2) format('woff2');
+        unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+      }
+      /* Source Sans 3 (SIL Open Font License, see fonts/LICENSE.txt), served from here: no request to a third party */
+      :root {
+        --font: 'Source Sans 3', Arial, Helvetica, sans-serif;
+      }
+      /* the map's own words too: eurostat-map names a font of its own */
+      #map text,
+      #draft text,
+      body .em-tooltip,
+      .em-zoom-hint {
+        font-family: var(--font) !important;
+      }
+
       body {
         background: #f6f3ec;
         margin: 0;
         padding: 16px;
-        font-family: Arial, Helvetica, sans-serif;
+        font-family: var(--font);
       }
       nav {
         display: flex;
@@ -290,7 +319,7 @@
       }
       #map .em-label-city-title,
       #map .em-label-halo-city-title {
-        font-family: Arial, Helvetica, sans-serif;
+        font-family: var(--font);
         font-size: 12px;
         font-weight: bold;
         text-anchor: start;
@@ -300,7 +329,7 @@
       /* like the title of eurostat-map's legend */
       #map .em-label-inset-title,
       #map .em-label-halo-inset-title {
-        font-family: Arial, Helvetica, sans-serif;
+        font-family: var(--font);
         font-size: 15px;
         font-weight: bold;
         text-anchor: start;
@@ -931,7 +960,7 @@
         border: 1px solid transparent;
         border-radius: 6px;
         background: none;
-        font: 13px Arial, Helvetica, sans-serif;
+        font: 13px var(--font);
         white-space: nowrap;
         text-decoration: none;
         color: #222222;
@@ -986,7 +1015,7 @@
         padding: 9px 14px;
         border: 0;
         background: none;
-        font: 14px Arial, sans-serif;
+        font: 14px var(--font);
         text-align: left;
         text-decoration: none;
         color: #222222;
@@ -1056,7 +1085,7 @@
         border: 0;
         border-radius: 50%;
         background: #ffffff;
-        font: 24px/1 Arial, sans-serif;
+        font: 24px/1 var(--font);
         color: #333333;
         cursor: pointer;
       }
@@ -1260,7 +1289,7 @@
       ></label>
       <label id="shade-control" class="extra" hidden
         ><input id="shade" type="checkbox" />
-        <span data-es="Sombrear según el % de voto del ganador"
+        <span data-es="Sombrear según % de voto"
           >Shade by winner's % of vote</span
         ></label
       >
