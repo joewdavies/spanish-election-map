@@ -104,7 +104,13 @@ function swingView(context) {
     const colorOf = (ids) => context.parties.find((p) => p.id === ids[0])?.color
     const size = { municipalities: 16, provinces: 52, ccaa: 70 }[level] * Math.max(0.6, context.scale)
     const all = [...results.keys()].map(value).filter((v) => v !== ':')
-    const largest = Math.max(1, d3.max(all, Math.abs) || 1)
+    const sizes = all.map(Math.abs)
+    // one place far beyond the rest would leave the other arrows too short to see: it is drawn no longer than this
+    const furthest = d3.max(sizes) || 1
+    const cap = Math.ceil(1.5 * (d3.quantile(sizes, 0.95) || furthest))
+    const capped = furthest > cap
+    const largest = Math.max(1, capped ? cap : furthest)
+    const drawn = (v) => (v === ':' ? v : Math.max(-largest, Math.min(largest, v)))
     const legendValues = [...new Set([Math.ceil(largest), Math.ceil(largest / 2), Math.ceil(largest / 5)])]
     return {
         key: {
@@ -118,7 +124,7 @@ function swingView(context) {
             ? `${t('Swing', 'Trasvase')} ${measure.label.charAt(0).toLowerCase()}${measure.label.slice(1)} ${t('since', 'desde')} ${previous.election}`
             : `${measure.label} ${t('since', 'desde')} ${previous.election}`,
         setup(map) {
-            map.statData('size').setData(values((r) => value(r.code)))
+            map.statData('size').setData(values((r) => drawn(value(r.code))))
             map.psSettings({
                 shape: 'arrow',
                 minSize: 0,
@@ -143,7 +149,7 @@ function swingView(context) {
                 sizeLegend: {
                     title: twoSided ? t('Swing (points)', 'Trasvase (puntos)') : t('Change (points)', 'Cambio (puntos)'),
                     values: legendValues,
-                    labelFormatter: (v) => `${v}`,
+                    labelFormatter: (v) => (capped && v === legendValues[0] ? `${v}+` : `${v}`),
                     positiveText: twoSided ? `${t('Towards', 'Hacia')} ${measure.rightLabel.split(' (')[0]}` : t('Gain', 'Subida'),
                     negativeText: twoSided ? `${t('Towards', 'Hacia')} ${measure.leftLabel.split(' (')[0]}` : t('Loss', 'Bajada'),
                     noData: false,

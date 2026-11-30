@@ -166,6 +166,29 @@ def read_csv(path):
     return municipalities, provinces
 
 
+# ---------------------------------------------------------------- names
+
+SMALL_WORDS = {"de", "del", "la", "las", "el", "los", "les", "y", "i", "e", "d", "l", "da", "das", "do", "dos", "en", "a"}
+
+
+def capitalised(name):
+    """'SAN VICENTE DE LA SONSIERRA' -> 'San Vicente de la Sonsierra', for names with no better source."""
+    words = re.split(r"([ /\-'’(]+)", name.lower())
+    return "".join(w if i and w in SMALL_WORDS else w[:1].upper() + w[1:] for i, w in enumerate(words))
+
+
+def write_names(election, municipalities):
+    """Names written all in capitals are replaced by those of an earlier election, where it has the municipality."""
+    known = {}
+    for path in sorted((ROOT / "data" / "results").glob("*/municipalities.csv")):
+        if path.parent.name < election:
+            with open(path, encoding="utf-8", newline="") as f:
+                known.update({row["code"]: row["name"] for row in csv.DictReader(f) if row["name"] != row["name"].upper()})
+    for code, area in municipalities.items():
+        if area.name and area.name == area.name.upper():
+            area.name = known.get(code) or capitalised(area.name)
+
+
 # ---------------------------------------------------------------- output
 
 def aggregate(areas, key):
@@ -220,6 +243,7 @@ def main():
     source.add_argument("--csv", help="long-format CSV (code,party,votes[,name,seats])")
     parser.add_argument("--status", choices=["final", "provisional"], default="final")
     parser.add_argument("--source", default="Ministerio del Interior", help="credit shown under the maps")
+    parser.add_argument("--as-of", help="time of a provisional count, such as 2026-11-30T03:12+01:00")
     args = parser.parse_args()
 
     config = load_parties(args.election)
@@ -229,6 +253,8 @@ def main():
     unknown = sorted(c for c in provinces if c not in PROVINCE_CCAA) + sorted(c for c in municipalities if c[:2] not in PROVINCE_CCAA)
     if unknown:
         sys.exit(f"Unknown province in code(s): {', '.join(unknown[:10])}")
+
+    write_names(args.election, municipalities)
 
     derived_provinces = not provinces
     if derived_provinces:
@@ -261,10 +287,12 @@ def main():
         "titleEs": config.get("titleEs", config["title"]),
         "status": args.status,
         "source": args.source,
+        **({"asOf": args.as_of} if args.as_of else {}),
         "generated": datetime.now().astimezone().isoformat(timespec="minutes"),
         "levels": list(levels),
         "seats": with_seats,
-        "provinceTotals": "sum of municipalities" if derived_provinces else "official (includes overseas votes)",
+        "provinceTotals": "sum of municipalities" if derived_provinces else
+            "official (includes overseas votes)" if args.status == "final" else "official (before the count of votes from abroad)",
         "areas": {name: len(areas) for name, areas in levels.items()},
         "parties": [{k: p[k] for k in ("id", "label", "color")} for p in parties if p["id"] in matched],
         "otherColor": config.get("otherColor", "#bdbdbd"),

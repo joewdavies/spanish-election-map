@@ -387,7 +387,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
 
     const status =
         meta.status === 'provisional'
-            ? `${t('Provisional results', 'Resultados provisionales')} (${new Date(meta.generated).toLocaleString(LOCALE)}). `
+            ? `${t('Provisional results', 'Resultados provisionales')} (${new Date(meta.asOf || meta.generated).toLocaleString(LOCALE, { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Madrid' })}). `
             : ''
     const mapTypes = { winner: 'categorical', share: 'choropleth', turnout: 'choropleth', striped: 'pie', pie: 'pie', dorling: 'ps', stripes: 'stripe' }
     const sizes = (dorling ? DORLING_SIZES : SIZES)[level].map((size) => size * SYMBOL_SCALE)
@@ -493,7 +493,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         map.legend({ ...legend, title: t('Winner', 'Ganador'), order: winners })
     } else if (type === 'share' || type === 'turnout') {
         const isShare = type === 'share'
-        const thresholds = isShare ? [5, 10, 20, 30, 40, 50] : [55, 60, 65, 70, 75, 80]
+        const thresholds = isShare ? [5, 10, 20, 30, 40, 50] : [60, 65, 70, 75, 80, 85]
         const dark = isShare ? d3.rgb(party.color).darker(1.4) : d3.rgb('#3f007d')
         const middle = isShare ? party.color : '#807dba'
         const ramp = d3.piecewise(d3.interpolateLab, ['#f7f7f7', middle, dark.formatHex()])

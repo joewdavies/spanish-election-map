@@ -42,9 +42,10 @@ Striped circles and pie charts can be drawn in place or as Dorling cartograms. E
 ### Results
 
 - **Source:** Ministerio del Interior, [infoelectoral](https://infoelectoral.interior.gob.es) (definitive files), and its provisional count on election night.
+- **Provisional 2026 results:** read by [scripts/read_ministry_app.py](scripts/read_ministry_app.py) from the Ministry's offline results application (count of 30 November 2026, 03:12, with 99.99% of polling stations). They do not yet include votes cast from abroad.
 - **Processing:** [scripts/build_data.py](scripts/build_data.py) reads the Ministry's fixed-width files (or a simple CSV of the provisional count), matches each candidacy to a party ([config/](config/)), and writes one table per level to [data/results/](data/results/): votes per party, blank and null votes, census, voters, the winner and its share, and seats by province.
 - **Party matching:** names are compared in upper case without accents or punctuation; anything unmatched counts as "others".
-- **Levels:** provinces and communities are summed from municipalities where the Ministry gives only municipalities. Province totals and seats come from the official province records, which include votes cast from abroad; municipal figures do not.
+- **Levels:** provinces and communities are summed from municipalities where the Ministry gives only municipalities. Province totals and seats come from the official province records, which in the definitive files include votes cast from abroad; municipal figures do not.
 
 ### Boundaries
 

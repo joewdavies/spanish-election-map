@@ -1,0 +1,109 @@
+{
+  "election": "2026",
+  "title": "General election, 29 November 2026",
+  "titleEs": "Elecciones generales, 29 de noviembre de 2026",
+  "status": "provisional",
+  "source": "Ministerio del Interior",
+  "asOf": "2026-11-30T03:12+01:00",
+  "generated": "2026-11-30T10:07+01:00",
+  "levels": [
+    "municipalities",
+    "provinces",
+    "ccaa"
+  ],
+  "seats": true,
+  "provinceTotals": "official (before the count of votes from abroad)",
+  "areas": {
+    "municipalities": 8132,
+    "provinces": 52,
+    "ccaa": 19
+  },
+  "parties": [
+    {
+      "id": "podemos",
+      "label": "Podemos",
+      "color": "#6a2c70"
+    },
+    {
+      "id": "fa",
+      "label": "Frente Amplio",
+      "color": "#e0218a"
+    },
+    {
+      "id": "adelante",
+      "label": "Adelante Andalucía",
+      "color": "#24c87f"
+    },
+    {
+      "id": "compromis",
+      "label": "Compromís",
+      "color": "#f2711c"
+    },
+    {
+      "id": "upc",
+      "label": "UPC (Canarias)",
+      "color": "#9bbf3b"
+    },
+    {
+      "id": "bildu",
+      "label": "EH Bildu",
+      "color": "#a3b814"
+    },
+    {
+      "id": "erc",
+      "label": "ERC",
+      "color": "#ffb232"
+    },
+    {
+      "id": "bng",
+      "label": "BNG",
+      "color": "#76b3dd"
+    },
+    {
+      "id": "psoe",
+      "label": "PSOE",
+      "color": "#e30613"
+    },
+    {
+      "id": "pnv",
+      "label": "EAJ-PNV",
+      "color": "#00793a"
+    },
+    {
+      "id": "gbai",
+      "label": "Geroa Bai",
+      "color": "#c8102e"
+    },
+    {
+      "id": "cca",
+      "label": "Coalición Canaria",
+      "color": "#ffd700"
+    },
+    {
+      "id": "junts",
+      "label": "Junts",
+      "color": "#20c0b2"
+    },
+    {
+      "id": "pp",
+      "label": "PP",
+      "color": "#1d84ce"
+    },
+    {
+      "id": "upn",
+      "label": "UPN–PP",
+      "color": "#7a4a9e"
+    },
+    {
+      "id": "vox",
+      "label": "Vox",
+      "color": "#4e9a20"
+    },
+    {
+      "id": "salf",
+      "label": "SALF",
+      "color": "#8b5a2b"
+    }
+  ],
+  "otherColor": "#bdbdbd"
+}

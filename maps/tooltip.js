@@ -9,12 +9,12 @@
  */
 function votesBefore(party, record, { before, groups }) {
     const stood = (id) => before.votes[id] > 0
-    if (stood(party.id) || party.id === 'other') return before.votes[party.id]
+    if (party.id === 'other') return before.votes.other
     const group = groups.find((g) => g.parties.includes(party.id))
-    if (!group) return undefined
-    // only those which are not standing on their own now
-    const absorbed = group.parties.filter((id) => stood(id) && !(record.votes[id] > 0))
-    return absorbed.length ? d3.sum(absorbed, (id) => before.votes[id]) : undefined
+    // with it, those of its group which are not standing on their own now (as when two parties join forces)
+    const absorbed = group ? group.parties.filter((id) => id !== party.id && stood(id) && !(record.votes[id] > 0)) : []
+    if (!stood(party.id) && !absorbed.length) return undefined
+    return d3.sum([party.id, ...absorbed], (id) => before.votes[id] || 0)
 }
 
 /**

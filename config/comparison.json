@@ -1,6 +1,16 @@
 {
   "groups": [
     {
+      "id": "pp",
+      "label": "PP, with UPN",
+      "color": "#1d84ce",
+      "parties": [
+        "pp",
+        "upn"
+      ],
+      "labelEs": "PP, con UPN"
+    },
+    {
       "id": "left_alt",
       "label": "Sumar / Frente Amplio, Podemos and allies",
       "color": "#e0218a",
@@ -33,7 +43,8 @@
         "psoe"
       ],
       "right": [
-        "pp"
+        "pp",
+        "upn"
       ],
       "leftLabel": "PSOE",
       "rightLabel": "PP",
@@ -50,7 +61,8 @@
         "fa",
         "podemos",
         "compromis",
-        "upc"
+        "upc",
+        "adelante"
       ],
       "right": [
         "pp",
