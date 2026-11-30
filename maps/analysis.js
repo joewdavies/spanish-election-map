@@ -170,6 +170,23 @@ function swingView(context) {
                 colorLegend: false,
             })
         },
+        // an arrow starts at its place and runs from there. In the small boxes of the cities it is moved to the
+        // middle, below the title, or a long one would run out of its box
+        built() {
+            const path = d3.geoPath()
+            for (const region of context.geometry.regions) {
+                const index = insetOf(region.id, level)
+                const anchor = index > 0 && document.querySelector(`#map g.em-centroid[id="ps${region.id}"]`)
+                const arrow = anchor?.firstElementChild?.getBoundingClientRect()
+                if (!arrow?.width) continue
+                const [[x0, y0], [x1, y1]] = path.bounds(context.geometry.frame[index])
+                const toScreen = anchor.parentNode.getScreenCTM()
+                const wanted = new DOMPoint((x0 + x1) / 2, (y0 + CITY_TITLE + y1) / 2).matrixTransform(toScreen)
+                const dx = (wanted.x - arrow.x - arrow.width / 2) / toScreen.a
+                const dy = (wanted.y - arrow.y - arrow.height / 2) / toScreen.d
+                anchor.setAttribute('transform', `translate(${dx}, ${dy}) ${anchor.getAttribute('transform') || ''}`)
+            }
+        },
         tooltip: comparisonTooltip(
             context,
             measure.label,
@@ -492,16 +509,18 @@ function blendView(context) {
             // on a phone, the same said in two lines
             const phone = document.documentElement.classList.contains('narrow')
             const square = (p) => `<tspan fill="${p.color}" font-weight="bold">■</tspan> ${p.label}`
+            // (eurostat-map leaves what is marked as a control out of downloaded pictures)
+            const onScreen = (text) => `<tspan class="em-button" style="cursor: auto">${text}</tspan>`
             const short = [
                 `${named.map(square).join('  ')}${t(': more than average', ': más que la media')}`,
-                t('Greyer: nearer the average (●). Tap a triangle.', 'Más gris: cerca de la media (●). Toque un triángulo.'),
+                `${t('Greyer: nearer the average (●).', 'Más gris: cerca de la media (●).')} ${onScreen(t('Tap a triangle.', 'Toque un triángulo.'))}`,
             ]
             const lines = phone ? short : [
                 ...named.map((p) => `<tspan fill="${p.color}" font-weight="bold">■</tspan> ${t(`more ${p.label} than average`, `más ${p.label} que la media`)}`),
                 t('Greyer: closer to the average', 'Más gris: más cerca de la media'),
                 `<tspan fill="#000000">●</tspan> ${t('The black dot: the average', 'El punto negro: la media')}`,
-                matchMedia('(hover: none)').matches ? t('Tap a small triangle to see', 'Toque un triángulo pequeño') : t('Hover a small triangle to see', 'Pase el ratón por un triángulo'),
-                t('what its colour means, and where', 'para ver qué significa su color'),
+                onScreen(matchMedia('(hover: none)').matches ? t('Tap a small triangle to see', 'Toque un triángulo pequeño') : t('Hover a small triangle to see', 'Pase el ratón por un triángulo')),
+                onScreen(t('what its colour means, and where', 'para ver qué significa su color')),
             ]
             map.legend({
                 ...legend,
