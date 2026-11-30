@@ -209,6 +209,11 @@
         stroke-width: 0.4px;
         vector-effect: non-scaling-stroke;
       }
+      /* thousands of areas: eurostat-map keeps their widths, without the cost of vector-effect while a phone moves them */
+      #map .regions.municipalities path,
+      #map .regions.dot-land path {
+        vector-effect: none;
+      }
       #map .regions.municipalities path {
         stroke-width: 0.05px;
       }
