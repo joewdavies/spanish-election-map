@@ -179,6 +179,15 @@
         text-anchor: middle;
         pointer-events: none;
       }
+      #map .em-label-city-title,
+      #map .em-label-halo-city-title {
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 12px;
+        font-weight: bold;
+        text-anchor: start;
+        fill: #4c4b4b;
+        pointer-events: none;
+      }
       /* like the title of eurostat-map's legend */
       #map .em-label-inset-title,
       #map .em-label-halo-inset-title {
@@ -248,6 +257,22 @@
         margin-top: 4px;
         font-size: 12px;
       }
+      nav #options {
+        display: none;
+      }
+      nav .github {
+        display: inline-flex;
+        padding: 5px;
+        border-radius: 5px;
+        color: #333333;
+      }
+      nav .github:hover {
+        color: #000000;
+        background: #eeeeee;
+      }
+      nav .github:focus-visible {
+        outline: 2px solid #1a5fd0;
+      }
       #message {
         color: #a00;
       }
@@ -255,18 +280,36 @@
       .narrow body {
         padding: 8px;
       }
+      /* the map choice and the search on top, then a row of small buttons; the other controls open on request */
       .narrow nav {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
+        display: flex;
         gap: 8px;
+        margin-bottom: 8px;
         font-size: 14px;
       }
       .narrow nav label {
-        grid-column: 1 / -1;
+        display: flex;
+        width: 100%;
         min-height: 40px;
       }
+      .narrow nav label[hidden],
+      .narrow nav:not(.open) .extra {
+        display: none;
+      }
+      .narrow nav .main {
+        order: -3;
+      }
+      .narrow nav .search {
+        order: -2;
+      }
+      .narrow nav .extra {
+        order: 1;
+      }
       .narrow nav label > span:first-child {
-        min-width: 66px;
+        min-width: 56px;
+      }
+      .narrow nav label > input + span {
+        min-width: 0;
       }
       .narrow nav select,
       .narrow nav input[type='search'],
@@ -284,8 +327,34 @@
         height: 22px;
       }
       .narrow nav button {
-        grid-column: 1 / -1;
-        height: 44px;
+        order: -1;
+        height: 36px;
+        padding: 0 12px;
+        font-weight: normal;
+        font-size: 13px;
+        color: #222222;
+        background-color: #ffffff;
+        border-color: #d5d5d5;
+      }
+      .narrow nav button:hover:not(:disabled) {
+        background-color: #eeeeee;
+      }
+      .narrow nav #options {
+        display: inline-block;
+      }
+      .narrow nav #options::after {
+        content: ' ▾';
+      }
+      .narrow nav.open #options::after {
+        content: ' ▴';
+      }
+      .narrow nav .github {
+        order: -1;
+        margin-left: auto;
+        align-self: center;
+      }
+      .narrow nav {
+        flex-wrap: wrap;
       }
       .narrow #search-results {
         left: 0;
@@ -308,6 +377,10 @@
       .narrow #map .em-label-inset-title,
       .narrow #map .em-label-halo-inset-title {
         font-size: 11px;
+      }
+      .narrow #map .em-label-city-title,
+      .narrow #map .em-label-halo-city-title {
+        font-size: 9px;
       }
       .narrow #map .em-label-city,
       .narrow #map .em-label-halo-city {
@@ -454,39 +527,39 @@
   </head>
   <body>
     <nav>
-      <label
+      <label class="extra"
         ><span data-es="Elecciones">Election</span>
         <select id="select-election"></select
       ></label>
-      <label
+      <label class="main"
         ><span data-es="Mapa">Map</span>
         <select id="select-map"></select
       ></label>
-      <label
+      <label class="extra"
         ><span data-es="Nivel">Level</span>
         <select id="select-level"></select
       ></label>
-      <label id="measure-control" hidden
+      <label id="measure-control" class="extra" hidden
         ><span data-es="Comparar">Compare</span>
         <select id="select-measure"></select
       ></label>
-      <label id="party-control" hidden
+      <label id="party-control" class="extra" hidden
         ><span data-es="Partido">Party</span>
         <select id="select-party"></select
       ></label>
-      <label id="shade-control" hidden
+      <label id="shade-control" class="extra" hidden
         ><input id="shade" type="checkbox" />
         <span data-es="Sombrear según el % de voto del ganador"
           >Shade by winner's % of vote</span
         ></label
       >
-      <label id="dorling-control" hidden
+      <label id="dorling-control" class="extra" hidden
         ><input id="dorling" type="checkbox" />
         <span data-es="Dorling (sin solapes)"
           >Dorling (no overlaps)</span
         ></label
       >
-      <label id="names-control" hidden
+      <label id="names-control" class="extra" hidden
         ><input id="names" type="checkbox" />
         <span id="names-label">Place names</span></label
       >
@@ -496,9 +569,19 @@
         <ul id="search-results" role="listbox" hidden></ul>
         <span id="search-status" role="status"></span>
       </label>
+      <button id="options" type="button" aria-expanded="false" data-es="Opciones">Options</button>
       <button id="export" type="button" disabled data-es="Exportar PNG">
         Export PNG
       </button>
+      <a
+        class="github"
+        href="https://github.com/joewdavies/spanish-election-map"
+        target="_blank"
+        rel="noopener"
+        aria-label="GitHub"
+        title="GitHub"
+        ><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a
+      >
     </nav>
     <p id="message" hidden></p>
     <div id="map-container"><svg id="map"></svg></div>

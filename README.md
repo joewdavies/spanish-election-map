@@ -37,7 +37,7 @@ On every map:
 - Hovering a place shows each party's share as a bar. Once a later election is loaded, a thinner grey bar shows the earlier share, with the change in percentage points.
 - Below the map, a bar shows the national result in seats (or votes), with the previous election underneath. It is part of the page, not of the exported image.
 
-The Canary Islands, Ceuta and Melilla are drawn in boxes along the bottom, the two cities enlarged. On phones the map is drawn at the width of the screen, with its legend below, one control per line and pinch to zoom.
+The Canary Islands, Ceuta and Melilla are drawn in boxes along the bottom, the two cities enlarged in smaller boxes. On phones the map is drawn at the width of the screen, with its legend below; the map choice and search stay on top, the other controls open under **Options**, and pinching zooms.
 
 The page is in Spanish for browsers set to Spanish, and in English otherwise; add `lang=es` or `lang=en` to a link to choose.
 

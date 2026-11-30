@@ -33,11 +33,12 @@ function roundedRectangle({ x, y, width, height }, r) {
 // and where their coordinates lie
 const INSETS = [
     { name: ['Canary Islands', 'Canarias'], provinces: ['35', '38'], community: '05', width: 260, holds: ([lon, lat]) => lon < -12 && lat < 30 },
-    { name: ['Ceuta', 'Ceuta'], provinces: ['51'], community: '18', width: 84, holds: ([lon, lat]) => lat < 35.95 && lon > -5.5 && lon < -5.2 },
-    { name: ['Melilla', 'Melilla'], provinces: ['52'], community: '19', width: 84, holds: ([lon, lat]) => lat < 35.4 && lon > -3.1 && lon < -2.8 },
+    { name: ['Ceuta', 'Ceuta'], provinces: ['51'], community: '18', width: 60, height: 68, holds: ([lon, lat]) => lat < 35.95 && lon > -5.5 && lon < -5.2 },
+    { name: ['Melilla', 'Melilla'], provinces: ['52'], community: '19', width: 60, height: 68, holds: ([lon, lat]) => lat < 35.4 && lon > -3.1 && lon < -2.8 },
 ]
 const INSET_GAP = 8
-const TITLE_HEIGHT = 28
+// room for the title in the boxes of the cities, which are small: they have few voters
+const CITY_TITLE = 20
 // pictures narrower than this are laid out for phones
 const NARROW = 700
 
@@ -45,10 +46,12 @@ const NARROW = 700
 const insetFrames = (height, width = 1130) => {
     const needed = d3.sum(INSETS, (inset) => inset.width) + INSET_GAP * (INSETS.length - 1)
     const scale = Math.min(1, (width - 2 * PADDING) / needed)
-    const boxHeight = Math.round(130 * Math.max(scale, 0.75))
+    const fit = Math.max(scale, 0.75)
     let x = PADDING
     return INSETS.map((inset) => {
-        const frame = { x, y: height - boxHeight - 30, width: inset.width * scale, height: boxHeight }
+        // all along one bottom line
+        const boxHeight = Math.round((inset.height || 130) * fit)
+        const frame = { x, y: height - 30 - boxHeight, width: inset.width * scale, height: boxHeight }
         x += frame.width + INSET_GAP * scale
         return frame
     })
@@ -135,11 +138,11 @@ function makeProjection(featureCollection, width, height, obstacles) {
                 : d3.geoMercator().rotate([-d3.geoCentroid(collection)[0], 0])
         projection.scale(main.scale()).translate([0, 0])
         const [[x0, y0], [x1, y1]] = d3.geoPath(projection).bounds(collection)
-        const room = { width: frame.width - 16, height: frame.height - 16 - (i ? TITLE_HEIGHT : 0) }
+        const room = { width: frame.width - 14, height: frame.height - (i ? CITY_TITLE + 8 : 16) }
         const fit = Math.min(room.width / (x1 - x0), room.height / (y1 - y0))
         projection.scale(main.scale() * (i === 0 ? Math.min(1, fit) : fit))
         const [[a, b], [c, d]] = d3.geoPath(projection).bounds(collection)
-        const middle = frame.y + (i ? (frame.height + TITLE_HEIGHT) / 2 : frame.height / 2)
+        const middle = frame.y + (i ? (frame.height + CITY_TITLE - 2) / 2 : frame.height / 2)
         projection.translate([frame.x + frame.width / 2 - (a + c) / 2, middle - (b + d) / 2])
         return projection
     })

@@ -58,6 +58,7 @@ const number = (v) => formatNumber(v)
 const percent = (v, total) => (total ? formatNumber((100 * v) / total, 1) + '%' : '–')
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 
+setupOptions()
 main().catch((error) => {
     console.error(error)
     const box = document.getElementById('message')
@@ -339,7 +340,12 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
 
     // everything written on the map, starting with the titles of the boxes, where the legend has its title (a label
     // is raised by 7px)
-    const mapLabels = insetFrames(HEIGHT, WIDTH).map((frame, i) => ({ text: t(...INSETS[i].name), x: frame.x + 7, y: frame.y + 27, class: 'inset-title' }))
+    const mapLabels = insetFrames(HEIGHT, WIDTH).map((frame, i) => ({
+        text: t(...INSETS[i].name),
+        x: frame.x + (i ? 6 : 7),
+        y: frame.y + (i ? 21 : 27),
+        class: i ? 'city-title' : 'inset-title',
+    }))
 
     // the further views of analysis.js bring their own geometry layers and settings
     let view
@@ -385,7 +391,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         .footnote(
             // IGN asks for its licence to be named: the full wording is in data/geometry/LICENSE.md
             `${status}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}, ${link('https://www.ign.es', 'IGN')} ` +
-                `(${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}).`
+                `(${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}). ` +
+                `${t('Map', 'Mapa')}: ${link('https://github.com/joewdavies', '@joewdavies')}.`
         )
         // the footnote is complete as it is: no disclaimer on hovering it, and no second source link
         .footnoteTooltipText(false)
@@ -517,6 +524,29 @@ const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">$
 function sourceLink(source) {
     if (!source.startsWith('Ministerio del Interior')) return escapeHtml(source)
     return link('https://infoelectoral.interior.gob.es', source)
+}
+
+// on phones all but the map choice and the search are folded away; the page is reloaded on each choice, so whether
+// they were open is remembered for the visit
+function setupOptions() {
+    const button = document.getElementById('options')
+    const nav = document.querySelector('nav')
+    const show = (open) => {
+        nav.classList.toggle('open', open)
+        button.setAttribute('aria-expanded', String(open))
+    }
+    let remembered = false
+    try {
+        remembered = sessionStorage.getItem('options') === 'open'
+    } catch {}
+    show(remembered)
+    button.onclick = () => {
+        const open = !nav.classList.contains('open')
+        show(open)
+        try {
+            sessionStorage.setItem('options', open ? 'open' : '')
+        } catch {}
+    }
 }
 
 function setupNamesControl(checked, label) {

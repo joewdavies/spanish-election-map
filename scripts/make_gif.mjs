@@ -135,7 +135,7 @@ async function prepare({ election, lang, width, height }) {
         legend: es ? 'Ganador' : 'Winner',
         size: es ? 'Votos válidos' : 'Valid votes',
         insets: INSETS.map((inset) => inset.name[es ? 1 : 0]),
-        source: `${status}${es ? 'Fuente' : 'Source'}: ${meta.source}, IGN (CC BY 4.0).`,
+        source: `${status}${es ? 'Fuente' : 'Source'}: ${meta.source}, IGN (CC BY 4.0). ${es ? 'Mapa' : 'Map'}: @joewdavies.`,
     }
 
     // drawn at twice the size and reduced afterwards, for smooth edges
@@ -288,7 +288,10 @@ async function prepare({ election, lang, width, height }) {
         }
         g.fillStyle = '#4c4b4b'
         font(15, true)
-        frames.forEach((frame, i) => g.fillText(text.insets[i], frame.x + 7, frame.y + 20))
+        frames.forEach((frame, i) => {
+            if (i) font(11, true)
+            g.fillText(text.insets[i], frame.x + (i ? 6 : 7), frame.y + (i ? 14 : 20))
+        })
         // the source, in the bottom-left corner
         font(11)
         g.fillStyle = '#4c4c4c'

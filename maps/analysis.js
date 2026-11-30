@@ -169,8 +169,10 @@ function cellLayout(context, count, size, shape, gap) {
             const [[x0, y0], [x1, y1]] = path.bounds(geometry.frame[index])
             // a city has one region: its cells are made apart and put in the middle of its box, under the title
             if (index > 0) {
-                const made = eurostatmap.cellCartogram(members.map((r) => ({ ...r, x: 0, y: 0 })), { size, shape, gap })
-                return moveCells(made, (x0 + x1) / 2, (y0 + 26 + y1) / 2)
+                // a cell no larger than the room under the title
+                const fits = Math.min(size, x1 - x0 - 8, y1 - y0 - CITY_TITLE - 6)
+                const made = eurostatmap.cellCartogram(members.map((r) => ({ ...r, x: 0, y: 0 })), { size: fits, shape, gap })
+                return moveCells(made, (x0 + x1) / 2, (y0 + CITY_TITLE + y1) / 2)
             }
             extent = [[x0 + half + 3, y0 + half + 3], [x1 - half - 3, y1 - half - 3]]
         }
@@ -323,7 +325,7 @@ function contiguousView(context) {
     const resized = geometry.frame.flatMap((frame, index) => {
         const members = geometry.regions.filter((f) => insetOf(f.id, context.level) === index)
         const [[fx0, fy0], [fx1, fy1]] = path.bounds(frame)
-        const top0 = fy0 + (index ? 26 : 0)
+        const top0 = fy0 + (index ? CITY_TITLE : 0)
         const slot = (fx1 - fx0) / (members.length || 1)
         const wanted = members.map((f) => {
             const factor = Math.sqrt((areaPerVote * value(f)) / path.area(f)) || 1
@@ -405,7 +407,13 @@ function blendView(context) {
     return {
         mapType: 'trivariateChoropleth',
         layers: backgroundLayers(),
-        subtitle: `${t('Blend of', 'Mezcla de')} ${trio.map((p) => p.label).join(', ')}: ${t('colour shows their balance compared with the average area', 'el color indica su equilibrio frente al área media')}`,
+        subtitle: `${t('Blend of', 'Mezcla de')} ${trio.map((p) => p.label).join(', ')}: ${
+            {
+                municipalities: t('colour shows their balance compared with the average municipality', 'el color indica su equilibrio frente al municipio medio'),
+                provinces: t('colour shows their balance compared with the average province', 'el color indica su equilibrio frente a la provincia media'),
+                ccaa: t('colour shows their balance compared with the average community', 'el color indica su equilibrio frente a la comunidad media'),
+            }[level]
+        }`,
         setup(map) {
             for (const p of trio) map.statData(p.id).setData(values((r) => (100 * r.votes[p.id]) / r.valid))
             map.ternaryCodes(trio.map((p) => p.id))
