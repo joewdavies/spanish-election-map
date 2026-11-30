@@ -1,5 +1,7 @@
-// Animated GIFs of the winners by municipality: the map of areas turns into the Dorling cartogram, where each circle's
-// area shows the votes cast, and back again ("land doesn't vote").
+// Animated GIFs of the results by municipality, two of them:
+//  - land-to-votes: the map of winners turns into the Dorling cartogram, where each circle's area shows the votes cast,
+//    and back again ("land doesn't vote");
+//  - land-to-stripes: the same, and then each circle is divided into stripes by the share of every party.
 //
 //     node scripts/make_gif.mjs [election] [--lang en,es]
 //
@@ -24,6 +26,10 @@ const SIZES = [
 const STEP = 50 // milliseconds per frame while moving
 const MOVE = { forward: 44, back: 30 } // frames
 const PAUSE = { land: 2200, votes: 3500 }
+// the stripes appear over so many frames; on the way to them the circles are shown for less long
+const STRIPES = { frames: 30, back: 16, votes: 2200, shares: 4500 }
+// circles smaller than this stay one disc, of their largest share, as on the site's map of striped circles
+const SMALLEST_STRIPED = 2
 
 const args = process.argv.slice(2)
 const langAt = args.indexOf('--lang')
@@ -46,9 +52,10 @@ function playwright() {
 
 /**
  * Runs in the page showing the municipal Dorling cartogram. Reads each municipality's shape and circle and defines
- * window.drawFrame(t), which returns a PNG of the animation at t (0: the map of areas, 1: the circles).
+ * window.drawFrame(t, u), which returns a PNG of the animation at t (0: the map of areas, 1: the circles) and, on the
+ * circles, at u (0: the colour of the winner, 1: stripes by the shares of the parties).
  */
-async function prepare({ election, lang, width, height }) {
+async function prepare({ election, lang, width, height, smallest }) {
     const meta = await (await fetch(`../data/results/${election}/meta.json`, { cache: 'no-cache' })).json()
     const rows = await d3.csv(`../data/results/${election}/municipalities.csv?v=${encodeURIComponent(meta.generated)}`)
     const winner = new Map(rows.map((r) => [r.code, r.winner]))
@@ -56,6 +63,16 @@ async function prepare({ election, lang, width, height }) {
     const parties = [...meta.parties, { id: 'other', label: es ? 'Otros' : 'Others', color: meta.otherColor }, { id: 'tie', label: es ? 'Empate' : 'Tie', color: '#444444' }]
     const colors = Object.fromEntries(parties.map((q) => [q.id, q.color]))
     const NO_DATA = '#adadad'
+    // the candidacies of each municipality, in the order of their stripes, as shares of their votes
+    const candidacies = parties.filter((q) => q.id !== 'tie')
+    const shares = new Map(
+        rows.map((r) => {
+            const votes = candidacies.map((q) => +r[q.id] || 0)
+            const total = d3.sum(votes)
+            return [r.code, total ? votes.map((v) => v / total) : null]
+        })
+    )
+    const striped = candidacies.filter((q, i) => [...shares.values()].some((s) => s?.[i] > 0))
     const origin = document.querySelector('#map').getBoundingClientRect()
     const scale = origin.width / width
 
@@ -115,7 +132,7 @@ async function prepare({ election, lang, width, height }) {
         const circle = circles.get(id)
         const target = points.map((_, i) => (circle ? [circle.x + circle.r * Math.cos(start + i * step), circle.y + circle.r * Math.sin(start + i * step)] : [cx, cy]))
         const others = polygons.map((q) => q[0]).filter((r) => r !== main)
-        shapes.push({ full: new Path2D(element.getAttribute('d')), points, target, others, cx, cy, circle, color: colors[winner.get(id)] || NO_DATA, area: Math.abs(ringArea(open)) })
+        shapes.push({ full: new Path2D(element.getAttribute('d')), points, target, others, cx, cy, circle, color: colors[winner.get(id)] || NO_DATA, shares: shares.get(id), area: Math.abs(ringArea(open)) })
     }
     // the largest first, so that small places are not hidden on the way
     shapes.sort((a, b) => b.area - a.area)
@@ -132,7 +149,9 @@ async function prepare({ election, lang, width, height }) {
         title: (es && meta.titleEs) || meta.title,
         land: es ? 'Partido ganador en cada municipio: la superficie muestra el territorio' : 'Winning party in each municipality: area shows land',
         votes: es ? 'Partido ganador en cada municipio: el círculo muestra los votos' : 'Winning party in each municipality: circle area shows votes',
+        shares: es ? 'Cada círculo, repartido según el voto a cada partido' : 'Each circle striped by the share of every party',
         legend: es ? 'Ganador' : 'Winner',
+        party: es ? 'Partido' : 'Party',
         size: es ? 'Votos válidos' : 'Valid votes',
         insets: INSETS.map((inset) => inset.name[es ? 1 : 0]),
         source: `${status}${es ? 'Fuente' : 'Source'}: ${meta.source}, IGN CC BY 4.0. ${es ? 'Mapa' : 'Map'}: @joewdavies.`,
@@ -201,7 +220,44 @@ async function prepare({ election, lang, width, height }) {
         }
     }
 
-    window.drawFrame = (t) => {
+    // where a circle of radius 1 is cut, from its left (-1) to its right (1), so that a share of its area is on the left
+    const cut = (share) => {
+        let [low, high] = [-1, 1]
+        for (let i = 0; i < 24; i++) {
+            const h = (low + high) / 2
+            if (0.5 + (Math.asin(h) + h * Math.sqrt(1 - h * h)) / Math.PI < share) low = h
+            else high = h
+        }
+        return (low + high) / 2
+    }
+    /** The stripes of a circle at u: from one colour, its largest share, to all of them. */
+    const stripes = ({ circle: { x, y, r }, shares }, u) => {
+        const largest = shares.indexOf(d3.max(shares))
+        g.save()
+        g.beginPath()
+        g.arc(x, y, r, 0, 2 * Math.PI)
+        g.clip()
+        let before = 0
+        let left = -1
+        shares.forEach((share, i) => {
+            const now = mix(i === largest ? 1 : 0, share, u)
+            if (!now) return
+            before += now
+            const right = before > 0.9999 ? 1 : cut(before)
+            g.fillStyle = candidacies[i].color
+            // a hair wider than itself, so that no background shows between neighbours
+            g.fillRect(x + left * r, y - r, (right - left) * r + 0.15, 2 * r)
+            left = right
+        })
+        g.restore()
+        g.beginPath()
+        g.arc(x, y, r, 0, 2 * Math.PI)
+        g.strokeStyle = '#333333'
+        g.lineWidth = 0.35 * u
+        g.stroke()
+    }
+
+    window.drawFrame = (t, u = 0) => {
         g.setTransform(SCALE, 0, 0, SCALE, 0, 0)
         // the colour of the page
         g.fillStyle = '#f6f3ec'
@@ -225,6 +281,10 @@ async function prepare({ election, lang, width, height }) {
         g.globalAlpha = 1
         g.lineJoin = 'round'
         for (const s of shapes) {
+            if (u > 0 && s.circle && s.shares && s.circle.r >= smallest) {
+                stripes(s, u)
+                continue
+            }
             g.fillStyle = s.color
             g.strokeStyle = '#ffffff'
             if (t === 0) {
@@ -264,27 +324,36 @@ async function prepare({ election, lang, width, height }) {
         // one subtitle replaces the other half way
         g.globalAlpha = Math.max(0, 1 - t * 2)
         g.fillText(text.land, 10, 50)
-        g.globalAlpha = Math.max(0, t * 2 - 1)
+        g.globalAlpha = Math.max(0, t * 2 - 1) * Math.max(0, 1 - u * 2)
         g.fillText(text.votes, 10, 50)
+        g.globalAlpha = Math.max(0, u * 2 - 1)
+        g.fillText(text.shares, 10, 50)
         g.globalAlpha = 1
+        // the legend of the winners gives way to that of all the parties
+        const second = u >= 0.5
+        const listed = second ? striped : present
+        const row = second ? 20 : 22
         font(13)
-        const legendWidth = Math.max(160, ...present.map((q) => 45 + g.measureText(q.label).width))
-        box(10, 70, legendWidth, 40 + present.length * 22)
+        const legendWidth = Math.max(160, ...[...present, ...striped].map((q) => 45 + g.measureText(q.label).width))
+        const legendHeight = mix(40 + present.length * 22, 40 + striped.length * 20, u)
+        box(10, 70, legendWidth, legendHeight)
+        g.globalAlpha = Math.abs(u * 2 - 1)
         g.fillStyle = '#333333'
         font(14, true)
-        g.fillText(text.legend, 18, 90)
+        g.fillText(second ? text.party : text.legend, 18, 90)
         font(13)
-        present.forEach((q, i) => {
+        listed.forEach((q, i) => {
             g.fillStyle = q.color
-            g.fillRect(18, 102 + i * 22, 20, 17)
+            g.fillRect(18, 102 + i * row, 20, row - 5)
             g.fillStyle = '#4c4c4c'
-            g.fillText(q.label, 45, 115 + i * 22)
+            g.fillText(q.label, 45, 115 + i * row - (22 - row) / 2)
         })
+        g.globalAlpha = 1
         // the sizes of the circles, below the colours, appear with the circles
         const appear = Math.max(0, t * 2 - 1)
         if (appear > 0) {
             g.globalAlpha = appear
-            sizeLegend(70 + 40 + present.length * 22 + 10, legendWidth)
+            sizeLegend(70 + legendHeight + 10, legendWidth)
             g.globalAlpha = 1
         }
         g.fillStyle = '#4c4b4b'
@@ -300,17 +369,27 @@ async function prepare({ election, lang, width, height }) {
         return canvas.toDataURL('image/png')
     }
     // the colours of the picture, for the palette of the GIF
-    return { circles: circles.size, colors: [...present.map((q) => q.color), NO_DATA] }
+    return { circles: circles.size, colors: [...new Set([...present, ...striped].map((q) => q.color)), NO_DATA] }
 }
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
-// [position between the two maps, milliseconds on screen]
-const timeline = [
-    [0, PAUSE.land],
-    ...Array.from({ length: MOVE.forward - 1 }, (_, i) => [ease((i + 1) / MOVE.forward), STEP]),
-    [1, PAUSE.votes],
-    ...Array.from({ length: MOVE.back - 1 }, (_, i) => [ease(1 - (i + 1) / MOVE.back), STEP]),
-]
+// [position between the two maps, position between plain and striped circles, milliseconds on screen]
+const steps = (count, frame) => Array.from({ length: count - 1 }, (_, i) => frame(ease((i + 1) / count)))
+const out = steps(MOVE.forward, (v) => [v, 0, STEP])
+const home = steps(MOVE.back, (v) => [1 - v, 0, STEP])
+const TIMELINES = {
+    'land-to-votes': [[0, 0, PAUSE.land], ...out, [1, 0, PAUSE.votes], ...home],
+    'land-to-stripes': [
+        [0, 0, PAUSE.land],
+        ...out,
+        [1, 0, STRIPES.votes],
+        ...steps(STRIPES.frames, (v) => [1, v, STEP]),
+        [1, 1, STRIPES.shares],
+        ...steps(STRIPES.back, (v) => [1, 1 - v, STEP]),
+        [1, 0, STEP],
+        ...home,
+    ],
+}
 
 const { chromium } = playwright()
 const browser = await chromium.launch()
@@ -329,26 +408,28 @@ try {
         // the export button is enabled once the circles have been arranged
         await page.waitForFunction(() => document.querySelector('#export') && !document.querySelector('#export').disabled, null, { timeout: 120000 })
         await page.waitForTimeout(2000)
-        const { circles, colors } = await page.evaluate(prepare, { election, lang, width: WIDTH, height: HEIGHT })
+        const { circles, colors } = await page.evaluate(prepare, { election, lang, width: WIDTH, height: HEIGHT, smallest: SMALLEST_STRIPED })
         console.log(`${election} (${lang}): ${circles} municipalities`)
 
-        const folder = path.join(work, lang)
-        fs.mkdirSync(folder)
-        const frames = []
-        for (const [i, [t, ms]] of timeline.entries()) {
-            const data = await page.evaluate((t) => window.drawFrame(t), t)
-            const file = `f${String(i).padStart(3, '0')}.png`
-            fs.writeFileSync(path.join(folder, file), Buffer.from(data.split(',')[1], 'base64'))
-            frames.push({ file, ms })
-        }
-        fs.writeFileSync(path.join(folder, 'frames.json'), JSON.stringify({ frames, colors }))
-        await page.close()
+        for (const [name, timeline] of Object.entries(TIMELINES)) {
+            const folder = path.join(work, `${lang}-${name}`)
+            fs.mkdirSync(folder)
+            const frames = []
+            for (const [i, [t, u, ms]] of timeline.entries()) {
+                const data = await page.evaluate(([t, u]) => window.drawFrame(t, u), [t, u])
+                const file = `f${String(i).padStart(3, '0')}.png`
+                fs.writeFileSync(path.join(folder, file), Buffer.from(data.split(',')[1], 'base64'))
+                frames.push({ file, ms })
+            }
+            fs.writeFileSync(path.join(folder, 'frames.json'), JSON.stringify({ frames, colors }))
 
-        for (const [suffix, width] of SIZES) {
-            const out = path.join(root, 'exports', `spain-${election}-land-to-votes-${lang}${suffix}.gif`)
-            const python = spawnSync(process.env.PYTHON || 'python', [path.join(root, 'scripts/assemble_gif.py'), folder, out, String(width)], { stdio: 'inherit' })
-            if (python.status !== 0) throw new Error('assemble_gif.py failed (it needs Python with Pillow: pip install Pillow)')
+            for (const [suffix, width] of SIZES) {
+                const out = path.join(root, 'exports', `spain-${election}-${name}-${lang}${suffix}.gif`)
+                const python = spawnSync(process.env.PYTHON || 'python', [path.join(root, 'scripts/assemble_gif.py'), folder, out, String(width)], { stdio: 'inherit' })
+                if (python.status !== 0) throw new Error('assemble_gif.py failed (it needs Python with Pillow: pip install Pillow)')
+            }
         }
+        await page.close()
     }
 } finally {
     await browser.close()

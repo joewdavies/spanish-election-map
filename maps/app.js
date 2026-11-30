@@ -117,7 +117,7 @@ async function main() {
     const party = parties.find((p) => p.id === params.get('party')) || parties.find((p) => p.id === 'psoe') || parties[0]
     // symbols are set apart (Dorling) unless asked not to
     const dorling = type === 'dorling' || (!!MAPS[type].symbols && params.get('dorling') !== '0')
-    const shaded = !!MAPS[type].shadable && params.get('shade') === '1'
+    const shaded = isShaded(type)
     // names: of cities on geographic maps (off unless asked for), of regions on cartograms (cell cartograms show them
     // unless turned off)
     const named = ['seats', 'tiles', 'tileseats', 'multiples'].includes(type)
@@ -315,7 +315,7 @@ function setupControls({ elections, election, available, type, level, levels, pa
         select.onchange = () => {
             params.set(id, select.value)
             // each map type has its own natural level and options
-            if (id === 'map') ['level', 'dorling', 'measure', 'names'].forEach((p) => params.delete(p))
+            if (id === 'map') ['level', 'dorling', 'measure', 'names', 'shade'].forEach((p) => params.delete(p))
             location.search = params
         }
     }
@@ -343,6 +343,11 @@ function setupControls({ elections, election, available, type, level, levels, pa
         history.replaceState(null, '', `?${params}`)
         reshade(target.checked)
     }
+}
+
+/** Whether a map is shaded now: as asked, and else only the map of winners. */
+function isShaded(type) {
+    return !!MAPS[type].shadable && (params.has('shade') ? params.get('shade') === '1' : type === 'winner')
 }
 
 // set once a map which can be shaded has been built: (on) => void
@@ -440,16 +445,13 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     const keyOf = (shading) => {
         const entry = (id) => ({ color: colors[id] || '#444444', label: labels[id] || t('Tie', 'Empate') })
         if (view && view.key !== undefined) return view.key
-        if (type === 'share' || type === 'turnout') {
-            return { colors: scaleColors, bounds: scaleBounds.map((v) => `${formatNumber(v)}%`) }
-        }
+        if (type === 'share' || type === 'turnout') return { gradient: scale.colors, bounds: scale.labels }
         if (type === 'winner' || type === 'dorling') {
             return { items: winners.map(entry), note: shading ? t('Darker: a larger share of the vote', 'Más oscuro: mayor porcentaje de voto') : undefined }
         }
         return { items: codes.filter((id) => [...results.values()].some((r) => r.votes[id] > 0)).map(entry) }
     }
-    let scaleColors
-    let scaleBounds
+    let scale
 
     const map = eurostatmap
         .map(view ? view.mapType : mapTypes[type])
@@ -493,15 +495,31 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         map.legend({ ...legend, title: t('Winner', 'Ganador'), order: winners })
     } else if (type === 'share' || type === 'turnout') {
         const isShare = type === 'share'
-        const thresholds = isShare ? [5, 10, 20, 30, 40, 50] : [60, 65, 70, 75, 80, 85]
+        const value = (r) => (isShare ? (100 * r.votes[party.id]) / r.valid : r.census ? (100 * r.voters) / r.census : ':')
+        // a continuous scale. Turnout keeps the same ends from one election to the next; a party's share runs from
+        // about its weakest places to about its best, in round steps. Values beyond an end take its colour
+        const all = [...results.values()].map(value).filter((v) => v !== ':')
+        let low = 60
+        let step = 10
+        let count = 3
+        if (isShare) {
+            const [from, to] = [0.02, 0.98].map((q) => d3.quantile(all, q) || 0)
+            count = 4
+            // the smallest round step which covers the range in four
+            step = [1, 2, 2.5, 5, 10, 15, 20, 25].find((v) => Math.floor(from / v) * v + count * v >= to) || 25
+            low = Math.floor(from / step) * step
+        }
+        const high = low + count * step
+        const ticks = d3.range(count + 1).map((i) => low + i * step)
+        const tickLabels = ticks.map((v, i) => `${i === 0 && d3.min(all) < low ? '≤' : i === count && d3.max(all) > high ? '≥' : ''}${formatNumber(v, v % 1 ? 1 : 0)}%`)
         const dark = isShare ? d3.rgb(party.color).darker(1.4) : d3.rgb('#3f007d')
         const middle = isShare ? party.color : '#807dba'
-        const ramp = d3.piecewise(d3.interpolateLab, ['#f7f7f7', middle, dark.formatHex()])
-        scaleColors = d3.range(thresholds.length + 1).map((i) => ramp(i / thresholds.length))
-        scaleBounds = thresholds
-        map.classificationMethod('threshold').thresholds(thresholds).colors(scaleColors)
-        map.statData().setData(values((r) => (isShare ? (100 * r.votes[party.id]) / r.valid : r.census ? (100 * r.voters) / r.census : ':')))
-        map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), decimals: 0 })
+        // the palest keeps a tint, to stand out from the page
+        const ramp = d3.piecewise(d3.interpolateLab, [d3.interpolateLab('#ffffff', middle)(0.07), middle, dark.formatHex()])
+        scale = { colors: d3.range(11).map((i) => ramp(i / 10)), labels: tickLabels }
+        map.colorSchemeType('continuous').colorFunction(d3.scaleSequential([low, high], ramp).clamp(true))
+        map.statData().setData(values(value))
+        map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), tickValues: ticks, tickLabels, width: 150, shapeHeight: 16 })
     } else if (type === 'dorling') {
         // one circle per region, sized by all valid votes and coloured by the winner
         // without shading, each category has a single shade: its own colour
@@ -577,10 +595,10 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     // hidden where they would collide with each other or with the legend, and shown again on zooming in
     if (cities) mapLabels.push(...cities)
     // cell cartograms keep every name; elsewhere names which would collide are hidden until the reader zooms in
-    map.labels({ labels: mapLabels, halos: true, hideOverlapping: !['seats', 'tiles', 'tileseats', 'multiples'].includes(type) })
+    map.labels({ labels: mapLabels, halos: true, backgroundFill: 'rgba(255, 255, 255, 0.92)', backgroundBorderRadius: 2, hideOverlapping: !['seats', 'tiles', 'tileseats', 'multiples'].includes(type) })
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, resultsOf)
     const subject = type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-')
-    const nameParts = () => [meta.election, subject, level, dorling && type !== 'dorling' ? 'dorling' : '', MAPS[type].shadable && params.get('shade') === '1' ? 'shaded' : '', cities && params.get('names') === '1' ? 'names' : '']
+    const nameParts = () => [meta.election, subject, level, dorling && type !== 'dorling' ? 'dorling' : '', isShaded(type) ? 'shaded' : '', cities && params.get('names') === '1' ? 'names' : '']
     map.onBuild(() => {
         symbolShifts = view?.symbolShifts
         showMapNames(showNames)
@@ -667,7 +685,12 @@ let symbolShifts
 /** Shows or hides the names of cities and regions, with their dots and halos. */
 function showMapNames(show) {
     const names = '.em-label-city, .em-label-halo-city, .em-label-marker-city, .em-label-cell, .em-label-halo-cell, .em-label-square'
-    for (const element of document.querySelectorAll(`#map :is(${names})`)) element.style.opacity = show ? '' : '0'
+    for (const element of document.querySelectorAll(`#map :is(${names})`)) {
+        element.style.opacity = show ? '' : '0'
+        // with the rectangle behind it, where it has one
+        const behind = element.previousElementSibling
+        if (behind?.classList.contains('em-label-background')) behind.style.display = show ? '' : 'none'
+    }
     for (const [code, shift] of symbolShifts || []) {
         const symbol = document.querySelector(`#map [id="pie_${code}"] .piechart`)
         if (symbol) symbol.style.transform = show ? '' : `translate(0px, ${-shift}px)`

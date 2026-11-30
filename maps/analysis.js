@@ -4,7 +4,7 @@
 
 /** Stacked lines of a name, centred on x, the block's middle at y. `kind` sets the size of the letters. */
 const nameLabels = (id, x, y, lineHeight, kind = '') =>
-    provinceName(id).map((text, i, lines) => ({ text, x, y: y + (i - (lines.length - 1) / 2) * lineHeight, class: `cell ${kind}`.trim(), dy: 4 }))
+    provinceName(id).map((text, i, lines) => ({ text, x, y, class: `cell ${kind}`.trim(), dy: 4 + (i - (lines.length - 1) / 2) * lineHeight }))
 
 let measuring
 /** Width in pixels of a name written in a square. */
@@ -85,13 +85,14 @@ function changeView(context) {
             title: t('Change (points)', 'Cambio (puntos)'),
             colors: d3.range(thresholds.length + 1).map((i) => ramp(i / thresholds.length)),
             bounds: thresholds.map((v) => signed(v)),
+            ends: [`← ${t('Decrease', 'Bajada')}`, `${t('Increase', 'Subida')} →`],
         },
         setup(map) {
             map.classificationMethod('threshold')
                 .thresholds(thresholds)
                 .colors(d3.range(thresholds.length + 1).map((i) => ramp(i / thresholds.length)))
             map.statData().setData(values((r) => value(r.code)))
-            map.legend({ ...legend, title: t('Change (points)', 'Cambio (puntos)'), decimals: 1, ...(LANG === 'es' ? { labelFormatter: (v) => formatNumber(v, 1) } : {}) })
+            map.legend({ ...legend, title: t('Change (points)', 'Cambio (puntos)'), decimals: 1, pointOfDivergence: thresholds.length / 2, pointOfDivergenceLabelsAtExtremes: true, pointOfDivergenceLabel: `${t('Increase', 'Subida')}|${t('Decrease', 'Bajada')}`, ...(LANG === 'es' ? { labelFormatter: (v) => formatNumber(v, 1) } : {}) })
         },
         tooltip: comparisonTooltip(context, measure.label, value),
     }
@@ -249,7 +250,7 @@ function seatView(context) {
             map.classToFillStyle(Object.fromEntries(present.map((p) => [p.id, p.color])))
             map.classToText(Object.fromEntries(present.map((p) => [p.id, `${p.label} ${seatsOf[p.id]}`])))
             map.statData().setData(winnerOfCell)
-            context.mapLabels.push(...[...centers].filter(([id]) => insetOf(id, 'provinces') < 1).flatMap(([id, [x, y]]) => nameLabels(id, x, y, 12, 'seat')))
+            context.mapLabels.push(...[...centers].filter(([id]) => insetOf(id, 'provinces') < 1).flatMap(([id, [x, y]]) => nameLabels(id, x, y, 13.5, 'seat')).map((l) => ({ ...l, background: true })))
             map.legend({ ...legend, title: t('Seats', 'Escaños'), order: [...present].sort((a, b) => seatsOf[b.id] - seatsOf[a.id]).map((p) => p.id), noData: false })
         },
         tooltip: (cell) => {
@@ -385,9 +386,9 @@ function contiguousView(context) {
             map.classToText({ ...Object.fromEntries(parties.map((p) => [p.id, p.label])), tie: t('Tie', 'Empate') })
             map.statData().setData(values((r) => r.winner))
             if (context.level === 'provinces') {
-                context.mapLabels.push(...nameAt.filter(([id]) => insetOf(id, context.level) < 1).flatMap(([id, [x, y]]) => nameLabels(id, x, y, 11)))
+                context.mapLabels.push(...nameAt.filter(([id]) => insetOf(id, context.level) < 1).map(([id, [x, y]]) => ({ text: provinceName(id).join(' ').replace('- ', ''), x, y, class: 'cell', dy: 4, background: true })))
             } else {
-                context.mapLabels.push(...nameAt.filter(([id]) => insetOf(id, context.level) < 0).map(([id, [x, y]]) => ({ text: shortName(context.names.get(id)), x, y, class: 'cell', dy: 3.5 })))
+                context.mapLabels.push(...nameAt.filter(([id]) => insetOf(id, context.level) < 0).map(([id, [x, y]]) => ({ text: shortName(context.names.get(id)), x, y, class: 'cell', dy: 3.5, background: true })))
             }
             map.legend({ ...legend, title: t('Winner', 'Ganador'), order: categories, noData: false })
         },

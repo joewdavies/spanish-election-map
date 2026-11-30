@@ -1,18 +1,23 @@
 // A compact key above the map on phones, where the map's own legend is far below it.
 
 /**
- * @param {object} [key] { items: [{ color, label }] } for categories, or { colors, bounds, title } for classes, with
- * an optional note
+ * @param {object} [key] { items: [{ color, label }] } for categories, { colors, bounds, title } for classes (with
+ * optional ends: words for the two ends) or { gradient, bounds } for a continuous scale, with an optional note
  */
 function drawKey(key) {
     const element = document.getElementById('key')
     element.hidden = !key
     if (!key) return
     const swatch = (color) => `<i style="background:${color}"></i>`
+    const spans = (texts) => texts.map((b) => `<span>${escapeHtml(b)}</span>`).join('')
     const body = key.items
         ? `<ul>${key.items.map((i) => `<li>${swatch(i.color)}${escapeHtml(i.label)}</li>`).join('')}</ul>`
-        : `<div class="classes">${key.colors.map(swatch).join('')}</div>
-           <div class="bounds" style="--n:${key.colors.length}">${key.bounds.map((b) => `<span>${escapeHtml(b)}</span>`).join('')}</div>`
+        : key.gradient
+          ? `<div class="gradient" style="background:linear-gradient(to right, ${key.gradient.join(',')})"></div>
+             <div class="ticks">${spans(key.bounds)}</div>`
+          : `<div class="classes">${key.colors.map(swatch).join('')}</div>
+             <div class="bounds" style="--n:${key.colors.length}">${spans(key.bounds)}</div>
+             ${key.ends ? `<div class="ticks">${spans(key.ends)}</div>` : ''}`
     element.innerHTML = `${key.title ? `<p>${escapeHtml(key.title)}</p>` : ''}${body}${key.note ? `<p>${escapeHtml(key.note)}</p>` : ''}`
 }
 

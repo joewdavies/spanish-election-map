@@ -146,6 +146,11 @@
         max-width: 100%;
         height: auto;
       }
+      /* the halo of the titles is the colour of the page too */
+      #map .em-title,
+      #map .em-subtitle {
+        stroke: #f6f3ec;
+      }
       /* behind the land, the colour of the page */
       #map .em-sea {
         fill: #f6f3ec;
@@ -248,6 +253,9 @@
         fill: #eeeeee;
         stroke: #bbbbbb;
         stroke-width: 1px;
+      }
+      #map .em-label-background {
+        pointer-events: none;
       }
       #map .em-label-cell,
       #map .em-label-halo-cell {
@@ -843,6 +851,14 @@
       #key .classes i {
         flex: 1;
         height: 12px;
+      }
+      #key .gradient {
+        height: 12px;
+      }
+      #key .ticks {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 2px;
       }
       /* each bound sits where two classes meet */
       #key .bounds {

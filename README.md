@@ -8,9 +8,9 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 
 | Map | Technique | Levels |
 | --- | --- | --- |
-| [Winning party](https://joewdavies.github.io/spanish-election-map/maps/?map=winner) | categorical choropleth, optionally shaded by the winner's share of the vote | all |
-| [Vote share of one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | choropleth | all |
-| [Turnout](https://joewdavies.github.io/spanish-election-map/maps/?map=turnout) | choropleth | all |
+| [Winning party](https://joewdavies.github.io/spanish-election-map/maps/?map=winner) | categorical choropleth, shaded by the winner's share of the vote | all |
+| [Vote share of one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | choropleth on a continuous scale | all |
+| [Turnout](https://joewdavies.github.io/spanish-election-map/maps/?map=turnout) | choropleth on a continuous scale, from 60% to 90% in every election | all |
 | [Winners faded by votes](https://joewdavies.github.io/spanish-election-map/maps/?map=faded) | categorical choropleth, paler where few votes were cast ("value by alpha") | all |
 | [Three-party blend](https://joewdavies.github.io/spanish-election-map/maps/?map=blend) | ternary choropleth: the balance of PP, PSOE and Vox compared with the average place, in the parties' own colours | all |
 | [Striped areas](https://joewdavies.github.io/spanish-election-map/maps/?map=stripes) | each area filled with stripes as wide as each party's share | all |
