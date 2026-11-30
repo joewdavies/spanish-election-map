@@ -4,6 +4,29 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 
 **[Open the maps](https://joewdavies.github.io/spanish-election-map/maps/)**
 
+<p align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=dorling"><img src="docs/images/land-to-stripes.gif" width="800" alt="Animation: the map of winning parties by municipality turns into circles sized by votes, which then split into stripes by each party’s share"></a></p>
+
+<table>
+<tr>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=winner"><img src="docs/images/winner.webp" alt="Map of Spain’s municipalities coloured by the winning party, darker where its share is higher"></a><br><b>Winning party</b></td>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=dorling"><img src="docs/images/dorling.webp" alt="Circles for every municipality, sized by votes and coloured by the winner"></a><br><b>Dorling cartogram: land doesn’t vote</b></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=seats"><img src="docs/images/seats.webp" alt="The 350 seats of Congress as hexagons grouped by province"></a><br><b>One hexagon per seat</b></td>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=striped&amp;level=provinces"><img src="docs/images/striped.webp" alt="A circle per province, sized by votes and striped by each party’s share"></a><br><b>Striped circles</b></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=blend"><img src="docs/images/blend.webp" alt="Municipalities coloured by the balance of PP, PSOE and Vox"></a><br><b>Three-party blend</b></td>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=multiples"><img src="docs/images/strongholds.webp" alt="Four cartograms of squares sized by votes, shaded by each party’s share"></a><br><b>Party strongholds</b></td>
+</tr>
+<tr>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=contiguous"><img src="docs/images/contiguous.webp" alt="Provinces stretched until their area follows the votes cast"></a><br><b>Contiguous cartogram</b></td>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=swing"><img src="docs/images/change.webp" alt="An arrow per province showing the swing between PSOE and PP"></a><br><b>Swing arrows</b></td>
+</tr>
+</table>
+
+*The maps show the provisional 2026 results. Select one to open it.*
+
 ## Maps
 
 | Map | Technique | Levels |
