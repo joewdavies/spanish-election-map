@@ -3,6 +3,19 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Resultados de las elecciones generales en mapas interactivos, hasta el municipio. Spanish general election results in interactive maps." />
+    <meta name="theme-color" content="#ffffff" />
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Mapas electorales de España · Spanish election maps" />
+    <meta property="og:title" content="Mapas electorales de España · Spanish election maps" />
+    <meta property="og:description" content="Resultados de las elecciones generales en mapas interactivos, hasta el municipio. Spanish general election results in interactive maps." />
+    <meta property="og:url" content="https://joewdavies.github.io/spanish-election-map/maps/" />
+    <meta property="og:image" content="https://joewdavies.github.io/spanish-election-map/maps/preview.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Mapa de España con el partido ganador en cada municipio" />
+    <meta name="twitter:card" content="summary_large_image" />
     <title data-es="Mapas electorales de España">Spanish election maps</title>
     <style>
       body {
@@ -387,6 +400,18 @@
       }
       .narrow #search-results li {
         padding: 11px 12px;
+      }
+      /* at the bottom of the screen, wherever the map is scrolled to */
+      .narrow .em-reset-view {
+        position: fixed;
+        top: auto;
+        right: auto;
+        bottom: 16px;
+        left: 50%;
+        transform: translateX(-50%);
+        border-radius: 22px;
+        padding: 0 22px;
+        min-height: 44px;
       }
       /* two fingers zoom, and the buttons would cover the Melilla box */
       .narrow .em-zoom-buttons {

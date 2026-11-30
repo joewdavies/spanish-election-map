@@ -93,7 +93,10 @@ async function main() {
     const levels = meta.levels.filter(
         (l) => (!MAPS[type].levels || MAPS[type].levels.includes(l)) && (MAPS[type].needs !== 'previous' || previousMeta.levels.includes(l))
     )
-    let level = params.get('level') || MAPS[type].level
+    // striped circles and pie charts of 8,000 municipalities take half a minute to draw on a modest phone: there they
+    // open by province unless a level is asked for
+    const heavy = narrow && ['striped', 'pie'].includes(type)
+    let level = params.get('level') || (heavy && levels.includes('provinces') ? 'provinces' : MAPS[type].level)
     if (!levels.includes(level)) level = levels.includes(MAPS[type].level) ? MAPS[type].level : levels[0]
     const parties = [...meta.parties, { id: 'other', label: t('Others', 'Otros'), color: meta.otherColor }]
     const party = parties.find((p) => p.id === params.get('party')) || parties.find((p) => p.id === 'psoe') || parties[0]
@@ -400,6 +403,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         .geometries(view ? view.layers : shown)
         .projectionFunction(d3.geoIdentity())
         .zoomExtent([1, 25])
+        // phones have no zoom buttons: this is the way back from a zoom
+        .resetViewButton(narrow && t('Show whole map', 'Ver todo el mapa'))
         .transitionDuration(0)
         // black is no party's colour. Behind symbols the land only needs a quiet highlight.
         .hoverColor(view?.hoverColor ?? (symbols || dorling || view?.mapType === 'ps' || view?.mapType === 'pie' ? '#cfcfcf' : '#000000'))

@@ -37,7 +37,7 @@ On every map:
 - Hovering a place shows each party's share as a bar. Once a later election is loaded, a thinner grey bar shows the earlier share, with the change in percentage points.
 - Below the map, a bar shows the national result in seats (or votes), with the previous election underneath. It is part of the page, not of the exported image.
 
-The Canary Islands, Ceuta and Melilla are drawn in boxes along the bottom, the two cities enlarged in smaller boxes. On phones the map is drawn at the width of the screen, with its legend below; the map choice and search stay on top, the other controls open under **Options**, and pinching zooms.
+The Canary Islands, Ceuta and Melilla are drawn in boxes along the bottom, the two cities enlarged in smaller boxes. On phones the map is drawn at the width of the screen, with its legend below; the map choice and search stay on top, the other controls open under **Options**, and pinching zooms, with a button back to the whole map. One finger scrolls the page until the map is zoomed in. Striped circles and pie charts open by province there.
 
 The page is in Spanish for browsers set to Spanish, and in English otherwise; add `lang=es` or `lang=en` to a link to choose.
 
@@ -85,6 +85,10 @@ node scripts/make_gif.mjs 2023 --lang es
 ```
 
 It writes two sizes per language to `exports/` (not committed). It needs Node, Python with Pillow (`pip install Pillow`) and Playwright, found in a sibling eurostat-map checkout or installed here with `npm install --no-save playwright && npx playwright install chromium`. The page loads D3 and TopoJSON from a CDN, so an internet connection is needed too.
+
+## Link preview
+
+`node scripts/make_preview.mjs` draws [maps/preview.png](maps/preview.png), the picture shown when a link to the site is shared. Run it again after loading new results, and commit the file.
 
 ## Add or update results
 
