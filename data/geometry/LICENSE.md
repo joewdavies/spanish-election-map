@@ -6,6 +6,8 @@ Obra derivada de las unidades administrativas del [Instituto Geográfico Naciona
 
 `placenames.csv` holds the Spanish places of Eurostat's [euronym](https://github.com/eurostat/euronym) (version 3, 50 m resolution), retrieved on 30 November 2026: place names © EuroGeographics, under the [EuroGeographics Open Data Licence](https://www.mapsforeurope.org/licence).
 
+`population.json` holds the populated cells of Spain in Eurostat's [1 km grid of the 2021 census](https://ec.europa.eu/eurostat/web/gisco/geodata/population-distribution/population-grids) (source: Eurostat, Census 2021 population grid), retrieved on 30 November 2026, each given to a municipality ([scripts/build_population.py](../../scripts/build_population.py)). The dot density map places its dots by them.
+
 es-atlas is distributed under the licence below.
 
 ```

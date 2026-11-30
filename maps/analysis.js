@@ -778,9 +778,11 @@ const DOT_GROUPS = [
 function dotsView(context) {
     const { results, parties, geometry, legend, symbolLayers } = context
     const phone = onPhone()
-    // far: the whole country; near: from three times the size, where there is room for eight times as many dots
-    const far = { perDot: phone ? 5000 : 2000, size: phone ? 1.35 : 1.8 }
-    const near = { perDot: phone ? 500 : 250, size: far.size, from: 3 }
+    // far: the whole country; near: from three times the size, where there is room for several times as many dots
+    // spread: how far from its kilometre cell a dot may fall, in cells. From afar a town of a few cells would be one
+    // blot, with its dots on one another: they are given more room, which closer in they no longer need
+    const far = { perDot: phone ? 2000 : 1000, size: phone ? 1.7 : 2.4, spread: 5 }
+    const near = { perDot: phone ? 500 : 250, size: far.size, from: 3, spread: 1.6 }
     const grouped = new Set(DOT_GROUPS.flatMap((g) => g.parties || []))
     const groups = DOT_GROUPS.map((g) => {
         const own = parties.filter((p) => (g.parties ? g.parties.includes(p.id) : !grouped.has(p.id)))
@@ -789,9 +791,25 @@ function dotsView(context) {
     }).filter((g) => g.parties.length)
     const colors = Object.fromEntries(groups.map((g) => [g.id, g.color]))
     const areas = [...geometry.regions].filter((f) => results.has(f.id)).sort((a, b) => (a.id < b.id ? -1 : 1))
-    const scatter = (perDot) =>
-        eurostatmap.dotDensity(areas, (f) => Object.fromEntries(groups.map((g) => [g.id, d3.sum(g.parties, (id) => results.get(f.id).votes[id] || 0)])), { perDot, batches: 8 }).features
-    const features = scatter(far.perDot)
+    // dots go where people live: to the cells of a 1 km grid of the census, in proportion to their inhabitants
+    const places = (spread) => (f) => {
+        // (a municipality drawn within the one it was divided from brings its cells with it)
+        const codes = [f.id, ...context.merged.filter((code) => SPLITS[code] === f.id)]
+        return codes.flatMap((code) => {
+            const cells = context.population[code] || []
+            return d3.range(0, cells.length, 3).map((i) => {
+                const lon = cells[i] / 1000
+                const lat = cells[i + 1] / 1000
+                const [x, y] = geometry.project([lon, lat])
+                // a kilometre in the picture there (the boxes have their own scales)
+                const [east] = geometry.project([lon + 1 / (111.32 * Math.cos((lat * Math.PI) / 180)), lat])
+                return { x, y, size: spread * Math.abs(east - x), weight: cells[i + 2] }
+            })
+        })
+    }
+    const votesOf = (f) => Object.fromEntries(groups.map((g) => [g.id, d3.sum(g.parties, (id) => results.get(f.id).votes[id] || 0)]))
+    const scatter = ({ perDot, spread }) => eurostatmap.dotDensity(areas, votesOf, { perDot, batches: 16, places: places(spread) }).features
+    const features = scatter(far)
     const land = symbolLayers().find((l) => l.id === 'regions')
     const layers = symbolLayers().flatMap((l) =>
         l.id !== 'regions'
@@ -804,7 +822,7 @@ function dotsView(context) {
     )
     const amount = (perDot) => formatNumber(perDot)
     const subtitle = (perDot) =>
-        t(`One dot for every ${amount(perDot)} votes, placed at random within its municipality`, `Un punto por cada ${amount(perDot)} votos, colocado al azar dentro de su municipio`)
+        t(`One dot for every ${amount(perDot)} votes, placed where people live in its municipality`, `Un punto por cada ${amount(perDot)} votos, colocado donde vive la gente de su municipio`)
     const legendTitle = (perDot) => t(`One dot: ${amount(perDot)} votes`, `Un punto: ${amount(perDot)} votos`)
 
     let map
@@ -818,7 +836,7 @@ function dotsView(context) {
             nearDots = layer.append('g').attr('class', 'near')
             nearDots
                 .selectAll('path')
-                .data(scatter(near.perDot))
+                .data(scatter(near))
                 .join('path')
                 // a line of no length for each dot
                 .attr('d', (f) => f.geometry.coordinates.map(([[x, y]]) => `M${x.toFixed(1)},${y.toFixed(1)}h0`).join(''))

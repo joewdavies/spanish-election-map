@@ -24,7 +24,7 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 <td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=swing"><img src="docs/images/change.webp" alt="An arrow per province showing the swing between PSOE and PP"></a><br><b>Swing arrows</b></td>
 </tr>
 <tr>
-<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&amp;map=dots"><img src="docs/images/dots.webp" alt="Dots standing for votes, coloured by party, scattered within each municipality"></a><br><b>Dot map of votes</b></td>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&amp;map=dots"><img src="docs/images/dots.webp" alt="Dots standing for votes, coloured by party, where people live in each municipality"></a><br><b>Dot map of votes</b></td>
 <td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&amp;map=faded"><img src="docs/images/faded.webp" alt="Municipalities coloured by the winning party, paler where few voters live in each square kilometre"></a><br><b>Winners faded by voter density</b></td>
 </tr>
 </table>
@@ -39,7 +39,7 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 | [Support for one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | choropleth on a continuous scale | all |
 | [Turnout](https://joewdavies.github.io/spanish-election-map/maps/?map=turnout) | choropleth on a continuous scale, from 60% to 90% in every election; or its change since the previous one | all |
 | [Winners where people live](https://joewdavies.github.io/spanish-election-map/maps/?map=faded) | categorical choropleth, paler where there are few voters per km² ("value by alpha") | all |
-| [Where the votes are](https://joewdavies.github.io/spanish-election-map/maps/?map=dots) | dot density: one dot for every 2,000 votes (250 zoomed in), placed at random within its municipality; the parties of the regions share one colour | municipalities |
+| [Where the votes are](https://joewdavies.github.io/spanish-election-map/maps/?map=dots) | dot density: one dot for every 1,000 votes (250 zoomed in; 2,000 and 500 on phones), placed where people live in its municipality; the parties of the regions share one colour | municipalities |
 | [PP, PSOE and Vox compared](https://joewdavies.github.io/spanish-election-map/maps/?map=blend) | ternary choropleth: the balance of PP, PSOE and Vox compared with the average place, in the parties' own colours | all |
 | [Vote split across the land](https://joewdavies.github.io/spanish-election-map/maps/?map=stripes) | each area filled with stripes as wide as each party's share | all |
 | [How the vote split](https://joewdavies.github.io/spanish-election-map/maps/?map=striped) | proportional symbols: circle area follows the votes cast, stripe areas the parties' shares | all |
@@ -86,6 +86,7 @@ Striped circles and pie charts can be drawn in place or as Dorling cartograms. E
 - **Usansolo**, split from Galdakao since the 2023 election, is added from IGN's features API. Where an election has no separate figures for it, the two are drawn as one ([details](data/geometry/LICENSE.md)).
 - **Ceuta and Melilla** use more detailed IGN outlines, since they are enlarged ([data/geometry/cities.json](data/geometry/cities.json)).
 - **Place names** shown on zooming in are the Spanish places of Eurostat's [euronym](https://github.com/eurostat/euronym), © EuroGeographics.
+- **Where people live**, for the dot density map: Eurostat's 1 km population grid of the 2021 census (source: Eurostat), given to municipalities by [scripts/build_population.py](scripts/build_population.py). Each dot goes to a grid cell in proportion to its inhabitants, with some spread when seen from afar.
 - Gibraltar is left out. Areas numbered 53xxx are lands shared between municipalities, with no results of their own.
 
 ### Symbols

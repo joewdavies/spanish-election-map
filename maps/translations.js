@@ -194,7 +194,7 @@ const TRANSLATED_PATTERNS = [
     [/^General election, (\d+) (\w+) (\d{4})$/, (m, d, month, y) => [`Parlamentswahl vom ${d}. ${MONTHS[month]?.[0] || month} ${y}`, `Élections générales du ${d} ${MONTHS[month]?.[1] || month} ${y}`]],
     [/^more (.+) than average$/, (m, p) => [`mehr ${p} als im Durchschnitt`, `plus de ${p} que la moyenne`]],
     [/^(.+) share$/, (m, p) => [`Anteil ${p}`, `Part ${p}`]],
-    [/^One dot for every (.+) votes, placed at random within its municipality$/, (m, n) => [`Ein Punkt je ${n} Stimmen, zufällig innerhalb der Gemeinde gesetzt`, `Un point pour ${n} voix, placé au hasard dans sa commune`]],
+    [/^One dot for every (.+) votes, placed where people live in its municipality$/, (m, n) => [`Ein Punkt je ${n} Stimmen, dort in der Gemeinde, wo Menschen wohnen`, `Un point pour ${n} voix, là où l’on habite dans sa commune`]],
     [/^One dot: (.+) votes$/, (m, n) => [`Ein Punkt: ${n} Stimmen`, `Un point : ${n} voix`]],
 ]
 

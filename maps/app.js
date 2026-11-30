@@ -297,13 +297,15 @@ async function main() {
 
     const load = (m, year) => fetchCsv(`../data/results/${year}/${level}.csv?v=${encodeURIComponent(m.generated)}`)
     const compared = MAPS[drawn].needs === 'previous'
-    const [topology, outlines, rows, previousRows, comparison] = await Promise.all([
+    const [topology, outlines, rows, previousRows, comparison, population] = await Promise.all([
         fetchJson('../data/geometry/spain.topojson'),
         fetchJson('../data/geometry/cities.json'),
         load(meta, election),
         // the earlier election: for the maps of change, and beside the results in tooltips
         previousMeta?.levels.includes(level) ? load(previousMeta, previousElection) : null,
         previousMeta ? fetchJson('../config/comparison.json') : null,
+        // where people live within each municipality: for the dots
+        drawn === 'dots' ? fetchJson('../data/geometry/population.json') : null,
     ])
     // a new municipality is drawn within the old one unless every election on the map has figures for it
     const has = (records, code) => records.some((r) => r.code === code && +r.valid_votes)
@@ -335,7 +337,7 @@ async function main() {
     const unmapped = [...results.keys()].filter((code) => !names.has(code))
     if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
 
-    const view = { meta, type: drawn, comparing, swiping, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison }
+    const view = { meta, type: drawn, comparing, swiping, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison, population, merged }
     // draw once out of sight to learn the size of the legend, then fit the map around it. The
     // shaded legend is the larger one: measuring it keeps the map in place when the shading is switched on or off
     // The legend depends on the results, not on the shapes: of 8,000 municipalities, the draft only needs those which
@@ -571,7 +573,7 @@ function tooltipFunction(results, resultsOf) {
     }
 }
 
-function draw({ meta, type, comparing, swiping, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison, obstacles, draft }) {
+function draw({ population, merged, meta, type, comparing, swiping, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison, obstacles, draft }) {
     const municipal = level === 'municipalities'
     const symbols = MAPS[type].symbols
     const codes = parties.map((p) => p.id)
@@ -678,7 +680,7 @@ function draw({ meta, type, comparing, swiping, level, parties, party, dorling, 
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
         const left = narrow ? 0 : obstacles ? obstacles[0].x1 : 315
-        const context = { shaded, joined: params.get('joined') !== '0', signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
+        const context = { population, merged, shaded, joined: params.get('joined') !== '0', signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison && MAPS[type].needs === 'previous') {
