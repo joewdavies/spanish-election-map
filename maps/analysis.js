@@ -526,6 +526,9 @@ function fadedView(context) {
     }
 }
 
+// parties to the left of the political centre, for maps which set the two sides apart
+const LEFT_WING = new Set(['psoe', 'sumar', 'fa', 'podemos', 'compromis', 'upc', 'adelante', 'erc', 'bildu', 'erc_bildu', 'bng'])
+
 /**
  * Party strongholds as small multiples: for each of the largest parties, the same Demers cartogram (a square per
  * area, sized by its votes, near where it is) shaded by that party's share. Shows where each party's votes come from.
@@ -533,11 +536,15 @@ function fadedView(context) {
 function multiplesView(context) {
     const { results, parties, geometry, names, level, width, height, scale } = context
     const total = (id) => d3.sum(parties, (p) => results.get(id)?.votes[p.id] || 0)
-    const shown = parties
+    const largestFour = parties
         .filter((p) => p.id !== 'other')
         .map((p) => ({ ...p, votes: d3.sum([...results.values()], (r) => r.votes[p.id] || 0) }))
         .sort((a, b) => b.votes - a.votes)
         .slice(0, 4)
+    // two columns: the parties of the left in the left one and those of the right in the right one, the larger above.
+    // In one column (a phone), simply the largest first
+    const [left, right] = [true, false].map((side) => largestFour.filter((p) => LEFT_WING.has(p.id) === side))
+    const shown = scale < 1 || left.length !== right.length ? largestFour : left.flatMap((p, i) => [p, right[i]])
 
     // where each area is on the mainland's projection. The territories drawn in boxes elsewhere are put south-west
     // (the Canary Islands) and south (Ceuta and Melilla) of the peninsula
@@ -585,8 +592,12 @@ function multiplesView(context) {
         const low = 5 * Math.floor(d3.quantileSorted(shares, 0.04) / 5)
         const high = Math.max(low + 6, 5 * Math.ceil(d3.quantileSorted(shares, 0.96) / 5))
         const thresholds = d3.range(1, 6).map((i) => low + (i * (high - low)) / 6)
-        const ramp = d3.interpolateLab(d3.interpolateLab('#ffffff', party.color)(0.1), d3.interpolateLab(party.color, '#000000')(0.18))
-        for (let i = 0; i < 6; i++) fills[`${party.id}-${i}`] = ramp(i / 5)
+        // from a pale tint to the party's own colour, and for the highest class one step deeper in the same hue: mixed
+        // with black, a light colour such as coral would turn brown
+        const { h, c, l } = d3.hcl(party.color)
+        const ramp = d3.piecewise(d3.interpolateLab, [d3.interpolateLab('#ffffff', party.color)(0.12), party.color, d3.hcl(h, c, l - 14).formatHex()])
+        // (the colour itself is the fifth of the six classes)
+        for (let i = 0; i < 6; i++) fills[`${party.id}-${i}`] = ramp(i < 5 ? i / 8 : 1)
 
         const move = (c) => (typeof c[0] === 'number' ? [c[0] + left, c[1] + upper + header] : c.map(move))
         for (const square of layout.squares) {
