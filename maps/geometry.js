@@ -44,16 +44,19 @@ const NARROW = 700
 
 /** The boxes of the territories drawn apart, side by side along the bottom, narrower where the picture is. */
 const insetFrames = (height, width = 1130) => {
-    const needed = d3.sum(INSETS, (inset) => inset.width) + INSET_GAP * (INSETS.length - 1)
+    // on a phone the boxes are all as low as one another, and the islands' narrower: the map needs the room
+    const phone = document.documentElement.classList.contains('narrow')
+    const widthOf = (inset) => (phone && inset.width > 100 ? 210 : inset.width)
+    const needed = d3.sum(INSETS, widthOf) + INSET_GAP * (INSETS.length - 1)
     const scale = Math.min(1, (width - 2 * PADDING) / needed)
     const fit = Math.max(scale, 0.75)
     let x = PADDING
     return INSETS.map((inset) => {
         // all along one bottom line
-        const boxHeight = Math.round((inset.height || 130) * fit)
+        const boxHeight = Math.round((phone ? 72 : inset.height || 130) * fit)
         // below them the source: one line, or three on a phone
-        const below = document.documentElement.classList.contains('narrow') ? 58 : 30
-        const frame = { x, y: height - below - boxHeight, width: inset.width * scale, height: boxHeight }
+        const below = phone ? 58 : 30
+        const frame = { x, y: height - below - boxHeight, width: widthOf(inset) * scale, height: boxHeight }
         x += frame.width + INSET_GAP * scale
         return frame
     })
@@ -142,11 +145,13 @@ function makeProjection(featureCollection, width, height, obstacles) {
                 : d3.geoMercator().rotate([-d3.geoCentroid(collection)[0], 0])
         projection.scale(main.scale()).translate([0, 0])
         const [[x0, y0], [x1, y1]] = d3.geoPath(projection).bounds(collection)
-        const room = { width: frame.width - 14, height: frame.height - (i ? CITY_TITLE + 8 : 16) }
+        // (on a phone the islands' box is as low as the others, and keeps the same room for its title)
+        const titled = i > 0 || document.documentElement.classList.contains('narrow')
+        const room = { width: frame.width - 14, height: frame.height - (titled ? CITY_TITLE + 8 : 16) }
         const fit = Math.min(room.width / (x1 - x0), room.height / (y1 - y0))
         projection.scale(main.scale() * (i === 0 ? Math.min(1, fit) : fit))
         const [[a, b], [c, d]] = d3.geoPath(projection).bounds(collection)
-        const middle = frame.y + (i ? (frame.height + CITY_TITLE - 2) / 2 : frame.height / 2)
+        const middle = frame.y + (titled ? (frame.height + CITY_TITLE - 2) / 2 : frame.height / 2)
         projection.translate([frame.x + frame.width / 2 - (a + c) / 2, middle - (b + d) / 2])
         return projection
     })

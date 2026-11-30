@@ -3,8 +3,20 @@
 // prepared by app.js and returns { mapType, layers, setup(map) }, with an optional tooltip.
 
 /** Stacked lines of a name, centred on x, the block's middle at y. `kind` sets the size of the letters. */
-const nameLabels = (id, x, y, lineHeight, kind = '') =>
-    provinceName(id).map((text, i, lines) => ({ text, x, y, class: `cell ${kind}`.trim(), dy: 4 + (i - (lines.length - 1) / 2) * lineHeight }))
+// on a phone the cells of cartograms are too small for full names: one short line there
+const onPhone = () => document.documentElement.classList.contains('narrow')
+const nameLines = (id) => (onPhone() ? 1 : provinceName(id).length)
+
+/** A province name cut to fit a width in pixels, in the small type of phone cartograms. */
+function shortenedName(id, width) {
+    measuring ||= document.createElement('canvas').getContext('2d')
+    measuring.font = 'bold 8px Arial, Helvetica, sans-serif'
+    const name = provinceName(id).join(' ').replace('- ', '')
+    return fittedName(name, (text) => measuring.measureText(text).width <= width) || name.slice(0, 3)
+}
+
+const nameLabels = (id, x, y, lineHeight, kind = '', room = 31) =>
+    (onPhone() ? [shortenedName(id, room)] : provinceName(id)).map((text, i, lines) => ({ text, x, y, class: `cell ${kind}`.trim(), dy: 4 + (i - (lines.length - 1) / 2) * lineHeight }))
 
 let measuring
 /** Width in pixels of a name written in a square. */
@@ -179,7 +191,8 @@ function cellLayout(context, count, size, shape, gap) {
     const groups = [-1, ...INSETS.keys()].map((index) => {
         const members = regions.filter((r) => insetOf(r.id, 'provinces') === index)
         const top = document.documentElement.classList.contains('key-above') ? 6 : 70
-        let extent = [[context.left + half, top + half], [width - half - 4, height - half - 4]]
+        // (on a phone the zoom buttons stand at the right)
+        let extent = [[context.left + half, top + half], [width - half - (onPhone() ? 48 : 4), height - half - 4]]
         if (index >= 0) {
             const [[x0, y0], [x1, y1]] = path.bounds(geometry.frame[index])
             // a city has one region: its cells are made apart and put in the middle of its box, under the title
@@ -189,7 +202,7 @@ function cellLayout(context, count, size, shape, gap) {
                 const made = eurostatmap.cellCartogram(members.map((r) => ({ ...r, x: 0, y: 0 })), { size: fits, shape, gap })
                 return moveCells(made, (x0 + x1) / 2, (y0 + CITY_TITLE + y1) / 2)
             }
-            extent = [[x0 + half + 3, y0 + half + 3], [x1 - half - 3, y1 - half - 3]]
+            extent = [[x0 + half + 3, y0 + (onPhone() ? CITY_TITLE - 2 : 0) + half + 3], [x1 - half - 3, y1 - half - 3]]
         }
         return eurostatmap.cellCartogram(members, { size, shape, gap, extent })
     })
@@ -258,8 +271,8 @@ function tileView(context) {
     // each name sits right above its circle, and the two are centred in the tile together. So the circles' radii are
     // needed here: eurostat-map sizes them by area between the smallest and the largest total
     // without names (a phone) the circles can take more of their tiles
-    const range = context.scale < 1 ? [3, size * 0.45] : [6, 26]
-    const lineHeight = 12
+    const range = context.scale < 1 ? [2.5, size * 0.3] : [6, 26]
+    const lineHeight = onPhone() ? 9 : 12
     const total = (id) => d3.sum(codes, (code) => results.get(id)?.votes[code] || 0)
     const radius = d3.scaleSqrt().domain(d3.extent(cells, (c) => total(c.properties.region))).range(range)
     const nameAt = []
@@ -269,7 +282,7 @@ function tileView(context) {
     const tiles = cells.map((c) => {
         const id = c.properties.region
         const [x, y] = centers.get(id)
-        const nameHeight = provinceName(id).length * lineHeight
+        const nameHeight = nameLines(id) * lineHeight
         const r = radius(total(id))
         const top = insetOf(id, 'provinces') < 1 ? y - (nameHeight + 2 + 2 * r) / 2 : y - nameHeight - 2 - r
         // Ceuta and Melilla are named by their boxes
@@ -340,7 +353,7 @@ function contiguousView(context) {
     const resized = geometry.frame.flatMap((frame, index) => {
         const members = geometry.regions.filter((f) => insetOf(f.id, context.level) === index)
         const [[fx0, fy0], [fx1, fy1]] = path.bounds(frame)
-        const top0 = fy0 + (index ? CITY_TITLE : 0)
+        const top0 = fy0 + (index || onPhone() ? CITY_TITLE : 0)
         const slot = (fx1 - fx0) / (members.length || 1)
         const wanted = members.map((f) => {
             const factor = Math.sqrt((areaPerVote * value(f)) / path.area(f)) || 1
@@ -378,7 +391,7 @@ function contiguousView(context) {
             } else {
                 context.mapLabels.push(...nameAt.filter(([id]) => insetOf(id, context.level) < 0).map(([id, [x, y]]) => ({ text: shortName(context.names.get(id)), x, y, class: 'cell', dy: 3.5, background: true })))
             }
-            map.legend({ ...legend, title: t('Winner', 'Ganador'), order: categories, noData: false })
+            map.legend({ ...legend, title: t('Winner', 'Ganador'), order: context.byVotes(categories), noData: false })
         },
     }
 }
@@ -419,10 +432,11 @@ function blendColourTooltip(level, labels) {
 function blendView(context) {
     const { values, legend, backgroundLayers, parties, level } = context
     const trio = ['psoe', 'vox', 'pp'].map((id) => parties.find((p) => p.id === id)).filter(Boolean)
+    const named = context.byVotes(trio.map((p) => p.id)).map((id) => trio.find((p) => p.id === id))
     return {
         mapType: 'trivariateChoropleth',
         layers: backgroundLayers(),
-        subtitle: `${t('Blend of', 'Mezcla de')} ${trio.map((p) => p.label).join(', ')}: ${
+        subtitle: `${t('Blend of', 'Mezcla de')} ${named.map((p) => p.label).join(', ')}: ${
             {
                 municipalities: t('colour shows their balance compared with the average municipality', 'el color indica su equilibrio frente al municipio medio'),
                 provinces: t('colour shows their balance compared with the average province', 'el color indica su equilibrio frente a la provincia media'),
@@ -434,8 +448,15 @@ function blendView(context) {
             map.ternaryCodes(trio.map((p) => p.id))
             // each corner of the triangle is the party's own colour, as on the other maps
             map.ternarySettings({ colors: trio.map((p) => p.color), neutralColor: '#e2e2e2', spread: 1.4, breaks: 5 })
-            const lines = [
-                ...trio.map((p) => `<tspan fill="${p.color}" font-weight="bold">■</tspan> ${t(`more ${p.label} than average`, `más ${p.label} que la media`)}`),
+            // on a phone, the same said in two lines
+            const phone = document.documentElement.classList.contains('narrow')
+            const square = (p) => `<tspan fill="${p.color}" font-weight="bold">■</tspan> ${p.label}`
+            const short = [
+                `${named.map(square).join('  ')}${t(': more than average', ': más que la media')}`,
+                t('Greyer: nearer the average (●). Tap a triangle.', 'Más gris: cerca de la media (●). Toque un triángulo.'),
+            ]
+            const lines = phone ? short : [
+                ...named.map((p) => `<tspan fill="${p.color}" font-weight="bold">■</tspan> ${t(`more ${p.label} than average`, `más ${p.label} que la media`)}`),
                 t('Greyer: closer to the average', 'Más gris: más cerca de la media'),
                 `<tspan fill="#000000">●</tspan> ${t('The black dot: the average', 'El punto negro: la media')}`,
                 matchMedia('(hover: none)').matches ? t('Tap a small triangle to see', 'Toque un triángulo pequeño') : t('Hover a small triangle to see', 'Pase el ratón por un triángulo'),
@@ -446,8 +467,8 @@ function blendView(context) {
                 title: t('Which party stands out?', '¿Qué partido destaca?'),
                 subtitle: lines.map((line, i) => `<tspan x="10" dy="${i ? '1.35em' : '0.4em'}">${line}</tspan>`).join(''),
                 width: 272,
-                height: 330,
-                padding: { top: 120, right: 44, bottom: 40, left: 44 },
+                height: phone ? 250 : 330,
+                padding: { top: phone ? 40 : 120, right: 44, bottom: 40, left: 44 },
                 labels: trio.map((p, i) => (i ? `${t(`${p.label} share`, `% ${p.label}`)} →` : `← ${t(`${p.label} share`, `% ${p.label}`)}`)),
                 labelPosition: 'edge',
                 showLines: true,
@@ -487,7 +508,7 @@ function fadedView(context) {
             })
             map.statData().setData(values((r) => r.winner))
             map.statData('shade').setData(values((r) => r.valid))
-            map.legend({ ...legend, title: t('Winner', 'Ganador'), order: categories })
+            map.legend({ ...legend, title: t('Winner', 'Ganador'), order: context.byVotes(categories) })
         },
     }
 }
@@ -638,7 +659,7 @@ function tileSeatsView(context) {
     const seatsOf = (id) => parties.flatMap((p) => Array(results.get(id)?.seats?.[p.id] || 0).fill(p.id))
     const most = d3.max(cells, (c) => seatsOf(c.properties.region).length)
     // the same dot everywhere, so that the area of dots follows the number of seats
-    const lineHeight = 12
+    const lineHeight = onPhone() ? 9 : 12
     // as many columns as leave the largest dots which still fit under a one-line name
     const fitting = (columns) => Math.min(9.5 * context.scale, (size - 6) / columns, (size - 6 - lineHeight - 3) / Math.ceil(most / columns))
     const columns = d3.range(4, 12).reduce((best, c) => (fitting(c) > fitting(best) ? c : best), 4)
@@ -652,7 +673,7 @@ function tileSeatsView(context) {
         const seats = seatsOf(id)
         const [x, y] = centers.get(id)
         const named = insetOf(id, 'provinces') < 1
-        const nameHeight = named ? provinceName(id).length * lineHeight : 0
+        const nameHeight = named ? nameLines(id) * lineHeight : 0
         const rows = Math.ceil(seats.length / columns)
         const top = y - (nameHeight + 3 + rows * step) / 2
         if (named) nameAt.push([id, x, top + nameHeight / 2])

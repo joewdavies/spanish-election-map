@@ -72,7 +72,10 @@ async function prepare({ election, lang, width, height, smallest }) {
             return [r.code, total ? votes.map((v) => v / total) : null]
         })
     )
-    const striped = candidacies.filter((q, i) => [...shares.values()].some((s) => s?.[i] > 0))
+    // legends list the major parties first: by their votes in the whole country, the others and ties last
+    const national = (q) => (q.id === 'tie' ? -2 : q.id === 'other' ? -1 : d3.sum(rows, (r) => +r[q.id] || 0))
+    const byVotes = (list) => [...list].sort((a, b) => national(b) - national(a))
+    const striped = byVotes(candidacies.filter((q, i) => [...shares.values()].some((s) => s?.[i] > 0)))
     const origin = document.querySelector('#map').getBoundingClientRect()
     const scale = origin.width / width
 
@@ -142,7 +145,7 @@ async function prepare({ election, lang, width, height, smallest }) {
     })
     const frames = insetFrames(height)
     const won = new Set(winner.values())
-    const present = parties.filter((q) => won.has(q.id))
+    const present = byVotes(parties.filter((q) => won.has(q.id)))
 
     const status = meta.status === 'provisional' ? `${es ? 'Resultados provisionales' : 'Provisional results'} (${new Date(meta.asOf || meta.generated).toLocaleString(es ? 'es-ES' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Madrid' })}). ` : ''
     const text = {

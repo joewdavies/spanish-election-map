@@ -12,7 +12,7 @@ const narrow = available > 0 && (available < NARROW || (touch && available < 102
 const sideways = narrow && innerHeight < 500 && innerWidth > innerHeight
 const WIDTH = narrow ? Math.max(320, sideways ? Math.min(available, Math.round(innerHeight * 1.5)) : available) : 1130
 document.documentElement.classList.toggle('sideways', sideways)
-let HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 156 : 840
+let HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 124 : 840
 // cells shrink with the picture; symbols less, or the small ones would vanish
 const SCALE = narrow ? Math.min(1, WIDTH / 800) : 1
 const SYMBOL_SCALE = narrow ? Math.max(0.7, SCALE) : 1
@@ -129,7 +129,7 @@ async function main() {
     document.documentElement.classList.toggle('key-above', keyAbove)
     if (narrow && !keyAbove) HEIGHT += 62
     if (narrow && type === 'multiples') HEIGHT = 122 + 4 * Math.round(WIDTH * 0.92)
-    const showNames = params.has('names') ? params.get('names') === '1' : named && !narrow
+    const showNames = params.get('names') !== '0'
 
     setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded })
     drawViewList(available, type)
@@ -238,6 +238,9 @@ async function main() {
     }
 }
 
+/** Where the zoom buttons go on a phone: at the right, above the boxes of the cities. */
+const zoomButtonsAt = () => [WIDTH - 46, insetFrames(HEIGHT, WIDTH)[2].y - 128]
+
 /** The rectangles of the legend, the Canary Islands box and the footnote, with some room around them. */
 async function measureObstacles(view) {
     const visible = document.getElementById('map')
@@ -263,6 +266,11 @@ async function measureObstacles(view) {
     })
     for (const inset of insetFrames(HEIGHT, WIDTH)) {
         rectangles.push({ x0: inset.x - room, y0: inset.y - room, x1: inset.x + inset.width + room, y1: inset.y + inset.height + room })
+    }
+    // on a phone the zoom buttons stand on the map too
+    if (narrow) {
+        const [x, y] = zoomButtonsAt()
+        rectangles.push({ x0: x - 4, y0: y - 4, x1: WIDTH, y1: y + 124 })
     }
     draft.closest('.em-map-wrapper')?.remove()
     draft.remove()
@@ -383,14 +391,14 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     const colors = Object.fromEntries(parties.map((p) => [p.id, p.color]))
     const labels = Object.fromEntries(parties.map((p) => [p.id, p.label]))
 
-    // the parties which won somewhere, in their order. A phone shows the start of its key only: there the parties come
-    // by how much they stand for, those of most places first, and in the key of the symbols, of most votes
-    const won = d3.rollup([...results.values()], (list) => list.length, (r) => r.winner)
-    const winners = [...codes, 'tie'].filter((id) => won.has(id))
-    if (narrow) winners.sort((a, b) => won.get(b) - won.get(a))
+    // every legend lists the major parties first: by their votes in the whole country, then the others and ties
     const votes = Object.fromEntries(codes.map((id) => [id, d3.sum([...results.values()], (r) => r.votes[id] || 0)]))
-    const listed = narrow ? [...codes].sort((a, b) => (a === 'other') - (b === 'other') || votes[b] - votes[a]) : codes
-    const inKeyOrder = (object) => Object.fromEntries(listed.map((id) => [id, object[id]]))
+    const rank = (id) => (id === 'tie' ? 2 : id === 'other' ? 1 : 0)
+    const byVotes = (ids) => [...ids].sort((a, b) => rank(a) - rank(b) || (votes[b] || 0) - (votes[a] || 0))
+    const inKeyOrder = (object) => Object.fromEntries(byVotes(codes).map((id) => [id, object[id]]))
+    // the parties which won somewhere
+    const won = new Set([...results.values()].map((r) => r.winner))
+    const winners = byVotes([...codes, 'tie'].filter((id) => won.has(id)))
 
     // region values: { id: value }, ':' where a region has no result
     const values = (fn) => Object.fromEntries(geometry.regions.map((f) => [f.id, results.has(f.id) ? fn(results.get(f.id)) : ':']))
@@ -429,8 +437,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     const mapLabels = insetFrames(HEIGHT, WIDTH).map((frame, i) => ({
         text: t(...INSETS[i].name),
         x: frame.x + (i ? 6 : 7),
-        y: frame.y + (i ? 21 : 27),
-        class: i ? 'city-title' : 'inset-title',
+        y: frame.y + 21,
+        class: 'city-title',
     }))
 
     // the further views of analysis.js bring their own geometry layers and settings
@@ -438,7 +446,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
         const left = narrow ? 0 : obstacles ? obstacles[0].x1 : 315
-        const context = { inKeyOrder, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG === 'es' ? { labelFormatter: compactSpanish } : {}) } }
+        const context = { byVotes, inKeyOrder, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG === 'es' ? { labelFormatter: compactSpanish } : {}) } }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison && MAPS[type].needs === 'previous') {
@@ -547,6 +555,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
                 compact: on,
                 title: on ? t('% of valid votes', '% de votos válidos') : undefined,
                 shades: on ? undefined : (color) => [color],
+                ...(narrow && !on ? { swatchWidth: 14, swatchHeight: 14 } : {}),
                 colors: { ...colors, tie: '#444444' },
                 labels: { ...labels, tie: t('Tie', 'Empate') },
                 order: winners,
@@ -592,7 +601,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
 
     // on a phone the zoom buttons are on the map, over the sea at its right, above the boxes of the islands and cities
     // (there they go with the map when the page scrolls)
-    if (narrow) map.zoomButtonsPosition([WIDTH - 46, insetFrames(HEIGHT, WIDTH)[2].y - 132]).footnotePosition([10, HEIGHT - 36])
+    if (narrow) map.zoomButtonsPosition(zoomButtonsAt()).footnotePosition([10, HEIGHT - 36])
 
     if (draft) {
         // at its full size: a draft which shrinks to fit its place has no size at all in some browsers, being nowhere
@@ -617,10 +626,11 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     // hidden where they would collide with each other or with the legend, and shown again on zooming in
     if (cities) mapLabels.push(...cities)
     // cell cartograms keep every name; elsewhere names which would collide are hidden until the reader zooms in
-    map.labels({ labels: mapLabels, halos: true, backgroundFill: 'rgba(255, 255, 255, 0.92)', backgroundBorderRadius: 2, hideOverlapping: !['seats', 'tiles', 'tileseats', 'multiples'].includes(type) })
+    map.labels({ labels: mapLabels, halos: true, backgroundFill: 'rgba(255, 255, 255, 0.92)', backgroundBorderRadius: 2, // (on a phone the seat cartogram has no room for every name)
+        hideOverlapping: !['seats', 'tiles', 'tileseats', 'multiples'].includes(type) || (narrow && type === 'seats') })
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, resultsOf)
     const subject = type === 'share' ? `share-${party.id}` : [type, params.get('measure')].filter(Boolean).join('-')
-    const nameParts = () => [meta.election, subject, level, dorling && type !== 'dorling' ? 'dorling' : '', isShaded(type) ? 'shaded' : '', cities && params.get('names') === '1' ? 'names' : '']
+    const nameParts = () => [meta.election, subject, level, dorling && type !== 'dorling' ? 'dorling' : '', isShaded(type) ? 'shaded' : '', cities && params.get('names') !== '0' ? 'names' : '']
     map.onBuild(() => {
         symbolShifts = view?.symbolShifts
         showMapNames(showNames)

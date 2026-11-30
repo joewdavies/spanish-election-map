@@ -31,7 +31,7 @@ try {
         if (!file.startsWith(root) || !fs.existsSync(file)) return route.fulfill({ status: 404 })
         route.fulfill({ body: fs.readFileSync(file), contentType: types[path.extname(file)] || 'application/json' })
     })
-    await page.goto('http://maps.local/maps/index.html?map=winner&lang=es')
+    await page.goto('http://maps.local/maps/index.html?map=winner&lang=es&names=0')
     await page.waitForFunction(() => document.querySelector('#export') && !document.querySelector('#export').disabled, null, { timeout: 60000 })
     // the map alone, framed to the picture's shape; the source is credited in a corner
     const area = await page.evaluate(() => {
