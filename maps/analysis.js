@@ -442,7 +442,10 @@ function blendView(context) {
     return {
         mapType: 'trivariateChoropleth',
         layers: backgroundLayers(),
-        subtitle: `${t('Blend of', 'Mezcla de')} ${named.map((p) => p.label).join(', ')}: ${
+        // (a phone has no room for the long explanation: the legend gives it)
+        subtitle: onPhone()
+            ? t('Which of the three stands out', 'Cuál de los tres destaca')
+            : `${t('Blend of', 'Mezcla de')} ${named.map((p) => p.label).join(', ')}: ${
             {
                 municipalities: t('colour shows their balance compared with the average municipality', 'el color indica su equilibrio frente al municipio medio'),
                 provinces: t('colour shows their balance compared with the average province', 'el color indica su equilibrio frente a la provincia media'),
@@ -564,7 +567,8 @@ function multiplesView(context) {
 
     // panels, two by two, or one under another on a narrow picture
     const columns = scale < 1 ? 1 : 2
-    const top = 70
+    // below the titles, which take more lines on a phone
+    const top = onPhone() ? 92 : 70
     const header = 40
     const panel = { width: width / columns, height: (height - top - 24) / Math.ceil(shown.length / columns) }
     const area = { width: panel.width - 40, height: panel.height - header - 14 }
@@ -625,10 +629,9 @@ function multiplesView(context) {
         noBoxes: true,
         hoverColor: false,
         layers: [{ id: 'demers', class: 'regions demers', statisticalRegions: true, features }],
-        subtitle: t(
-            'Square area shows the votes cast; shade shows the share of each party',
-            'La superficie de cada cuadrado indica los votos emitidos y el tono, el porcentaje de cada partido'
-        ),
+        subtitle: onPhone()
+            ? t('Size: votes cast. Shade: share', 'Tamaño: votos. Tono: porcentaje')
+            : t('Square area shows the votes cast; shade shows the share of each party', 'La superficie de cada cuadrado indica los votos emitidos y el tono, el porcentaje de cada partido'),
         setup(map) {
             map.classToFillStyle(fills)
             map.statData().setData(classOf)

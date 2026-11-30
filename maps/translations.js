@@ -61,6 +61,8 @@ const TRANSLATIONS = {
     // legends, subtitles and tooltips
     'Each area sized by its valid votes; colour shows the winner': ['Jede Fläche nach ihren gültigen Stimmen; die Farbe zeigt den Sieger', 'Chaque surface selon ses suffrages exprimés ; la couleur indique le vainqueur'],
     'Separate circles (no overlaps)': ['Kreise trennen (ohne Überlappung)', 'Séparer les cercles (sans chevauchement)'],
+    'Size: votes cast. Shade: share': ['Größe: Stimmen. Farbton: Anteil', 'Taille : voix. Nuance : part'],
+    'Which of the three stands out': ['Welche der drei sticht hervor', 'Lequel des trois se distingue'],
     'Find place': ['Ort suchen', 'Chercher un lieu'],
     'Town or province': ['Gemeinde oder Provinz', 'Commune ou province'],
     'Compare with': ['Vergleich mit', 'Comparer avec'],

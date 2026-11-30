@@ -1325,6 +1325,43 @@
       .narrow #map .em-label-cell.seat {
         font-size: 8px;
       }
+      /* rows and headings of the table a finger can hit, and its summary */
+      .narrow #table summary {
+        min-height: 44px;
+        box-sizing: border-box;
+        padding: 12px 0;
+      }
+      .narrow #table thead th button,
+      .narrow #table tbody button.place {
+        min-height: 40px;
+        min-width: 40px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+      }
+      .narrow #table td,
+      .narrow #table tbody th {
+        padding-top: 0;
+        padding-bottom: 0;
+      }
+      .narrow #table td {
+        height: 40px;
+      }
+      .narrow #summary .segment {
+        min-height: 34px;
+      }
+      /* a phone held sideways has little height: one line for the bar, no byline */
+      .sideways #toolbar {
+        padding-top: 2px;
+        padding-bottom: 2px;
+        margin-bottom: 4px;
+      }
+      .sideways #toolbar .brand small {
+        display: none;
+      }
+      .sideways nav label.main select,
+      .sideways nav #options {
+        height: 34px;
+      }
       /* the titles as dark as each other */
       #map .em-subtitle {
         fill: #4c4b4b;

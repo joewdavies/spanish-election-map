@@ -10,7 +10,7 @@ const touch = matchMedia('(pointer: coarse)').matches
 const narrow = available > 0 && (available < NARROW || (touch && available < 1024))
 // a phone held sideways: a map as wide as the screen would be three screens tall, so it is drawn narrower and centred
 const sideways = narrow && innerHeight < 500 && innerWidth > innerHeight
-const WIDTH = narrow ? Math.max(320, sideways ? Math.min(available, Math.round(innerHeight * 1.5)) : available) : 1130
+const WIDTH = narrow ? Math.max(320, sideways ? Math.min(available, Math.round((innerHeight - 90) * 1.25)) : available) : 1130
 document.documentElement.classList.toggle('sideways', sideways)
 const BASE_HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 74 : 818
 let HEIGHT = BASE_HEIGHT
@@ -227,7 +227,8 @@ async function main() {
     // blend's triangle is too large for a key, and the panels of the small multiples have their own
     const keyAbove = narrow && !['blend', 'multiples'].includes(type)
     document.documentElement.classList.toggle('key-above', keyAbove)
-    if (narrow && !keyAbove) HEIGHT += 62
+    // (their titles stay within the picture, which needs more room under them)
+    if (narrow && !keyAbove) HEIGHT += 74
 
     if (narrow && type === 'multiples') HEIGHT = 122 + 4 * Math.round(WIDTH * 0.92)
     const showNames = params.get('names') !== '0'
@@ -683,7 +684,7 @@ function draw({ meta, type, comparing, level, parties, party, dorling, shaded, s
         // on a phone the legend is a key above the map
         .legendCompactPosition(document.documentElement.classList.contains('key-above') ? 'above' : 'below')
         // two lines of the key, so that the map is in sight at once: the rest on asking
-        .legendCompactLines(2)
+        .legendCompactLines(sideways ? 1 : 2)
         .legendCompactText({ more: t('+{n} more', '+{n} más'), less: t('Show less', 'Ver menos') })
         .transitionDuration(0)
         // black is no party's colour. Behind symbols the land only needs a quiet highlight.

@@ -130,7 +130,7 @@ function makeProjection(featureCollection, width, height, obstacles) {
     // on a narrow picture the legend goes below the map, so nothing is kept free on the left
     const narrow = width < NARROW || document.documentElement.classList.contains('narrow')
     // where the titles are moved above the picture (see app.js), nothing is kept free for them
-    const top = document.documentElement.classList.contains('key-above') ? PADDING : narrow ? MARGIN_TOP + 14 : MARGIN_TOP
+    const top = document.documentElement.classList.contains('key-above') ? PADDING : narrow ? MARGIN_TOP + 28 : MARGIN_TOP
     const area = { x0: obstacles || narrow ? PADDING : MARGIN_LEFT, y0: top, x1: width - PADDING, y1: height - PADDING }
     const { k, tx, ty } = fitAround(outlinePoints(of(-1), main), area, obstacles || [])
     main.scale(1000 * k).translate([tx, ty])
