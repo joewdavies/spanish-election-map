@@ -41,7 +41,7 @@ const MAPS = {
     multiples: { label: t('Party strongholds', 'Bastiones de cada partido'), technique: t('Demers cartogram', 'Cartograma de Demers'), level: 'provinces', levels: ['provinces', 'ccaa'] },
     change: { label: t('Gains and losses', 'Subidas y bajadas'), technique: t('Change map', 'Mapa de cambios'), level: 'provinces', needs: 'previous' },
     swing: { label: t('Which way votes moved', 'Hacia dónde se movió el voto'), technique: t('Swing arrows', 'Flechas de trasvase'), level: 'provinces', needs: 'previous' },
-    contiguous: { label: t('Area by votes', 'Superficie según los votos'), technique: t('Area cartogram', 'Cartograma de superficie'), level: 'provinces', levels: ['provinces', 'ccaa'] },
+    contiguous: { label: t('Area by votes', 'Superficie según los votos'), technique: t('Area cartogram', 'Cartograma de superficie'), level: 'provinces', levels: ['provinces', 'ccaa'], shadable: true },
     tileseats: { label: t('Seats by province', 'Escaños por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
     tiles: { label: t('Votes by province', 'Votos por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'] },
     blend: { label: t('PP, PSOE and Vox compared', 'PP, PSOE y Vox comparados'), technique: t('Ternary map', 'Mapa ternario'), level: 'municipalities' },
@@ -552,9 +552,9 @@ function isShaded(type) {
 // on a phone the bar has one way to pass the map on, sharing: downloading its picture is among the options
 if (narrow) {
     const button = document.getElementById('export')
-    button.className = 'extra'
+    button.className = 'below'
     button.querySelector('span').textContent = t('Download map image', 'Descargar imagen del mapa')
-    document.querySelector('nav').appendChild(button)
+    document.getElementById('map-container').after(button)
 }
 
 // the maps offered for the election shown
@@ -678,7 +678,7 @@ function draw({ meta, type, comparing, swiping, level, parties, party, dorling, 
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
         const left = narrow ? 0 : obstacles ? obstacles[0].x1 : 315
-        const context = { joined: params.get('joined') !== '0', signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
+        const context = { shaded, joined: params.get('joined') !== '0', signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison && MAPS[type].needs === 'previous') {
@@ -772,6 +772,7 @@ function draw({ meta, type, comparing, swiping, level, parties, party, dorling, 
 
     if (view) {
         view.setup(map)
+        applyShading = view.shading?.(map)
     } else if (type === 'winner') {
         map.classToFillStyle({ ...colors, tie: '#444444' }).classToText({ ...labels, tie: t('Tie', 'Empate') })
         map.statData().setData(values((r) => r.winner))
@@ -933,7 +934,7 @@ function draw({ meta, type, comparing, swiping, level, parties, party, dorling, 
                 map.restyle()
                 if (swiping) return navigate()
                 const heading = document.querySelector('#map .em-subtitle')
-                if (heading) heading.textContent = subtitle(on)
+                if (heading) heading.textContent = view ? view.subtitleFor(on) : subtitle(on)
             })
         arranged.then(() => {
             setupExport(map, nameParts)

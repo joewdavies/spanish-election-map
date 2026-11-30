@@ -1300,17 +1300,26 @@
         order: -2;
         height: 40px;
       }
-      .narrow nav #export.extra {
-        display: none;
+      .narrow #export.below {
+        display: flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
         width: 100%;
         height: 40px;
-        order: 2;
+        margin: 8px 0;
       }
-      .narrow nav.open #export.extra {
-        display: inline-flex;
+      /* boxes to tick share a line where they fit, and need less height than a list to choose from */
+      .narrow nav label:has(> input[type='checkbox']) {
+        width: auto;
+        min-height: 28px;
+        margin-right: 12px;
+      }
+      .narrow nav label[hidden] {
+        display: none !important;
+      }
+      .narrow nav:not(.open) label.extra {
+        display: none !important;
       }
       /* type in order of importance: title, subtitle, key, and the source smallest of all */
       .narrow #map .em-title {

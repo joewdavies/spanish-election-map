@@ -385,17 +385,27 @@ function contiguousView(context) {
     const categories = [...parties.map((p) => p.id), 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
     // names go where the regions have moved to
     const nameAt = [...fitted, ...resized].map((f) => [f.id, path.centroid(largestPart(f))])
+    const subtitle = apart
+        ? t('Each area keeps its shape, sized by its valid votes; colour shows the winner', 'Cada zona conserva su forma, con tamaño según sus votos válidos; el color indica el ganador')
+        : t('Each area sized by its valid votes; colour shows the winner', 'Cada zona según sus votos válidos; el color indica el ganador')
+    const subtitleFor = (shaded) => subtitle + (shaded ? t(', shaded by vote share', ', sombreado según el porcentaje de voto') : '')
     return {
         mapType: 'categorical',
+        subtitleFor,
+        // the winner's share of the vote as the lightness of its colour, as on the map of winners
+        shading(map) {
+            const apply = (on) => map.categoryShading(on ? { thresholds: SHARE_THRESHOLDS, compact: true, title: t('% of valid votes', '% de votos válidos') } : false)
+            map.statData('shade').setData(values((r) => r.winnerShare))
+            apply(context.shaded)
+            return apply
+        },
         layers: [
             { id: 'inset-box', class: 'inset-box', features: geometry.frame },
             // behind shrunken areas, their true outlines
             ...(apart ? [{ id: 'outlines', class: 'regions ghost', features: transform(mainland, fit) }] : []),
             { id: 'regions', class: 'regions cartogram', statisticalRegions: true, features: [...fitted, ...resized] },
         ],
-        subtitle: apart
-            ? t('Each area keeps its shape, sized by its valid votes; colour shows the winner', 'Cada zona conserva su forma, con tamaño según sus votos válidos; el color indica el ganador')
-            : t('Each area sized by its valid votes; colour shows the winner', 'Cada zona según sus votos válidos; el color indica el ganador'),
+        subtitle: subtitleFor(context.shaded),
         setup(map) {
             map.classToFillStyle({ ...Object.fromEntries(parties.map((p) => [p.id, p.color])), tie: '#444444' })
             map.classToText({ ...Object.fromEntries(parties.map((p) => [p.id, p.label])), tie: t('Tie', 'Empate') })
