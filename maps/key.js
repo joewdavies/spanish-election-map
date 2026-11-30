@@ -42,8 +42,16 @@ function setupPanelClose(map, attempts = 25) {
 /** Zoom buttons at the foot of the screen on phones, shown while the map is in view. */
 function setupZoomButtons(map) {
     const controls = document.getElementById('zoom-controls')
-    controls.querySelector('.in').onclick = () => map.zoomBy(2)
-    controls.querySelector('.out').onclick = () => map.zoomBy(0.5)
+    // acting on the touch itself, not on the click a phone may (or after some gestures, may not) send after it
+    const press = (button, factor) => {
+        button.addEventListener('touchend', (event) => {
+            event.preventDefault()
+            map.zoomBy(factor)
+        })
+        button.onclick = () => map.zoomBy(factor)
+    }
+    press(controls.querySelector('.in'), 2)
+    press(controls.querySelector('.out'), 0.5)
     const svg = document.getElementById('map')
     new IntersectionObserver(([entry]) => (controls.hidden = !entry.isIntersecting), { rootMargin: '-120px 0px -140px 0px' }).observe(svg)
 }

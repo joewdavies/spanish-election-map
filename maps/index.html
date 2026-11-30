@@ -104,7 +104,42 @@
         display: none;
       }
       #map-container {
+        position: relative;
         max-width: 1130px;
+      }
+      #loading {
+        position: absolute;
+        top: 80px;
+        left: 0;
+        right: 0;
+        margin: 0;
+        text-align: center;
+        font-size: 15px;
+        color: #555555;
+      }
+      #loading[hidden] {
+        display: none;
+      }
+      #loading::before {
+        content: '';
+        display: block;
+        width: 28px;
+        height: 28px;
+        margin: 0 auto 10px;
+        border: 3px solid #dddddd;
+        border-top-color: #555555;
+        border-radius: 50%;
+        animation: spin 0.9s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #loading::before {
+          animation: none;
+        }
       }
       #map {
         max-width: 100%;
@@ -716,6 +751,22 @@
       .narrow .em-zoom-buttons {
         display: none;
       }
+      .sideways #map-container,
+      .sideways #key {
+        margin-left: auto;
+        margin-right: auto;
+        width: fit-content;
+      }
+      /* the smallest phones: the row of buttons stays one row */
+      @media (max-width: 359px) {
+        .narrow nav button {
+          padding: 0 6px;
+          font-size: 12px;
+        }
+        .narrow nav #options::after {
+          content: '';
+        }
+      }
       .narrow #map .em-title {
         font-size: 16px;
       }
@@ -724,11 +775,15 @@
       }
       .narrow #map .em-label-inset-title,
       .narrow #map .em-label-halo-inset-title {
-        font-size: 11px;
+        font-size: 13px;
       }
       .narrow #map .em-label-city-title,
       .narrow #map .em-label-halo-city-title {
-        font-size: 9px;
+        font-size: 11px;
+      }
+      /* the source, with its links, large enough to read and to touch */
+      .narrow #map .em-footnote {
+        font-size: 12px;
       }
       .narrow #map .em-label-city,
       .narrow #map .em-label-halo-city {
@@ -941,7 +996,10 @@
     </nav>
     <p id="message" hidden></p>
     <div id="key" hidden></div>
-    <div id="map-container"><svg id="map"></svg></div>
+    <div id="map-container">
+      <p id="loading" role="status" data-es="Cargando el mapa…">Loading the map…</p>
+      <svg id="map"></svg>
+    </div>
     <div id="zoom-controls" hidden>
       <button type="button" class="in" aria-label="Zoom in / Acercar">+</button>
       <button type="button" class="out" aria-label="Zoom out / Alejar">−</button>

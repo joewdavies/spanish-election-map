@@ -4,11 +4,17 @@
 // the size of the picture. On a narrow screen it is drawn at the screen's width, with the legend below the map,
 // rather than a large picture shrunk until its words cannot be read
 const available = document.getElementById('map-container').clientWidth
-const narrow = available > 0 && available < NARROW
-const WIDTH = narrow ? Math.max(320, available) : 1130
+// touch screens up to a small tablet's width get the same layout as phones: a desktop picture shrunk onto them makes
+// its words too small to read and its places too small to touch
+const touch = matchMedia('(pointer: coarse)').matches
+const narrow = available > 0 && (available < NARROW || (touch && available < 1024))
+// a phone held sideways: a map as wide as the screen would be three screens tall, so it is drawn narrower and centred
+const sideways = narrow && innerHeight < 500 && innerWidth > innerHeight
+const WIDTH = narrow ? Math.max(320, sideways ? Math.min(available, Math.round(innerHeight * 1.5)) : available) : 1130
+document.documentElement.classList.toggle('sideways', sideways)
 let HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 190 : 840
 // cells shrink with the picture; symbols less, or the small ones would vanish
-const SCALE = narrow ? WIDTH / 800 : 1
+const SCALE = narrow ? Math.min(1, WIDTH / 800) : 1
 const SYMBOL_SCALE = narrow ? Math.max(0.7, SCALE) : 1
 document.documentElement.classList.toggle('narrow', narrow)
 // turning a phone round, or resizing a window across the limit, redraws
@@ -17,7 +23,7 @@ addEventListener('resize', () => {
     clearTimeout(resized)
     resized = setTimeout(() => {
         const now = document.getElementById('map-container').clientWidth
-        if (now < NARROW !== narrow || (narrow && Math.abs(now - available) > 60)) location.reload()
+        if ((now < NARROW || (touch && now < 1024)) !== narrow || (narrow && Math.abs(now - available) > 60)) location.reload()
     }, 400)
 })
 
@@ -60,7 +66,14 @@ const percent = (v, total) => (total ? formatNumber((100 * v) / total, 1) + '%' 
 const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';')
 
 setupOptions()
+/** A message while the data load and the map is drawn, which takes a few seconds on a phone. */
+function showLoading(on) {
+    const element = document.getElementById('loading')
+    if (element) element.hidden = !on
+}
+
 main().catch((error) => {
+    showLoading(false)
     console.error(error)
     const box = document.getElementById('message')
     box.hidden = false
@@ -75,6 +88,7 @@ async function fetchJson(url) {
 }
 
 async function main() {
+    showLoading(true)
     const elections = await fetchJson('../data/results/index.json')
     const election = elections.includes(params.get('election')) ? params.get('election') : elections[elections.length - 1]
     const meta = await fetchJson(`../data/results/${election}/meta.json`)
@@ -163,7 +177,18 @@ async function main() {
     const view = { meta, type, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison }
     // draw once out of sight to learn the size of the legend and of the footnote, then fit the map around them. The
     // shaded legend is the larger one: measuring it keeps the map in place when the shading is switched on or off
-    const obstacles = await measureObstacles({ ...view, shaded: !!MAPS[type].shadable })
+    // The legend depends on the results, not on the shapes: of 8,000 municipalities, the draft only needs those which
+    // set the size of the symbols (the largest) and those without results (the no-data entry). A quarter as much to draw.
+    let draftGeometry = geometry
+    if (level === 'municipalities' && !ANALYSIS[type] && !window.fullDraft) {
+        const votes = (f) => results.get(f.id)?.valid || 0
+        const largest = [...geometry.regions].sort((a, b) => votes(b) - votes(a)).slice(0, 300)
+        const missing = geometry.regions.filter((f) => !results.has(f.id)).slice(0, 5)
+        // and one won by each party, for legends listing the winners present
+        const winners = [...d3.group(geometry.regions.filter((f) => results.has(f.id)), (f) => results.get(f.id).winner).values()].map((g) => g[0])
+        draftGeometry = { ...geometry, regions: [...new Set([...largest, ...missing, ...winners])] }
+    }
+    const obstacles = await measureObstacles({ ...view, geometry: draftGeometry, shaded: !!MAPS[type].shadable })
     view.geometry = build(level, obstacles)
     // names are drawn even when switched off, so that switching them on needs no redrawing
     // the cartograms of analysis.js write their own region names
@@ -173,6 +198,7 @@ async function main() {
           ? regionSymbolLabels(view.geometry.regions, level)
           : null
     draw({ ...view, cities, obstacles })
+    showLoading(false)
 
     const places = gazetteer(topology)
     setupSearch(places, async (place) => {
@@ -439,6 +465,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         .zoomExtent([1, 25])
         // phones have no zoom buttons: this is the way back from a zoom
         .resetViewButton(narrow && t('Show whole map', 'Ver todo el mapa'))
+        // the touch layout whatever the width: legends below the map, a finger scrolls the page
+        .layout(narrow ? 'compact' : 'auto')
         .transitionDuration(0)
         // black is no party's colour. Behind symbols the land only needs a quiet highlight.
         .hoverColor(view?.hoverColor ?? (symbols || dorling || view?.mapType === 'ps' || view?.mapType === 'pie' ? '#cfcfcf' : '#000000'))
@@ -657,7 +685,16 @@ function setupExport(map, nameParts) {
             // as tall as the picture is: on a phone the legend adds to it below the map
             const [, , width, height] = document.getElementById('map').getAttribute('viewBox')?.split(/[ ,]+/).map(Number) || [0, 0, WIDTH, HEIGHT]
             const times = narrow ? 3 : 2
-            await map.exportMapToPNG(times * width, times * height, filename)
+            // on a phone, the image goes to the share sheet (to post it, or save it to the photos), not to a download
+            // folder which is hard to find there
+            const file = (blob) => new File([blob], filename + '.png', { type: 'image/png' })
+            const probe = new File([''], 'map.png', { type: 'image/png' })
+            if (touch && navigator.canShare?.({ files: [probe] })) {
+                const blob = await eurostatmap.exportSvgToPNG(document.getElementById('map'), { width: times * width, height: times * height, filename, download: false })
+                await navigator.share({ files: [file(blob)], title: document.title }).catch((error) => {
+                    if (error.name !== 'AbortError') throw error
+                })
+            } else await map.exportMapToPNG(times * width, times * height, filename)
         } catch (error) {
             console.error(error)
             alert(`${t('The map could not be exported', 'No se pudo exportar el mapa')}: ${error.message}`)
