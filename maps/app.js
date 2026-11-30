@@ -12,7 +12,7 @@ const narrow = available > 0 && (available < NARROW || (touch && available < 102
 const sideways = narrow && innerHeight < 500 && innerWidth > innerHeight
 const WIDTH = narrow ? Math.max(320, sideways ? Math.min(available, Math.round(innerHeight * 1.5)) : available) : 1130
 document.documentElement.classList.toggle('sideways', sideways)
-let HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 124 : 840
+let HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 74 : 818
 // cells shrink with the picture; symbols less, or the small ones would vanish
 const SCALE = narrow ? Math.min(1, WIDTH / 800) : 1
 const SYMBOL_SCALE = narrow ? Math.max(0.7, SCALE) : 1
@@ -131,6 +131,7 @@ async function main() {
     const keyAbove = narrow && !['blend', 'multiples'].includes(type)
     document.documentElement.classList.toggle('key-above', keyAbove)
     if (narrow && !keyAbove) HEIGHT += 62
+
     if (narrow && type === 'multiples') HEIGHT = 122 + 4 * Math.round(WIDTH * 0.92)
     const showNames = params.get('names') !== '0'
 
@@ -537,6 +538,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
                 `${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}${placed ? ', © EuroGeographics' : ''}.${narrow ? '<br>' : ' '}` +
                 `${t('Map', 'Mapa')}: ${link('https://bsky.app/profile/joewdavies.bsky.social', '@joewdavies')}.`
         )
+        // below the map, in a footer of its own, where it covers nothing
+        .footer(true)
         // the footnote is complete as it is: no disclaimer on hovering it, and no second source link
         .footnoteTooltipText(false)
         .showSourceLink(false)
@@ -654,7 +657,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
 
     // on a phone the zoom buttons are on the map, over the sea at its right, above the boxes of the islands and cities
     // (there they go with the map when the page scrolls)
-    if (narrow) map.zoomButtonsPosition(zoomButtonsAt()).footnotePosition([10, HEIGHT - 36])
+    if (narrow) map.zoomButtonsPosition(zoomButtonsAt())
+    map.footnotePosition([10, 4])
 
     if (draft) {
         // at its full size: a draft which shrinks to fit its place has no size at all in some browsers, being nowhere
@@ -683,7 +687,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             .placenamesProjection(geometry.project)
             .placenamesFilter((places) => places.filter((p) => !CITIES.some(([name]) => name === p.name)))
             .placenamesMinZoom(1.8)
-            .placenamesFontSize(narrow ? 11 : 12)
+            .placenamesFontSize(narrow ? 10 : 12)
+            .placenamesMarker(true)
     }
 
     // hidden where they would collide with each other or with the legend, and shown again on zooming in

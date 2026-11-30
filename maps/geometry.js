@@ -55,7 +55,8 @@ const insetFrames = (height, width = 1130) => {
         // all along one bottom line
         const boxHeight = Math.round((phone ? 72 : inset.height || 130) * fit)
         // below them the source: one line, or three on a phone
-        const below = phone ? 58 : 30
+        // (the source is under the picture, in its footer)
+        const below = 8
         const frame = { x, y: height - below - boxHeight, width: widthOf(inset) * scale, height: boxHeight }
         x += frame.width + INSET_GAP * scale
         return frame

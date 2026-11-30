@@ -357,14 +357,17 @@
         fill: #4c4b4b;
         pointer-events: none;
       }
-      #map .em-placename {
-        fill: #2f2f2f;
+      #map .em-placename,
+      #map .em-placename-halo {
+        font-weight: bold;
         pointer-events: none;
+      }
+      #map .em-placename {
+        fill: #000000;
       }
       #map .em-placename-halo {
         fill: none;
         stroke: #ffffff;
-        stroke-opacity: 0.85;
         stroke-linejoin: round;
       }
       #map.no-names .em-placenames {
