@@ -53,5 +53,12 @@ function setupZoomButtons(map) {
     press(controls.querySelector('.in'), 2)
     press(controls.querySelector('.out'), 0.5)
     const svg = document.getElementById('map')
-    new IntersectionObserver(([entry]) => (controls.hidden = !entry.isIntersecting), { rootMargin: '-120px 0px -140px 0px' }).observe(svg)
+    // they float over the page only while the map is on screen; the button back to the whole map too
+    new IntersectionObserver(
+        ([entry]) => {
+            controls.hidden = !entry.isIntersecting
+            document.documentElement.classList.toggle('map-away', !entry.isIntersecting)
+        },
+        { rootMargin: '-120px 0px -140px 0px' }
+    ).observe(svg)
 }

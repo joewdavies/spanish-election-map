@@ -477,6 +477,101 @@
       #map .regions.dots path {
         stroke: none;
       }
+      /* results place by place */
+      #table {
+        max-width: 1110px;
+        margin: 22px 10px 0;
+        font-size: 13px;
+        color: #333333;
+      }
+      #table summary {
+        cursor: pointer;
+        font-size: 15px;
+        font-weight: bold;
+        color: #4c4b4b;
+        padding: 6px 0;
+      }
+      #table .note {
+        margin: 4px 0 8px;
+        color: #666666;
+        font-size: 12px;
+      }
+      #table .scroll {
+        overflow: auto;
+        max-height: 70vh;
+        border: 1px solid #e3e3e3;
+        border-radius: 5px;
+      }
+      #table table {
+        width: 100%;
+        border-collapse: collapse;
+        white-space: nowrap;
+      }
+      #table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 1;
+        background: #f6f6f6;
+        border-bottom: 1px solid #dddddd;
+      }
+      #table th,
+      #table td {
+        padding: 5px 8px;
+        text-align: left;
+        font-weight: normal;
+      }
+      #table .number {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+      }
+      #table tbody tr:nth-child(even) {
+        background: #fafafa;
+      }
+      #table tbody tr:hover {
+        background: #eef2f8;
+      }
+      #table button {
+        border: 0;
+        background: none;
+        padding: 0;
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        text-align: inherit;
+      }
+      #table thead button {
+        font-weight: bold;
+      }
+      #table th[aria-sort="ascending"] button::after {
+        content: " \25B2";
+      }
+      #table th[aria-sort="descending"] button::after {
+        content: " \25BC";
+      }
+      #table button.place {
+        color: #0e47cb;
+        text-decoration: underline;
+      }
+      #table button:focus-visible {
+        outline: 2px solid #1a5fd0;
+        outline-offset: 2px;
+      }
+      #table i {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        margin-right: 5px;
+        vertical-align: -1px;
+      }
+      .narrow #table {
+        margin: 14px 0 0;
+      }
+      /* the place column stays in view while the table scrolls sideways */
+      .narrow #table tbody th {
+        position: sticky;
+        left: 0;
+        background-color: #ffffff;
+      }
       /* about the site */
       #about {
         max-width: 1110px;
@@ -747,6 +842,9 @@
         color: #ffffff;
         cursor: pointer;
       }
+      .map-away .em-reset-view {
+        display: none;
+      }
       /* two fingers zoom, and the buttons would cover the Melilla box */
       .narrow .em-zoom-buttons {
         display: none;
@@ -1006,6 +1104,7 @@
     </div>
     <button id="panel-close" type="button" aria-label="Close / Cerrar" hidden>×</button>
     <section id="summary" hidden></section>
+    <section id="table" hidden></section>
     <footer id="about">
       <section lang="es">
         <h1>Resultados de las elecciones generales en España, en mapas</h1>
@@ -1065,6 +1164,7 @@
     <script src="analysis.js"></script>
     <script src="search.js"></script>
     <script src="summary.js"></script>
+    <script src="table.js"></script>
     <script src="share.js"></script>
     <script src="key.js"></script>
     <script src="views.js"></script>

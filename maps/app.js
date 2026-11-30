@@ -201,7 +201,8 @@ async function main() {
     showLoading(false)
 
     const places = gazetteer(topology)
-    setupSearch(places, async (place) => {
+    // takes the map to a place (from the search, or the table below the map) and shows its results
+    const findPlace = async (place) => {
         if (!window.electionMap) return false
         const regions = view.geometry.regions.map((f) => f.id)
         let codes = codesAt(place, level, regions)
@@ -216,13 +217,19 @@ async function main() {
         const there = await window.electionMap.zoomToRegion(codes, { fill: codes.length > 1 ? 0.6 : level === 'municipalities' ? 0.12 : 0.4, tooltip: areas === 1 })
         if (there && areas > 1 && place.kind !== 'municipalities') showPlace(place, election, meta, parties)
         return there
-    })
+    }
+    setupSearch(places, findPlace)
 
     // the national result, below the map
     const totals = async (m, year) => ({ election: year, meta: m, rows: await d3.csv(`../data/results/${year}/provinces.csv?v=${encodeURIComponent(m.generated)}`) })
     if (meta.levels.includes('provinces')) {
         const [now, before] = await Promise.all([totals(meta, election), previousMeta?.levels.includes('provinces') ? totals(previousMeta, previousElection) : null])
         drawSummary(document.getElementById('summary'), now, before)
+        // and place by place: the communities on a map of communities, else the provinces
+        const kind = level === 'ccaa' && meta.levels.includes('ccaa') ? 'ccaa' : 'provinces'
+        const rows = kind === 'provinces' ? now.rows : await d3.csv(`../data/results/${election}/ccaa.csv?v=${encodeURIComponent(meta.generated)}`)
+        const nameOf = (code) => places.find((p) => p.kind === kind && p.code === code)?.name || code
+        drawTable(document.getElementById('table'), { meta, rows }, kind, (code, name) => findPlace({ kind, code, name }), nameOf)
     }
 }
 
