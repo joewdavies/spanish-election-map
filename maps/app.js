@@ -567,7 +567,7 @@ let symbolShifts
 
 /** Shows or hides the names of cities and regions, with their dots and halos. */
 function showMapNames(show) {
-    const names = '.em-label-city, .em-label-halo-city, .em-label-marker-city, .em-label-cell, .em-label-halo-cell'
+    const names = '.em-label-city, .em-label-halo-city, .em-label-marker-city, .em-label-cell, .em-label-halo-cell, .em-label-square'
     for (const element of document.querySelectorAll(`#map :is(${names})`)) element.style.opacity = show ? '' : '0'
     for (const [code, shift] of symbolShifts || []) {
         const symbol = document.querySelector(`#map [id="pie_${code}"] .piechart`)

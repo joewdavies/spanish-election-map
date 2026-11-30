@@ -2,9 +2,17 @@
 // contiguous cartogram, a three-party blend and winners faded by their number of votes. Each view takes the context
 // prepared by app.js and returns { mapType, layers, setup(map) }, with an optional tooltip.
 
-/** Stacked lines of a name, centred on x, the block's middle at y. */
-const nameLabels = (id, x, y, lineHeight) =>
-    provinceName(id).map((text, i, lines) => ({ text, x, y: y + (i - (lines.length - 1) / 2) * lineHeight, class: 'cell', dy: 3.5 }))
+/** Stacked lines of a name, centred on x, the block's middle at y. `kind` sets the size of the letters. */
+const nameLabels = (id, x, y, lineHeight, kind = '') =>
+    provinceName(id).map((text, i, lines) => ({ text, x, y: y + (i - (lines.length - 1) / 2) * lineHeight, class: `cell ${kind}`.trim(), dy: 4 }))
+
+let measuring
+/** Width in pixels of a name written in a square. */
+function squareTextWidth(text) {
+    measuring ||= document.createElement('canvas').getContext('2d')
+    measuring.font = 'bold 12px Arial, Helvetica, sans-serif'
+    return measuring.measureText(text).width
+}
 
 const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + formatNumber(Math.abs(v), 1)
 
@@ -224,7 +232,7 @@ function seatView(context) {
             map.classToFillStyle(Object.fromEntries(present.map((p) => [p.id, p.color])))
             map.classToText(Object.fromEntries(present.map((p) => [p.id, `${p.label} ${seatsOf[p.id]}`])))
             map.statData().setData(winnerOfCell)
-            context.mapLabels.push(...[...centers].filter(([id]) => insetOf(id, 'provinces') < 1).flatMap(([id, [x, y]]) => nameLabels(id, x, y, 11)))
+            context.mapLabels.push(...[...centers].filter(([id]) => insetOf(id, 'provinces') < 1).flatMap(([id, [x, y]]) => nameLabels(id, x, y, 12, 'seat')))
             map.legend({ ...legend, title: t('Seats', 'Escaños'), order: [...present].sort((a, b) => seatsOf[b.id] - seatsOf[a.id]).map((p) => p.id), noData: false })
         },
         tooltip: (cell) => {
@@ -243,8 +251,8 @@ function tileView(context) {
     // each name sits right above its circle, and the two are centred in the tile together. So the circles' radii are
     // needed here: eurostat-map sizes them by area between the smallest and the largest total
     // without names (a phone) the circles can take more of their tiles
-    const range = context.scale < 1 ? [3, size * 0.45] : [6, 23]
-    const lineHeight = 10
+    const range = context.scale < 1 ? [3, size * 0.45] : [6, 21]
+    const lineHeight = 12
     const total = (id) => d3.sum(codes, (code) => results.get(id)?.votes[code] || 0)
     const radius = d3.scaleSqrt().domain(d3.extent(cells, (c) => total(c.properties.region))).range(range)
     const nameAt = []
@@ -291,7 +299,7 @@ function tileView(context) {
                 .catColors(Object.fromEntries(parties.map((p) => [p.id, p.color])))
                 .catLabels(Object.fromEntries(parties.map((p) => [p.id, p.label])))
             map.compositionSettings({ type: 'stripedCircle', order: codes, minSize: range[0], maxSize: range[1], strokeFill: '#333333', strokeWidth: 0.5, hoverOutline: false, hoverRing: true })
-            context.mapLabels.push(...nameAt.flatMap(([id, x, y]) => nameLabels(id, x, y, lineHeight)))
+            context.mapLabels.push(...nameAt.flatMap(([id, x, y]) => nameLabels(id, x, y, lineHeight, 'tile')))
             map.legend({
                 ...legend,
                 colorLegend: { title: t('Party', 'Partido'), noData: false },
@@ -503,6 +511,10 @@ function multiplesView(context) {
         if (inset > 0) [x, y] = [x0 + (inset === 1 ? 0.3 : 0.62) * (x1 - x0), y1 + 0.08 * (y1 - y0)]
         return { id: f.id, x, y }
     })
+    // Barcelona's large square would push Girona out to its side: started above it, Girona stays to the north
+    const barcelona = placed.find((r) => r.id === '08')
+    const girona = placed.find((r) => r.id === '17')
+    if (level === 'provinces' && barcelona && girona) Object.assign(girona, { x: barcelona.x + 0.015 * (x1 - x0), y: barcelona.y - 0.16 * (y1 - y0) })
 
     // panels, two by two, or one under another on a narrow picture
     const columns = scale < 1 ? 1 : 2
@@ -576,10 +588,14 @@ function multiplesView(context) {
                     { text: `${formatNumber(low, 0)}%`, x: left + 29, y: upper + 34, class: 'panel-low', dy: 0 },
                     { text: `${formatNumber(high, 0)}%`, x: left + 123, y: upper + 34, class: 'panel-high', dy: 0 }
                 )
-                // names in the squares with room for them, in full
+                // names in the squares with room for them, cut short where need be
                 for (const [region, [x, y]] of layout.centers) {
-                    const name = level === 'provinces' ? provinceName(region).join(' ').replace('- ', '') : shortName(names.get(region))
-                    if (name.length * 5.6 + 6 <= layout.sides.get(region)) context.mapLabels.push({ text: name, x: left + x, y: upper + header + y, class: 'cell', dy: 3.5 })
+                    const full = level === 'provinces' ? provinceName(region).join(' ').replace('- ', '') : shortName(names.get(region))
+                    const side = layout.sides.get(region)
+                    const name = side >= 17 && fittedName(full, (text) => squareTextWidth(text) <= side - 3)
+                    // no halo: white letters on the dark shades, dark ones on the pale
+                    const dark = d3.lab(fills[classOf[`${region}-${party.id}`]]).l < 62
+                    if (name) context.mapLabels.push({ text: name, x: left + x, y: upper + header + y, class: `square ${dark ? 'on-dark' : 'on-light'}`, dy: 4 })
                 }
             }
         },

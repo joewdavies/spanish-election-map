@@ -37,6 +37,22 @@ function provinceName(id) {
     return space > 1 && name.length > 8 ? [name.slice(0, space), name.slice(space + 1)] : [name]
 }
 
+// abbreviations which cutting a name short would not give
+const SHORTENED = { 'A Coruña': ['Coruña', 'Coru.', 'Cor.'], 'Ciudad Real': ['C. Real', 'C. R.'], 'La Rioja': ['Rioja', 'Rio.'], 'Las Palmas': ['L. Palmas', 'L. Pal.', 'L. P.'], Cantabria: ['Cantab.', 'Cant.'] }
+
+/**
+ * A name as written in a square: in full if it fits, else cut short with a full stop ("Bizk.", "Pon."), keeping at
+ * least three letters. Undefined if not even that fits.
+ *
+ * @param {string} name
+ * @param {(text: string) => boolean} fits
+ */
+function fittedName(name, fits) {
+    if (fits(name)) return name
+    const cuts = SHORTENED[name] || Array.from({ length: Math.max(0, name.length - 4) }, (_, i) => `${name.slice(0, name.length - 2 - i).replace(/[ -]+$/, '')}.`)
+    return cuts.find(fits)
+}
+
 /** The usual short form of a province or community name. */
 const shortName = (name = '') =>
     name.replace(/^(Comunidad Foral de|Comunidad de|Comunitat|Principado de|Región de|Ciudad Autónoma de) /, '').split('/')[0]

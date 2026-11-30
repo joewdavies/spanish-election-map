@@ -102,7 +102,7 @@
       #map .borders path {
         fill: none;
         stroke: #333333;
-        stroke-width: 0.8px;
+        stroke-width: 1.3px;
         stroke-linejoin: round;
         vector-effect: non-scaling-stroke;
         pointer-events: none;
@@ -178,6 +178,30 @@
         font-weight: bold;
         text-anchor: middle;
         pointer-events: none;
+      }
+      #map .em-label-cell.seat,
+      #map .em-label-halo-cell.seat {
+        font-size: 11.5px;
+      }
+      #map .em-label-cell.tile,
+      #map .em-label-halo-cell.tile {
+        font-size: 12px;
+      }
+      /* names in the sized squares: plain letters, white on dark shades */
+      #map .em-label-square {
+        font-size: 12px;
+        font-weight: bold;
+        text-anchor: middle;
+        pointer-events: none;
+      }
+      #map .em-label-square.on-dark {
+        fill: #ffffff;
+      }
+      #map .em-label-square.on-light {
+        fill: #1a1a1a;
+      }
+      #map .em-label-halo-square {
+        display: none;
       }
       #map .em-label-city-title,
       #map .em-label-halo-city-title {
