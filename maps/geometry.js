@@ -51,7 +51,9 @@ const insetFrames = (height, width = 1130) => {
     return INSETS.map((inset) => {
         // all along one bottom line
         const boxHeight = Math.round((inset.height || 130) * fit)
-        const frame = { x, y: height - 30 - boxHeight, width: inset.width * scale, height: boxHeight }
+        // below them the source: one line, or three on a phone
+        const below = document.documentElement.classList.contains('narrow') ? 58 : 30
+        const frame = { x, y: height - below - boxHeight, width: inset.width * scale, height: boxHeight }
         x += frame.width + INSET_GAP * scale
         return frame
     })

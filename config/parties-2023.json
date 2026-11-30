@@ -4,14 +4,14 @@
   "otherColor": "#bdbdbd",
   "parties": [
     { "id": "sumar", "label": "Sumar", "color": "#e0218a", "match": ["SUMAR"] },
-    { "id": "bildu", "label": "EH Bildu", "color": "#a3b814", "match": ["EH BILDU"] },
+    { "id": "bildu", "label": "EH Bildu", "color": "#7f8c0d", "match": ["EH BILDU"] },
     { "id": "erc", "label": "ERC", "color": "#ffb232", "match": ["ERC"] },
     { "id": "bng", "label": "BNG", "color": "#76b3dd", "match": ["B N G", "BNG"] },
     { "id": "psoe", "label": "PSOE", "color": "#e30613", "match": ["PSOE"] },
     { "id": "pnv", "label": "EAJ-PNV", "color": "#00793a", "match": ["EAJ PNV"] },
     { "id": "cca", "label": "Coalición Canaria", "color": "#ffd700", "match": ["CCA"] },
     { "id": "junts", "label": "Junts", "color": "#20c0b2", "match": ["JXCAT JUNTS"] },
-    { "id": "upn", "label": "UPN", "color": "#7a4a9e", "match": ["U P N", "UPN"] },
+    { "id": "upn", "label": "UPN", "color": "#123f7a", "match": ["U P N", "UPN"] },
     { "id": "pp", "label": "PP", "color": "#1d84ce", "match": ["PP"] },
     { "id": "vox", "label": "Vox", "color": "#4e9a20", "match": ["VOX"] }
   ]

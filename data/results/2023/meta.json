@@ -4,7 +4,7 @@
   "titleEs": "Elecciones generales, 23 de julio de 2023",
   "status": "final",
   "source": "Ministerio del Interior",
-  "generated": "2026-11-29T21:16+01:00",
+  "generated": "2026-11-30T11:21+01:00",
   "levels": [
     "municipalities",
     "provinces",
@@ -26,7 +26,7 @@
     {
       "id": "bildu",
       "label": "EH Bildu",
-      "color": "#a3b814"
+      "color": "#7f8c0d"
     },
     {
       "id": "erc",
@@ -61,7 +61,7 @@
     {
       "id": "upn",
       "label": "UPN",
-      "color": "#7a4a9e"
+      "color": "#123f7a"
     },
     {
       "id": "pp",

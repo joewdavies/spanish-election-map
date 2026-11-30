@@ -320,7 +320,6 @@ async function prepare({ election, lang, width, height, smallest }) {
         font(21, true)
         g.fillText(text.title, 10, 24)
         font(17)
-        g.fillStyle = '#5a5a5a'
         // one subtitle replaces the other half way
         g.globalAlpha = Math.max(0, 1 - t * 2)
         g.fillText(text.land, 10, 50)

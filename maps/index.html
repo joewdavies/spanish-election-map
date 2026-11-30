@@ -369,84 +369,7 @@
       nav #options {
         display: none;
       }
-      nav .github {
-        display: inline-flex;
-        padding: 5px;
-        border-radius: 5px;
-        color: #333333;
-      }
-      nav .github:hover {
-        color: #000000;
-        background: #eeeeee;
-      }
-      nav .github:focus-visible {
-        outline: 2px solid #1a5fd0;
-      }
-      .share {
-        position: relative;
-      }
-      #share-menu {
-        position: absolute;
-        z-index: 1001;
-        top: 36px;
-        right: 0;
-        min-width: 170px;
-        margin: 0;
-        padding: 4px 0;
-        list-style: none;
-        background: #ffffff;
-        border-radius: 5px;
-        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
-      }
-      #share-menu a,
-      nav #share-menu button {
-        display: block;
-        width: 100%;
-        box-sizing: border-box;
-        height: auto;
-        padding: 9px 14px;
-        border: 0;
-        border-radius: 0;
-        background: none;
-        box-shadow: none;
-        font: 14px Arial, sans-serif;
-        text-align: left;
-        text-decoration: none;
-        color: #222222;
-        cursor: pointer;
-      }
-      #share-menu a:hover,
-      nav #share-menu button:hover:not(:disabled) {
-        background: #eef2f8;
-      }
-      /* quieter than the main button */
-      nav #share,
-      nav #language {
-        font-weight: normal;
-        color: #222222;
-        background-color: #ffffff;
-        border-color: #d5d5d5;
-      }
-      nav #share:hover:not(:disabled),
-      nav #language:hover {
-        background-color: #eeeeee;
-      }
-      nav #language {
-        padding: 0 10px;
-      }
-      /* an icon beside the words of these buttons */
-      nav #export,
-      nav #share,
-      nav #language {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        gap: 7px;
-        white-space: nowrap;
-      }
-      #key,
       #panel-close,
-      #zoom-controls,
       #views {
         display: none;
       }
@@ -606,33 +529,6 @@
         left: 0;
         background-color: #ffffff;
       }
-      /* about the site */
-      #about {
-        max-width: 1110px;
-        margin: 30px 10px 0;
-        border-top: 1px solid #dddddd;
-        color: #444444;
-        font-size: 13px;
-        line-height: 1.5;
-      }
-      #about h1 {
-        font-size: 16px;
-        color: #333333;
-      }
-      #about h2 {
-        font-size: 13px;
-      }
-      #about ul {
-        columns: 260px;
-        padding-left: 18px;
-      }
-      #about a {
-        color: #0e47cb;
-      }
-      html[lang='es'] #about [lang='en'],
-      html[lang='en'] #about [lang='es'] {
-        display: none;
-      }
       /* for keyboards: shown only when reached */
       .skip {
         position: absolute;
@@ -717,32 +613,13 @@
       .narrow nav #options {
         display: inline-block;
       }
-      .narrow nav #export,
-      .narrow nav #share,
-      .narrow nav #language {
-        gap: 5px;
-      }
       @media (max-width: 340px) {
-        .narrow nav button#options,
-        .narrow nav button#export,
-        .narrow nav button#language {
+        .narrow nav button#options {
           padding: 0 5px;
         }
       }
       .narrow nav #options {
         flex: none;
-      }
-      /* room for the language's name in full: on a phone, the well known share symbol speaks for itself */
-      .narrow nav #share span {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-      }
-      .narrow nav #share {
-        position: relative;
-        min-width: 40px;
       }
       .narrow nav #options::after {
         content: ' ▾';
@@ -750,17 +627,9 @@
       .narrow nav.open #options::after {
         content: ' ▴';
       }
-      .narrow nav .github {
-        order: -1;
-        margin-left: auto;
-        align-self: center;
-      }
       .narrow nav {
         flex-wrap: wrap;
         column-gap: 6px;
-      }
-      .narrow nav .github {
-        padding: 3px 0;
       }
       .narrow #search-results {
         left: 0;
@@ -771,103 +640,8 @@
         padding: 11px 12px;
       }
       /* on a phone the code is linked below the map, and a place is found by zooming and tapping */
-      .narrow nav .github,
       .narrow nav .search {
         display: none;
-      }
-      .narrow #zoom-controls:not([hidden]) {
-        display: flex;
-        flex-direction: column;
-        position: fixed;
-        z-index: 1000;
-        right: 12px;
-        bottom: calc(var(--panel, 0px) + 14px);
-        border-radius: 8px;
-        background: #ffffff;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.25);
-        overflow: hidden;
-      }
-      .narrow #zoom-controls button {
-        width: 44px;
-        height: 44px;
-        border: 0;
-        background: #ffffff;
-        font: 24px Arial, sans-serif;
-        color: #222222;
-      }
-      .narrow #zoom-controls button + button {
-        border-top: 1px solid #dddddd;
-      }
-      .narrow nav .share {
-        order: -1;
-      }
-      .narrow nav #language {
-        order: -1;
-      }
-      .narrow #share-menu {
-        top: 40px;
-        left: 0;
-        right: auto;
-      }
-      .narrow #share-menu a,
-      .narrow nav #share-menu button {
-        order: 0;
-        height: auto;
-        padding: 12px 16px;
-        font-size: 16px;
-      }
-      /* the key to the colours, above the map */
-      .narrow #key:not([hidden]) {
-        display: block;
-        margin-bottom: 6px;
-        font-size: 12px;
-        color: #333333;
-      }
-      #key p {
-        margin: 0 0 4px;
-        color: #555555;
-      }
-      #key ul {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 4px 12px;
-        margin: 0 0 4px;
-        padding: 0;
-        list-style: none;
-      }
-      #key li {
-        display: flex;
-        align-items: center;
-        gap: 4px;
-      }
-      #key li i {
-        width: 12px;
-        height: 12px;
-      }
-      #key .classes {
-        display: flex;
-        gap: 1px;
-      }
-      #key .classes i {
-        flex: 1;
-        height: 12px;
-      }
-      #key .gradient {
-        height: 12px;
-      }
-      #key .ticks {
-        display: flex;
-        justify-content: space-between;
-        margin-top: 2px;
-      }
-      /* each bound sits where two classes meet */
-      #key .bounds {
-        display: flex;
-        margin: 2px calc(50% / var(--n)) 0;
-      }
-      #key .bounds span {
-        flex: 1;
-        text-align: center;
       }
       /* the results of the place tapped: a panel at the foot of the screen, not a box over the map */
       html.narrow body .em-tooltip {
@@ -932,12 +706,7 @@
         /* the text of the chosen option still counts towards the page's width without this */
         overflow: hidden;
       }
-      /* two fingers zoom, and the buttons would cover the Melilla box */
-      .narrow .em-zoom-buttons {
-        display: none;
-      }
-      .sideways #map-container,
-      .sideways #key {
+      .sideways #map-container {
         margin-left: auto;
         margin-right: auto;
         width: fit-content;
@@ -985,8 +754,7 @@
         width: 50px;
         min-width: 50px;
       }
-      .narrow #summary,
-      .narrow #about {
+      .narrow #summary {
         margin: 14px 0 0;
       }
       .narrow #summary ul,
@@ -1112,10 +880,294 @@
         color: #666666;
         font-size: 12px;
       }
+      /* the bar across the top: the name of the site and what can be done with the map */
+      #toolbar {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin: -16px -16px 14px;
+        padding: 8px 16px;
+        background: #ffffff;
+        border-bottom: 1px solid #e3ded3;
+      }
+      #toolbar .brand {
+        margin: 0 auto 0 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 17px;
+        font-weight: bold;
+        color: #333333;
+      }
+      #toolbar .tools {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+      }
+      #toolbar .tool {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        box-sizing: border-box;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 10px;
+        border: 1px solid transparent;
+        border-radius: 6px;
+        background: none;
+        font: 13px Arial, Helvetica, sans-serif;
+        white-space: nowrap;
+        text-decoration: none;
+        color: #222222;
+        cursor: pointer;
+      }
+      #toolbar .tool:hover:not(:disabled) {
+        background: #eeeae0;
+      }
+      #toolbar .tool:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      #toolbar .tool:focus-visible,
+      #info button:focus-visible,
+      #info a:focus-visible {
+        outline: 2px solid #1a5fd0;
+        outline-offset: 1px;
+      }
+      #toolbar #export {
+        font-weight: bold;
+        background: #333333;
+        color: #ffffff;
+      }
+      #toolbar #export:hover:not(:disabled) {
+        background: #000000;
+      }
+      /* buttons known by their symbol: the words are for screen readers */
+      #toolbar .symbol span,
+      .narrow #toolbar #export span,
+      .narrow #toolbar #share span {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      #toolbar .tool {
+        position: relative;
+      }
+      .share {
+        position: relative;
+      }
+      #share-menu {
+        position: absolute;
+        z-index: 1001;
+        top: 40px;
+        right: 0;
+        min-width: 170px;
+        margin: 0;
+        padding: 4px 0;
+        list-style: none;
+        background: #ffffff;
+        border-radius: 5px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+      }
+      #share-menu a,
+      #share-menu button {
+        display: block;
+        width: 100%;
+        box-sizing: border-box;
+        padding: 9px 14px;
+        border: 0;
+        background: none;
+        font: 14px Arial, sans-serif;
+        text-align: left;
+        text-decoration: none;
+        color: #222222;
+        cursor: pointer;
+      }
+      #share-menu a:hover,
+      #share-menu button:hover {
+        background: #eef2f8;
+      }
+      @media (min-width: 1200px) {
+        #toolbar {
+          grid-column: 1 / -1;
+        }
+      }
+      .narrow #toolbar {
+        gap: 6px;
+        margin: -8px -8px 8px;
+        padding: 5px 8px;
+      }
+      .narrow #toolbar .brand {
+        font-size: 15px;
+      }
+      .narrow #toolbar .tools {
+        gap: 2px;
+      }
+      .narrow #toolbar .tool {
+        min-width: 40px;
+        height: 40px;
+        padding: 0 8px;
+      }
+      /* the code is linked from the information */
+      .narrow #toolbar .github {
+        display: none;
+      }
+      .narrow #share-menu a,
+      .narrow #share-menu button {
+        padding: 12px 16px;
+        font-size: 16px;
+      }
+      /* about the site, in a window over the page */
+      #info {
+        box-sizing: border-box;
+        width: min(760px, calc(100% - 24px));
+        max-height: min(86vh, 900px);
+        padding: 0;
+        border: 0;
+        border-radius: 12px;
+        background: #f6f3ec;
+        color: #333333;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35);
+        font-size: 14px;
+        line-height: 1.5;
+      }
+      #info::backdrop {
+        background: rgba(30, 28, 24, 0.5);
+      }
+      #info .close {
+        position: sticky;
+        float: right;
+        top: 10px;
+        margin: 10px 10px 0 0;
+        width: 40px;
+        height: 40px;
+        border: 0;
+        border-radius: 50%;
+        background: #ffffff;
+        font: 24px/1 Arial, sans-serif;
+        color: #333333;
+        cursor: pointer;
+      }
+      #info section {
+        padding: 6px 24px 22px;
+      }
+      html[lang='es'] #info [lang='en'],
+      html[lang='en'] #info [lang='es'] {
+        display: none;
+      }
+      #info h2 {
+        margin: 14px 40px 8px 0;
+        font-size: 20px;
+        line-height: 1.25;
+      }
+      #info h3 {
+        margin: 20px 0 10px;
+        font-size: 15px;
+      }
+      #info a {
+        color: #0e47cb;
+      }
+      /* the maps as cards, each with the sketch of its technique */
+      #info ul {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+      }
+      #info li {
+        display: flex;
+      }
+      #info li a {
+        display: flex;
+        flex: 1;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        font-size: 13px;
+        line-height: 1.3;
+        text-decoration: none;
+        color: #222222;
+      }
+      #info li a:hover {
+        box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+      }
+      #info li svg {
+        flex: none;
+        border-radius: 3px;
+        box-shadow: 0 0 0 1px #dddddd;
+      }
+      /* the key above the map on phones */
+      .narrow #map .em-legend-label {
+        font-size: 12px;
+      }
+      .narrow #map .em-legend-title,
+      .narrow #map .em-color-legend-title,
+      .narrow #map .em-size-legend-title {
+        font-size: 13px;
+      }
+      /* the smallest phones have no room for the name beside the buttons */
+      @media (max-width: 359px) {
+        .narrow #toolbar .brand {
+          visibility: hidden;
+          width: 0;
+        }
+      }
+      /* the titles as dark as each other */
+      #map .em-subtitle {
+        fill: #4c4b4b;
+        fill-opacity: 1;
+        font-weight: normal;
+      }
+      .sideways #map-container {
+        margin-left: auto;
+        margin-right: auto;
+        width: fit-content;
+      }
     </style>
   </head>
   <body>
     <a class="skip" href="#map-container" data-es="Ir al mapa">Skip to the map</a>
+    <header id="toolbar">
+      <h1 class="brand" data-es="Elecciones en mapas">Election maps</h1>
+      <div class="tools">
+        <button id="export" class="tool" type="button" disabled>
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
+        <span data-es="Exportar PNG">Export PNG</span>
+      </button>
+        <div class="share">
+        <button id="share" class="tool" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="share-menu" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>
+          <span data-es="Compartir">Share</span>
+        </button>
+        <ul id="share-menu" hidden></ul>
+      </div>
+        <button id="language" class="tool" type="button">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>
+        <span>Español</span>
+      </button>
+        <button id="info-button" class="tool symbol" type="button" aria-haspopup="dialog" title="About this site" data-es-title="Sobre este sitio">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>
+          <span data-es="Sobre este sitio">About this site</span>
+        </button>
+        <a
+        class="tool symbol github"
+        href="https://github.com/joewdavies/spanish-election-map"
+        target="_blank"
+        rel="noopener"
+        aria-label="GitHub"
+        title="GitHub"
+        ><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a
+      >
+      </div>
+    </header>
     <aside id="views" aria-label="Maps / Mapas"></aside>
     <main>
     <nav>
@@ -1162,50 +1214,21 @@
         <span id="search-status" role="status"></span>
       </label>
       <button id="options" type="button" aria-expanded="false" data-es="Opciones">Options</button>
-      <button id="export" type="button" disabled>
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>
-        <span data-es="Exportar PNG">Export PNG</span>
-      </button>
-      <div class="share">
-        <button id="share" type="button" aria-haspopup="true" aria-expanded="false" aria-controls="share-menu" disabled>
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 10.5l6.8-4M8.6 13.5l6.8 4"/></svg>
-          <span data-es="Compartir">Share</span>
-        </button>
-        <ul id="share-menu" hidden></ul>
-      </div>
-      <button id="language" type="button">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>
-        <span>Español</span>
-      </button>
-      <a
-        class="github"
-        href="https://github.com/joewdavies/spanish-election-map"
-        target="_blank"
-        rel="noopener"
-        aria-label="GitHub"
-        title="GitHub"
-        ><svg viewBox="0 0 16 16" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg></a
-      >
     </nav>
     <p id="message" hidden></p>
-    <div id="key" hidden></div>
     <div id="map-container" tabindex="-1">
       <p id="loading" role="status" data-es="Cargando el mapa…">Loading the map…</p>
       <svg id="map"></svg>
     </div>
-    <div id="zoom-controls" hidden>
-      <button type="button" class="in" aria-label="Zoom in / Acercar">+</button>
-      <button type="button" class="out" aria-label="Zoom out / Alejar">−</button>
-      <button type="button" class="reset"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7L4 8.7M4 4v4.7h4.7" /></svg></button>
-    </div>
     <button id="panel-close" type="button" aria-label="Close / Cerrar" hidden>×</button>
     <section id="summary" hidden></section>
     <section id="table" hidden></section>
-    <footer id="about">
+    <dialog id="info" aria-label="About this site / Sobre este sitio">
+      <button type="button" class="close" aria-label="Close / Cerrar">×</button>
       <section lang="es">
-        <h1>Resultados de las elecciones generales en España, en mapas</h1>
+        <h2>Resultados de las elecciones generales en España, en mapas</h2>
         <p>Mapas interactivos del voto al Congreso de los Diputados por municipio, provincia y comunidad autónoma: quién gana en cada lugar, qué porcentaje obtiene cada partido, la participación, los escaños y el cambio entre elecciones. Los cartogramas dan a cada lugar un tamaño según sus votos, porque el territorio no vota.</p>
-        <h2>Todos los mapas</h2>
+        <h3>Todos los mapas</h3>
         <ul>
           <li><a href="?map=winner&amp;lang=es">Partido ganador en cada municipio</a></li>
           <li><a href="?map=dorling&amp;lang=es">Cartograma de Dorling: círculos según los votos</a></li>
@@ -1225,9 +1248,9 @@
         <p>Datos: Ministerio del Interior. Cartografía: IGN. Hecho por <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> con <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Código y datos</a>.</p>
       </section>
       <section lang="en">
-        <h1>Spanish general election results, in maps</h1>
+        <h2>Spanish general election results, in maps</h2>
         <p>Interactive maps of the vote for the Congress of Deputies by municipality, province and autonomous community: who leads in each place, each party’s share, turnout, seats and the change between elections. Cartograms size each place by its votes, because land does not vote.</p>
-        <h2>All the maps</h2>
+        <h3>All the maps</h3>
         <ul>
           <li><a href="?map=winner&amp;lang=en">Winning party in each municipality</a></li>
           <li><a href="?map=dorling&amp;lang=en">Dorling cartogram: circles sized by votes</a></li>
@@ -1246,7 +1269,7 @@
         </ul>
         <p>Data: Spain’s Ministry of the Interior. Boundaries: IGN. Made by <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> with <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code and data</a>.</p>
       </section>
-    </footer>
+    </dialog>
     </main>
     <noscript><p>Los mapas necesitan JavaScript. The maps need JavaScript.</p></noscript>
 
@@ -1262,8 +1285,9 @@
     <script src="summary.js"></script>
     <script src="table.js"></script>
     <script src="share.js"></script>
-    <script src="key.js"></script>
+    <script src="panel.js"></script>
     <script src="views.js"></script>
+    <script src="info.js"></script>
     <script src="app.js"></script>
   </body>
 </html>

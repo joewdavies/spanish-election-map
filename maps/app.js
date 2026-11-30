@@ -12,7 +12,7 @@ const narrow = available > 0 && (available < NARROW || (touch && available < 102
 const sideways = narrow && innerHeight < 500 && innerWidth > innerHeight
 const WIDTH = narrow ? Math.max(320, sideways ? Math.min(available, Math.round(innerHeight * 1.5)) : available) : 1130
 document.documentElement.classList.toggle('sideways', sideways)
-let HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 190 : 840
+let HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 218 : 840
 // cells shrink with the picture; symbols less, or the small ones would vanish
 const SCALE = narrow ? Math.min(1, WIDTH / 800) : 1
 const SYMBOL_SCALE = narrow ? Math.max(0.7, SCALE) : 1
@@ -123,7 +123,7 @@ async function main() {
     const named = ['seats', 'tiles', 'tileseats', 'multiples'].includes(type)
     // (on a phone there is no room for names inside small cells)
     // one panel under another on a phone
-    if (narrow && type === 'multiples') HEIGHT = 94 + 4 * Math.round(WIDTH * 0.92)
+    if (narrow && type === 'multiples') HEIGHT = 122 + 4 * Math.round(WIDTH * 0.92)
     const showNames = params.has('names') ? params.get('names') === '1' : named && !narrow
 
     setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded })
@@ -245,7 +245,9 @@ async function measureObstacles(view) {
     const scale = origin.width / WIDTH || 1
     // symbols reach beyond the land they stand on
     const room = MAPS[view.type].symbols ? (view.dorling ? 28 : 18) : 8
-    const rectangles = [...draft.querySelectorAll('#em-legend-background, #em-footnote')].map((element) => {
+    // (a legend which is a key above the map, as on phones, has no box on it)
+    const boxes = [...draft.querySelectorAll('#em-legend-background, #em-footnote')].filter((element) => element.getBoundingClientRect().width)
+    const rectangles = boxes.map((element) => {
         const r = element.getBoundingClientRect()
         return {
             x0: (r.left - origin.left) / scale - room,
@@ -397,7 +399,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     const mapTypes = { winner: 'categorical', share: 'choropleth', turnout: 'choropleth', striped: 'pie', pie: 'pie', dorling: 'ps', stripes: 'stripe' }
     const sizes = (dorling ? DORLING_SIZES : SIZES)[level].map((size) => size * SYMBOL_SCALE)
     // legend: in the left column, high enough for a long one to end above the Canary Islands box
-    const legend = { x: 10, y: 75, boxOpacity: 0.9 }
+    // on a phone it is a key above the map, with small swatches to take little height
+    const legend = { x: 10, y: 75, boxOpacity: 0.9, ...(narrow ? { shapeWidth: 14, shapeHeight: 14, shapePadding: 3, colorLegend: { shapeWidth: 14, shapeHeight: 14 } } : {}) }
 
     // everything written on the map, starting with the titles of the boxes, where the legend has its title (a label
     // is raised by 7px)
@@ -441,18 +444,6 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     const winners = [...codes, 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
     // settings of the winner maps which depend on the shading
     let applyShading
-    // the key above the map on phones
-    const keyOf = (shading) => {
-        const entry = (id) => ({ color: colors[id] || '#444444', label: labels[id] || t('Tie', 'Empate') })
-        if (view && view.key !== undefined) return view.key
-        if (type === 'share' || type === 'turnout') return { gradient: scale.colors, bounds: scale.labels }
-        if (type === 'winner' || type === 'dorling') {
-            return { items: winners.map(entry), note: shading ? t('Darker: a larger share of the vote', 'Más oscuro: mayor porcentaje de voto') : undefined }
-        }
-        return { items: codes.filter((id) => [...results.values()].some((r) => r.votes[id] > 0)).map(entry) }
-    }
-    let scale
-
     const map = eurostatmap
         .map(view ? view.mapType : mapTypes[type])
         .svgId(draft ? 'draft' : 'map')
@@ -462,8 +453,9 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         .subtitle(view ? view.subtitle : subtitle(shaded))
         .footnote(
             // IGN asks for its licence to be named: the full wording is in data/geometry/LICENSE.md
-            `${status}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}, ${link('https://www.ign.es', 'IGN')} ` +
-                `${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}. ` +
+            // a line to each part on a phone, where one line would be cut off
+            `${status}${narrow && status ? '<br>' : ''}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}, ${link('https://www.ign.es', 'IGN')} ` +
+                `${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}.${narrow ? '<br>' : ' '}` +
                 `${t('Map', 'Mapa')}: ${link('https://bsky.app/profile/joewdavies.bsky.social', '@joewdavies')}.`
         )
         // the footnote is complete as it is: no disclaimer on hovering it, and no second source link
@@ -476,6 +468,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         .zoomButtonsReset(t('Show whole map', 'Ver todo el mapa'))
         // the touch layout whatever the width: legends below the map, a finger scrolls the page
         .layout(narrow ? 'compact' : 'auto')
+        // on a phone the legend is a key above the map. The blend's triangle is too large for that: it stays below
+        .legendCompactPosition(type === 'blend' ? 'below' : 'above')
         .transitionDuration(0)
         // black is no party's colour. Behind symbols the land only needs a quiet highlight.
         .hoverColor(view?.hoverColor ?? (symbols || dorling || view?.mapType === 'ps' || view?.mapType === 'pie' ? '#cfcfcf' : '#000000'))
@@ -516,10 +510,9 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         const middle = isShare ? party.color : '#807dba'
         // the palest keeps a tint, to stand out from the page
         const ramp = d3.piecewise(d3.interpolateLab, [d3.interpolateLab('#ffffff', middle)(0.07), middle, dark.formatHex()])
-        scale = { colors: d3.range(11).map((i) => ramp(i / 10)), labels: tickLabels }
         map.colorSchemeType('continuous').colorFunction(d3.scaleSequential([low, high], ramp).clamp(true))
         map.statData().setData(values(value))
-        map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), tickValues: ticks, tickLabels, width: 150, shapeHeight: 16 })
+        map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), tickValues: ticks, tickLabels, width: narrow ? 250 : 150, shapeHeight: narrow ? 12 : 16 })
     } else if (type === 'dorling') {
         // one circle per region, sized by all valid votes and coloured by the winner
         // without shading, each category has a single shade: its own colour
@@ -541,13 +534,13 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         map.statData('shade').setData(values((r) => r.winnerShare))
         map.psSettings({ minSize: sizes[0], maxSize: sizes[1], hoverRing: true })
         applyShading(shaded)
-        map.legend({ ...legend, colorLegend: { title: t('Winner', 'Ganador') }, sizeLegend: { ...sizeLegend, title: t('Valid votes', 'Votos válidos'), noData: false } })
+        map.legend({ ...legend, colorLegend: { ...legend.colorLegend, title: t('Winner', 'Ganador') }, sizeLegend: { ...sizeLegend, title: t('Valid votes', 'Votos válidos'), noData: false } })
     } else {
         // composition maps: one dataset per party, in left-to-right order
         for (const code of codes) map.statData(code).setData(values((r) => r.votes[code]))
         map.statCodes(codes).catColors({ ...colors }).catLabels({ ...labels })
         if (type === 'stripes') {
-            map.legend({ ...legend, colorLegend: { title: t('Share of votes', 'Reparto del voto'), noData: false } })
+            map.legend({ ...legend, colorLegend: { ...legend.colorLegend, title: t('Share of votes', 'Reparto del voto'), noData: false } })
         } else {
             map.compositionSettings({
                 type: type === 'striped' ? 'stripedCircle' : 'pie',
@@ -566,11 +559,15 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             })
             map.legend({
                 ...legend,
-                colorLegend: { title: t('Party', 'Partido'), noData: false },
+                colorLegend: { ...legend.colorLegend, title: t('Party', 'Partido'), noData: false },
                 sizeLegend: { ...sizeLegend, title: t('Votes for candidacies', 'Votos a candidaturas'), noDataText: t('No data', 'Sin datos') },
             })
         }
     }
+
+    // on a phone the zoom buttons are on the map, over the sea at its right, above the boxes of the islands and cities
+    // (there they go with the map when the page scrolls)
+    if (narrow) map.zoomButtonsPosition([WIDTH - 46, insetFrames(HEIGHT, WIDTH)[2].y - 132]).footnotePosition([10, HEIGHT - 36])
 
     if (draft) {
         // at its full size: a draft which shrinks to fit its place has no size at all in some browsers, being nowhere
@@ -604,8 +601,6 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         showMapNames(showNames)
         view?.built?.()
         if (narrow) {
-            setupZoomButtons(map)
-            drawKey(keyOf(shaded))
             setupPanelClose(map)
         }
         setupShare(t('Spain’s election results, in maps', 'Resultados electorales de España, en mapas'))
@@ -615,7 +610,6 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             ((on) => {
                 applyShading(on)
                 map.restyle()
-                if (narrow) drawKey(keyOf(on))
                 const heading = document.querySelector('#map .em-subtitle')
                 if (heading) heading.textContent = subtitle(on)
             })

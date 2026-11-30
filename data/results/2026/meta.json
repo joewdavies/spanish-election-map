@@ -5,7 +5,7 @@
   "status": "provisional",
   "source": "Ministerio del Interior",
   "asOf": "2026-11-30T03:12+01:00",
-  "generated": "2026-11-30T10:07+01:00",
+  "generated": "2026-11-30T11:21+01:00",
   "levels": [
     "municipalities",
     "provinces",
@@ -22,12 +22,12 @@
     {
       "id": "podemos",
       "label": "Podemos",
-      "color": "#6a2c70"
+      "color": "#8a64e9"
     },
     {
       "id": "fa",
       "label": "Frente Amplio",
-      "color": "#e0218a"
+      "color": "#b8d856"
     },
     {
       "id": "adelante",
@@ -42,12 +42,12 @@
     {
       "id": "upc",
       "label": "UPC (Canarias)",
-      "color": "#9bbf3b"
+      "color": "#4f8a5b"
     },
     {
       "id": "bildu",
       "label": "EH Bildu",
-      "color": "#a3b814"
+      "color": "#7f8c0d"
     },
     {
       "id": "erc",
@@ -72,7 +72,7 @@
     {
       "id": "gbai",
       "label": "Geroa Bai",
-      "color": "#c8102e"
+      "color": "#fa8278"
     },
     {
       "id": "cca",
@@ -92,7 +92,7 @@
     {
       "id": "upn",
       "label": "UPN–PP",
-      "color": "#7a4a9e"
+      "color": "#123f7a"
     },
     {
       "id": "vox",
