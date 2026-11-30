@@ -24,9 +24,10 @@ const SIZES = [
 ]
 const STEP = 50 // milliseconds per frame while moving
 const MOVE = { forward: 44, back: 30 } // frames
-const PAUSE = { land: 2200, votes: 3500 }
-// the stripes appear over so many frames; on the way to them the circles are shown for less long
-const STRIPES = { frames: 30, back: 16, votes: 2200, shares: 4500 }
+// every map is held still for as long, and not long: a feed is scrolled past quickly
+const PAUSE = 1200
+// the stripes appear over so many frames
+const STRIPES = { frames: 30, back: 16 }
 // circles smaller than this stay one disc, of their largest share, as on the site's map of striped circles
 const SMALLEST_STRIPED = 2
 
@@ -163,6 +164,9 @@ async function prepare({ election, lang, width, smallest }) {
     const ofLand = byVotes(parties.filter((q) => onLand.has(q.id)))
     const present = byVotes(parties.filter((q) => onCircles.has(q.id)))
     const striped = byVotes(candidacies.filter((q, i) => [...circles].some(([id, c]) => c.r >= smallest && (shares.get(id)?.[i] || 0) * 2 * c.r >= 1.5) || present.includes(q)))
+    const listedOf = (...lists) => byVotes(parties.filter((q) => lists.some((list) => list.includes(q))))
+    const allWinners = listedOf(ofLand, present)
+    const allWithStripes = listedOf(ofLand, present, striped)
 
     const status = meta.status === 'provisional' ? `${es ? 'Resultados provisionales' : 'Provisional results'} (${new Date(meta.asOf || meta.generated).toLocaleString(es ? 'es-ES' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Madrid' })}). ` : ''
     const text = {
@@ -170,7 +174,6 @@ async function prepare({ election, lang, width, smallest }) {
         land: es ? 'Partido ganador en cada municipio: la superficie muestra el territorio' : 'Winning party in each municipality: area shows land',
         votes: es ? 'Partido ganador en cada municipio: el círculo muestra los votos' : 'Winning party in each municipality: circle area shows votes',
         shares: es ? 'Cada círculo, repartido según el voto a cada partido' : 'Each circle striped by the share of every party',
-        legend: es ? 'Ganador' : 'Winner',
         party: es ? 'Partido' : 'Party',
         size: es ? 'Votos válidos' : 'Valid votes',
         insets: INSETS.map((inset) => inset.name[es ? 1 : 0]),
@@ -279,7 +282,7 @@ async function prepare({ election, lang, width, smallest }) {
         g.stroke()
     }
 
-    window.drawFrame = (t, u = 0) => {
+    window.drawFrame = (t, u = 0, withStripes = false) => {
         g.setTransform(SCALE, 0, 0, SCALE, 0, 0)
         // the colour of the page
         g.fillStyle = '#f6f3ec'
@@ -350,27 +353,23 @@ async function prepare({ election, lang, width, smallest }) {
         g.globalAlpha = Math.max(0, u * 2 - 1)
         g.fillText(text.shares, 10, 50)
         g.globalAlpha = 1
-        // the legend of the winners gives way to that of all the parties
-        const second = u >= 0.5
-        const winners = t < 0.5 ? ofLand : present
-        const listed = second ? striped : winners
-        const row = second ? 20 : 22
+        // one legend of colours from the first frame to the last, so that nothing moves but the data: every party seen
+        // on any of the maps of this animation
+        const listed = withStripes ? allWithStripes : allWinners
         font(13)
-        const legendWidth = Math.max(160, ...[...ofLand, ...striped].map((q) => 45 + g.measureText(q.label).width))
-        const legendHeight = u ? mix(40 + present.length * 22, 40 + striped.length * 20, u) : 40 + winners.length * 22
+        const legendWidth = Math.max(160, ...allWithStripes.map((q) => 45 + g.measureText(q.label).width))
+        const legendHeight = 40 + listed.length * 22
         box(10, 70, legendWidth, legendHeight)
-        g.globalAlpha = Math.abs(u * 2 - 1)
         g.fillStyle = '#333333'
         font(14, true)
-        g.fillText(second ? text.party : text.legend, 18, 90)
+        g.fillText(text.party, 18, 90)
         font(13)
         listed.forEach((q, i) => {
             g.fillStyle = q.color
-            g.fillRect(18, 102 + i * row, 20, row - 5)
+            g.fillRect(18, 102 + i * 22, 20, 17)
             g.fillStyle = '#4c4c4c'
-            g.fillText(q.label, 45, 115 + i * row - (22 - row) / 2)
+            g.fillText(q.label, 45, 115 + i * 22)
         })
-        g.globalAlpha = 1
         // the sizes of the circles, below the colours, appear with the circles
         const appear = Math.max(0, t * 2 - 1)
         if (appear > 0) {
@@ -396,7 +395,7 @@ async function prepare({ election, lang, width, smallest }) {
         return canvas.toDataURL('image/png')
     }
     // the colours of the picture, for the palette of the GIF
-    return { circles: circles.size, colors: [...new Set([...ofLand, ...striped].map((q) => q.color)), NO_DATA] }
+    return { circles: circles.size, colors: [...new Set(allWithStripes.map((q) => q.color)), NO_DATA] }
 }
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)
@@ -405,13 +404,13 @@ const steps = (count, frame) => Array.from({ length: count - 1 }, (_, i) => fram
 const out = steps(MOVE.forward, (v) => [v, 0, STEP])
 const home = steps(MOVE.back, (v) => [1 - v, 0, STEP])
 const TIMELINES = {
-    'land-to-votes': [[0, 0, PAUSE.land], ...out, [1, 0, PAUSE.votes], ...home],
+    'land-to-votes': [[0, 0, PAUSE], ...out, [1, 0, PAUSE], ...home],
     'land-to-stripes': [
-        [0, 0, PAUSE.land],
+        [0, 0, PAUSE],
         ...out,
-        [1, 0, STRIPES.votes],
+        [1, 0, PAUSE],
         ...steps(STRIPES.frames, (v) => [1, v, STEP]),
-        [1, 1, STRIPES.shares],
+        [1, 1, PAUSE],
         ...steps(STRIPES.back, (v) => [1, 1 - v, STEP]),
         [1, 0, STEP],
         ...home,
@@ -443,7 +442,7 @@ try {
             fs.mkdirSync(folder)
             const frames = []
             for (const [i, [t, u, ms]] of timeline.entries()) {
-                const data = await page.evaluate(([t, u]) => window.drawFrame(t, u), [t, u])
+                const data = await page.evaluate((frame) => window.drawFrame(...frame), [t, u, name === 'land-to-stripes'])
                 const file = `f${String(i).padStart(3, '0')}.png`
                 fs.writeFileSync(path.join(folder, file), Buffer.from(data.split(',')[1], 'base64'))
                 frames.push({ file, ms })
