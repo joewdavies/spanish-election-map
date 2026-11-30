@@ -17,7 +17,6 @@ import { fileURLToPath } from 'node:url'
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const WIDTH = 1130
-const HEIGHT = 840
 // widths of the GIFs: full size, and a lighter one for places which limit the size of uploads
 const SIZES = [
     ['', WIDTH],
@@ -55,7 +54,7 @@ function playwright() {
  * window.drawFrame(t, u), which returns a PNG of the animation at t (0: the map of areas, 1: the circles) and, on the
  * circles, at u (0: the colour of the winner, 1: stripes by the shares of the parties).
  */
-async function prepare({ election, lang, width, height, smallest }) {
+async function prepare({ election, lang, width, smallest }) {
     const meta = await (await fetch(`../data/results/${election}/meta.json`, { cache: 'no-cache' })).json()
     const rows = await d3.csv(`../data/results/${election}/municipalities.csv?v=${encodeURIComponent(meta.generated)}`)
     const winner = new Map(rows.map((r) => [r.code, r.winner]))
@@ -77,6 +76,8 @@ async function prepare({ election, lang, width, height, smallest }) {
     const byVotes = (list) => [...list].sort((a, b) => national(b) - national(a))
     const origin = document.querySelector('#map').getBoundingClientRect()
     const scale = origin.width / width
+    // as tall as the map itself (the page's picture has its source below), so that shapes, circles and boxes agree
+    const height = window.electionMap.height()
 
     const circles = new Map()
     for (const anchor of document.querySelectorAll('#map g.em-centroid[id^="ps"]')) {
@@ -173,7 +174,7 @@ async function prepare({ election, lang, width, height, smallest }) {
         party: es ? 'Partido' : 'Party',
         size: es ? 'Votos válidos' : 'Valid votes',
         insets: INSETS.map((inset) => inset.name[es ? 1 : 0]),
-        source: `${status}${es ? 'Fuente' : 'Source'}: ${meta.source}, IGN CC BY 4.0. ${es ? 'Mapa' : 'Map'}: @joewdavies.`,
+        source: `${status}${es ? 'Fuente' : 'Source'}: ${meta.source}, IGN CC BY 4.0.`,
     }
 
     // drawn at twice the size and reduced afterwards, for smooth edges
@@ -383,10 +384,15 @@ async function prepare({ election, lang, width, height, smallest }) {
             if (i) font(11, true)
             g.fillText(text.insets[i], frame.x + (i ? 6 : 7), frame.y + (i ? 14 : 20))
         })
-        // the source, in the bottom-left corner
-        font(11)
+        // the source in the bottom-right corner, and who made the map above it
+        g.textAlign = 'right'
         g.fillStyle = '#4c4c4c'
-        g.fillText(text.source, 10, height - 10)
+        font(11)
+        g.fillText(text.source, width - 10, height - 10)
+        g.fillStyle = '#333333'
+        font(18, true)
+        g.fillText('@joewdavies', width - 10, height - 30)
+        g.textAlign = 'left'
         return canvas.toDataURL('image/png')
     }
     // the colours of the picture, for the palette of the GIF
@@ -429,7 +435,7 @@ try {
         // the export button is enabled once the circles have been arranged
         await page.waitForFunction(() => document.querySelector('#export') && !document.querySelector('#export').disabled, null, { timeout: 120000 })
         await page.waitForTimeout(2000)
-        const { circles, colors } = await page.evaluate(prepare, { election, lang, width: WIDTH, height: HEIGHT, smallest: SMALLEST_STRIPED })
+        const { circles, colors } = await page.evaluate(prepare, { election, lang, width: WIDTH, smallest: SMALLEST_STRIPED })
         console.log(`${election} (${lang}): ${circles} municipalities`)
 
         for (const [name, timeline] of Object.entries(TIMELINES)) {

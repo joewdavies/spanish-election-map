@@ -29,23 +29,24 @@ addEventListener('resize', () => {
 })
 
 const MAPS = {
+    // in the order they are offered: the most telling first, the experimental ones last
     winner: { label: t('Winning party', 'Partido ganador'), technique: t('Choropleth map', 'Mapa de coropletas'), level: 'municipalities', shadable: true },
+    faded: { label: t('Winners where people live', 'Ganadores donde vive la gente'), technique: t('Value-by-alpha map', 'Mapa de valor por transparencia'), level: 'municipalities' },
     share: { label: t('Support for one party', 'Voto a un partido'), technique: t('Choropleth map', 'Mapa de coropletas'), level: 'municipalities' },
     turnout: { label: t('Turnout', 'Participación'), technique: t('Choropleth map', 'Mapa de coropletas'), level: 'municipalities' },
+    dorling: { label: t('Winners, sized by votes', 'Ganadores según sus votos'), technique: t('Dorling cartogram', 'Cartograma de Dorling'), level: 'municipalities', symbols: true, shadable: true },
     striped: { label: t('How the vote split', 'Cómo se repartió el voto'), technique: t('Striped circles', 'Círculos rayados'), level: 'municipalities', symbols: true },
     pie: { label: t('Vote split as pies', 'El voto en porciones'), technique: t('Pie charts', 'Gráficos circulares'), level: 'municipalities', symbols: true },
-    dorling: { label: t('Winners, sized by votes', 'Ganadores según sus votos'), technique: t('Dorling cartogram', 'Cartograma de Dorling'), level: 'municipalities', symbols: true, shadable: true },
-    stripes: { label: t('Vote split across the land', 'El reparto sobre el territorio'), technique: t('Striped areas', 'Áreas rayadas'), level: 'provinces' },
-    faded: { label: t('Winners where people live', 'Ganadores donde vive la gente'), technique: t('Value-by-alpha map', 'Mapa de valor por transparencia'), level: 'municipalities' },
-    dots: { label: t('Where the votes are', 'Dónde están los votos'), technique: t('Dot density map', 'Mapa de densidad de puntos'), level: 'municipalities', levels: ['municipalities'] },
-    blend: { label: t('PP, PSOE and Vox compared', 'PP, PSOE y Vox comparados'), technique: t('Ternary map', 'Mapa ternario'), level: 'municipalities' },
-    contiguous: { label: t('Area by votes', 'Superficie según los votos'), technique: t('Area cartogram', 'Cartograma de superficie'), level: 'provinces', levels: ['provinces', 'ccaa'] },
     seats: { label: t('Seats in Congress', 'Escaños en el Congreso'), technique: t('Hexagon cartogram', 'Cartograma de hexágonos'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
     multiples: { label: t('Party strongholds', 'Bastiones de cada partido'), technique: t('Demers cartogram', 'Cartograma de Demers'), level: 'provinces', levels: ['provinces', 'ccaa'] },
-    tileseats: { label: t('Seats by province', 'Escaños por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
-    tiles: { label: t('Votes by province', 'Votos por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'] },
     change: { label: t('Gains and losses', 'Subidas y bajadas'), technique: t('Change map', 'Mapa de cambios'), level: 'provinces', needs: 'previous' },
     swing: { label: t('Which way votes moved', 'Hacia dónde se movió el voto'), technique: t('Swing arrows', 'Flechas de trasvase'), level: 'provinces', needs: 'previous' },
+    contiguous: { label: t('Area by votes', 'Superficie según los votos'), technique: t('Area cartogram', 'Cartograma de superficie'), level: 'provinces', levels: ['provinces', 'ccaa'] },
+    tileseats: { label: t('Seats by province', 'Escaños por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
+    tiles: { label: t('Votes by province', 'Votos por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'] },
+    blend: { label: t('PP, PSOE and Vox compared', 'PP, PSOE y Vox comparados'), technique: t('Ternary map', 'Mapa ternario'), level: 'municipalities' },
+    dots: { label: t('Where the votes are', 'Dónde están los votos'), technique: t('Dot density map', 'Mapa de densidad de puntos'), level: 'municipalities', levels: ['municipalities'] },
+    stripes: { label: t('Vote split across the land', 'El reparto sobre el territorio'), technique: t('Striped areas', 'Áreas rayadas'), level: 'provinces' },
 }
 
 // maps which are ways of showing the same thing share one entry in the column of maps, and a 'Show as' choice
