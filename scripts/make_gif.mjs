@@ -127,7 +127,7 @@ async function prepare({ election, lang, width, height }) {
     const won = new Set(winner.values())
     const present = parties.filter((q) => won.has(q.id))
 
-    const status = meta.status === 'provisional' ? `${es ? 'Resultados provisionales' : 'Provisional results'} (${new Date(meta.generated).toLocaleString(es ? 'es-ES' : 'en-GB')}). ` : ''
+    const status = meta.status === 'provisional' ? `${es ? 'Resultados provisionales' : 'Provisional results'} (${new Date(meta.asOf || meta.generated).toLocaleString(es ? 'es-ES' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Madrid' })}). ` : ''
     const text = {
         title: (es && meta.titleEs) || meta.title,
         land: es ? 'Partido ganador en cada municipio: la superficie muestra el territorio' : 'Winning party in each municipality: area shows land',
