@@ -49,7 +49,7 @@ function drawViewList(available, current) {
         const shown = members.includes(current) ? current : members[0]
         const { label, technique } = members.length > 1 ? group : view
         const address = new URLSearchParams(location.search)
-        for (const key of ['level', 'dorling', 'measure', 'names', 'party', 'shade', 'compare', 'swipe', 'joined']) address.delete(key)
+        for (const key of ['level', 'dorling', 'measure', 'names', 'party', 'shade', 'compare', 'how', 'swipe', 'joined']) address.delete(key)
         address.set('map', shown)
         const here = shown === current ? ' aria-current="page"' : ''
         return `<li><a href="?${address}"${here}><svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true">${SKETCHES[members[0]] || ''}</svg><span>${escapeHtml(label)}<em>${escapeHtml(technique)}</em></span></a></li>`
