@@ -212,21 +212,21 @@
       }
       #map .regions.backdrop path {
         fill: #ffffff;
-        stroke: #cccccc;
+        stroke: #dcd6ca;
       }
       #map .regions.backdrop.municipalities path {
         stroke-width: 0.1px;
       }
       #map .borders path {
         fill: none;
-        stroke: #333333;
-        stroke-width: 1.3px;
+        stroke: #a29a89;
+        stroke-width: 0.9px;
         stroke-linejoin: round;
         vector-effect: non-scaling-stroke;
         pointer-events: none;
       }
       #map .borders.thin path {
-        stroke: #666666;
+        stroke: #c8c1b1;
         stroke-width: 0.35px;
       }
       /* the squares of the small multiples */
@@ -260,9 +260,13 @@
       }
       #map .borders.on-fill path {
         stroke: #ffffff;
+        stroke-opacity: 0.85;
+      }
+      #map .borders.on-fill:not(.thin) path {
+        stroke-width: 0.8px;
       }
       #map .borders.coast path {
-        stroke: #777777;
+        stroke: #b1aa9b;
         stroke-width: 0.4px;
       }
       /* Safari does not draw the shadow of eurostat-map's boxes on SVG shapes: an edge keeps them visible there */
@@ -287,8 +291,8 @@
         stroke-width: 1px;
       }
       #map .borders.seat-outlines path {
-        stroke: #222222;
-        stroke-width: 1.4px;
+        stroke: #8d8778;
+        stroke-width: 1px;
         stroke-linecap: round;
       }
       #map .regions.anchors path {
@@ -352,6 +356,19 @@
         text-anchor: start;
         fill: #4c4b4b;
         pointer-events: none;
+      }
+      #map .em-placename {
+        fill: #2f2f2f;
+        pointer-events: none;
+      }
+      #map .em-placename-halo {
+        fill: none;
+        stroke: #ffffff;
+        stroke-opacity: 0.85;
+        stroke-linejoin: round;
+      }
+      #map.no-names .em-placenames {
+        display: none;
       }
       #map .em-label-city,
       #map .em-label-halo-city {
@@ -1377,7 +1394,7 @@
           <li><a href="?map=stripes&amp;lang=es">Áreas rayadas</a></li>
           <li><a href="?map=dots&amp;lang=es">Mapa de puntos del voto</a></li>
         </ul>
-        <p>Datos: Ministerio del Interior. Cartografía: IGN. Hecho por <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> con <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Código y datos</a>.</p>
+        <p>Datos: Ministerio del Interior. Cartografía: IGN. Nombres de lugares: © EuroGeographics (Eurostat euronym). Hecho por <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> con <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Código y datos</a>.</p>
       </section>
       <section lang="en">
         <h2>Spanish general election results, in maps</h2>
@@ -1400,7 +1417,7 @@
           <li><a href="?map=stripes&amp;lang=en">Striped areas</a></li>
           <li><a href="?map=dots&amp;lang=en">Dot map of votes</a></li>
         </ul>
-        <p>Data: Spain’s Ministry of the Interior. Boundaries: IGN. Made by <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> with <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code and data</a>.</p>
+        <p>Data: Spain’s Ministry of the Interior. Boundaries: IGN. Place names: © EuroGeographics (Eurostat euronym). Made by <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> with <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code and data</a>.</p>
       </section>
     </dialog>
     </main>

@@ -521,6 +521,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         )
     // settings of the winner maps which depend on the shading
     let applyShading
+    // geographic maps, with the names of cities on them: not cartograms, whose places are moved
+    const placed = !draft && !dorling && !['seats', 'tiles', 'tileseats', 'multiples', 'contiguous'].includes(type)
     const map = eurostatmap
         .map(view ? view.mapType : mapTypes[type])
         .svgId(draft ? 'draft' : 'map')
@@ -532,7 +534,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             // IGN asks for its licence to be named: the full wording is in data/geometry/LICENSE.md
             // a line to each part on a phone, where one line would be cut off
             `${status}${narrow && status ? '<br>' : ''}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}, ${link('https://www.ign.es', 'IGN')} ` +
-                `${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}.${narrow ? '<br>' : ' '}` +
+                `${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}${placed ? ', © EuroGeographics' : ''}.${narrow ? '<br>' : ' '}` +
                 `${t('Map', 'Mapa')}: ${link('https://bsky.app/profile/joewdavies.bsky.social', '@joewdavies')}.`
         )
         // the footnote is complete as it is: no disclaimer on hovering it, and no second source link
@@ -676,6 +678,16 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         })
     }
 
+    // on geographic maps eurostat-map adds further places as the map is zoomed, from Eurostat's names of Spain
+    if (placed) {
+        map.placenames(true)
+            .placenamesSource('../data/geometry/placenames.csv')
+            .placenamesProjection(geometry.project)
+            .placenamesFilter((places) => places.filter((p) => !CITIES.some(([name]) => name === p.name)))
+            .placenamesMinZoom(1.8)
+            .placenamesFontSize(narrow ? 11 : 12)
+    }
+
     // hidden where they would collide with each other or with the legend, and shown again on zooming in
     if (cities) mapLabels.push(...cities)
     // cell cartograms keep every name; elsewhere names which would collide are hidden until the reader zooms in
@@ -766,6 +778,7 @@ let symbolShifts
 
 /** Shows or hides the names of cities and regions, with their dots and halos. */
 function showMapNames(show) {
+    document.getElementById('map').classList.toggle('no-names', !show)
     const names = '.em-label-city, .em-label-halo-city, .em-label-marker-city, .em-label-cell, .em-label-halo-cell, .em-label-square'
     for (const element of document.querySelectorAll(`#map :is(${names})`)) {
         element.style.opacity = show ? '' : '0'

@@ -114,7 +114,8 @@ function swingView(context) {
     const twoSided = !!measure.left
     const value = (id) => (twoSided ? swingIn : changeIn)(measure, results.get(id), previous.results.get(id))
     const colorOf = (ids) => context.parties.find((p) => p.id === ids[0])?.color
-    const size = { municipalities: 16, provinces: 52, ccaa: 70 }[level] * Math.max(0.6, context.scale)
+    // on a phone the arrows keep most of their size, or the small ones could not be seen
+    const size = { municipalities: 16, provinces: 52, ccaa: 70 }[level] * (onPhone() ? 1.15 : Math.max(0.6, context.scale))
     const all = [...results.keys()].map(value).filter((v) => v !== ':')
     const sizes = all.map(Math.abs)
     // one place far beyond the rest would leave the other arrows too short to see: it is drawn no longer than this
@@ -134,7 +135,8 @@ function swingView(context) {
             map.statData('size').setData(values((r) => drawn(value(r.code))))
             map.psSettings({
                 shape: 'arrow',
-                minSize: 0,
+                // (the shortest arrow still has a head to point with)
+                minSize: level === 'municipalities' ? 0 : onPhone() ? 16 : 10,
                 maxSize: size,
                 positiveFill: twoSided ? colorOf(measure.right) : measure.color,
                 negativeFill: twoSided ? colorOf(measure.left) : '#6b4a2f',
@@ -142,7 +144,7 @@ function swingView(context) {
                 strokeWidth: level === 'municipalities' ? 0.1 : 0.5,
             })
             // leaning right or left for a swing between two sides; up or down for a gain or loss
-            const width = { municipalities: 1, provinces: 4, ccaa: 6 }[level]
+            const width = { municipalities: 1, provinces: onPhone() ? 5.5 : 4, ccaa: 6 }[level]
             map.psArrowSettings({
                 positiveAngle: twoSided ? 50 : 0,
                 negativeAngle: twoSided ? -50 : 180,

@@ -80,6 +80,7 @@ Striped circles and pie charts can be drawn in place or as Dorling cartograms. E
 - [es-atlas](https://github.com/martgnz/es-atlas) 0.6.0, derived from the boundaries of the [Instituto Geográfico Nacional](https://www.ign.es) (CC BY 4.0).
 - **Usansolo**, split from Galdakao since the 2023 election, is added from IGN's features API. Where an election has no separate figures for it, the two are drawn as one ([details](data/geometry/LICENSE.md)).
 - **Ceuta and Melilla** use more detailed IGN outlines, since they are enlarged ([data/geometry/cities.json](data/geometry/cities.json)).
+- **Place names** shown on zooming in are the Spanish places of Eurostat's [euronym](https://github.com/eurostat/euronym), © EuroGeographics.
 - Gibraltar is left out. Areas numbered 53xxx are lands shared between municipalities, with no results of their own.
 
 ### Symbols

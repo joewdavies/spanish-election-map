@@ -4,6 +4,8 @@ Obra derivada de las unidades administrativas del [Instituto Geográfico Naciona
 
 `spain.topojson` is `es/municipalities.json` from [es-atlas](https://github.com/martgnz/es-atlas) 0.6.0, with one change: Usansolo (48916), created since, is divided from Galdakao (48036) along the line in IGN's [features API](https://api-features.ign.es/collections/administrativeunit), retrieved on 29 November 2026. See [scripts/update_geometry.py](../../scripts/update_geometry.py). `cities.json` holds detailed outlines of Ceuta and Melilla from the same API, simplified, retrieved on 30 November 2026 ([scripts/fetch_city_outlines.py](../../scripts/fetch_city_outlines.py)); the maps enlarge the two cities in their own boxes.
 
+`placenames.csv` holds the Spanish places of Eurostat's [euronym](https://github.com/eurostat/euronym) (version 3, 50 m resolution), retrieved on 30 November 2026: place names © EuroGeographics, under the [EuroGeographics Open Data Licence](https://www.mapsforeurope.org/licence).
+
 es-atlas is distributed under the licence below.
 
 ```
