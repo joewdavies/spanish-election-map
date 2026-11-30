@@ -312,6 +312,7 @@ async function main() {
         document.getElementById('swipe').checked = swiping
         document.getElementById('swipe-control').hidden = false
         document.getElementById('swipe').onchange = ({ target }) => {
+            params.set('level', level)
             params.set('swipe', target.checked ? '1' : '0')
             navigate()
         }
@@ -321,6 +322,7 @@ async function main() {
         document.getElementById('compare').checked = comparing
         document.getElementById('compare-control').hidden = false
         document.getElementById('compare').onchange = ({ target }) => {
+            params.set('level', level)
             params.set('compare', target.checked ? '1' : '0')
             if (!target.checked) ['how', 'measure'].forEach((p) => params.delete(p))
             navigate()
@@ -336,6 +338,7 @@ async function main() {
         select.replaceChildren(...ways.map(([v, label]) => new Option(label, v, false, v === how)))
         document.getElementById('how-control').hidden = false
         select.onchange = () => {
+            params.set('level', level)
             params.set('how', select.value)
             if (select.value !== 'swing') params.delete('measure')
             navigate()
@@ -574,6 +577,8 @@ function setupControls({ elections, election, available, type, level, levels, pa
     variant.replaceChildren(...variants.map(([v, label]) => new Option(label, v, false, v === type)))
     // another way of showing the same: the level and the names stay as they are
     variant.onchange = () => {
+        // (a way of showing the same may not offer the level: main() then takes its own)
+        params.set('level', level)
         params.set('map', variant.value)
         ;['measure', 'shade', 'compare', 'how', 'swipe', 'joined'].forEach((p) => params.delete(p))
         navigate()
@@ -914,6 +919,10 @@ function draw({ population, merged, meta, type, host, swiping, level, parties, p
         for (const code of codes) map.statData(code).setData(values((r) => r.votes[code]))
         map.statCodes(codes).catColors(inKeyOrder(colors)).catLabels({ ...labels })
         if (type === 'stripes') {
+            // one round of all the parties' stripes, narrow enough to repeat several times across an area, and as
+            // narrow on screen when zoomed in
+            const round = { municipalities: 6, provinces: 16, ccaa: 24 }[level]
+            map.stripeSettings({ width: narrow ? Math.max(4, round * 0.65) : round, fixedWidth: true })
             const shownShares = visibleShares('areas')
             map.legend({ ...legend, colorLegend: { ...legend.colorLegend, order: byVotes(codes).filter((id) => shownShares.has(id)), title: t('Share of votes', 'Reparto del voto'), noData: false } })
         } else {
