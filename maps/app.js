@@ -109,6 +109,7 @@ async function render() {
     drawing = true
     viewing?.abort()
     viewing = new AbortController()
+    kept = lookedAt() || kept
     leaveMap()
     try {
         await main()
@@ -124,6 +125,44 @@ async function render() {
         wanted = false
         await render()
     }
+}
+
+// The part of the country looked at is kept when the map is drawn again with other options. 'current' describes the
+// map shown; 'kept' is the view to give its successor
+let current
+let kept
+// maps whose shapes are not where the places are
+const NOT_GEOGRAPHIC = ['seats', 'tiles', 'tileseats', 'multiples', 'contiguous']
+// two places in the mainland and in each box (in the order of the boxes), to carry a view from one picture to another
+const REFERENCES = [
+    [[-6, 40], [1, 40]],
+    [[-17, 28.5], [-14, 28.5]],
+    [[-5.35, 35.89], [-5.3, 35.89]],
+    [[-2.96, 35.29], [-2.93, 35.29]],
+]
+
+/** The view of the map shown, as the places at its middle: null for a map not zoomed, or not of places. */
+function lookedAt() {
+    const map = window.electionMap
+    if (!map || !current?.geographic) return null
+    const { k, x, y } = map.zoomTransform()
+    if (k < 1.01) return null
+    const centre = [(map.width() / 2 - x) / k, (map.height() / 2 - y) / k]
+    const box = current.project.frames.findIndex((f) => centre[0] >= f.x && centre[0] <= f.x + f.width && centre[1] >= f.y && centre[1] <= f.y + f.height)
+    return { k, centre, references: REFERENCES[box + 1].map(current.project), part: box + 1, entry: current.entry }
+}
+
+/** Shows on a new map the places which were looked at on the one before, if it is a way of seeing the same. */
+function lookAgain(map) {
+    const view = kept
+    kept = null
+    if (!view || !current.geographic || view.entry !== current.entry) return
+    const [a, b] = view.references
+    const [c, d] = REFERENCES[view.part].map(current.project)
+    const scale = Math.hypot(d[0] - c[0], d[1] - c[1]) / Math.hypot(b[0] - a[0], b[1] - a[1])
+    const [cx, cy] = [c[0] + scale * (view.centre[0] - a[0]), c[1] + scale * (view.centre[1] - a[1])]
+    const k = Math.max(1, Math.min(25, view.k / scale))
+    map.zoomTransform({ k, x: map.width() / 2 - k * cx, y: map.height() / 2 - k * cy })
 }
 
 // set while the map shown can turn into another without being drawn again: (type) => boolean
@@ -180,7 +219,8 @@ function freshMap() {
     const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     svg.id = 'map'
     ;(old.closest('.em-map-wrapper') || old).replaceWith(svg)
-    document.querySelectorAll('.em-tooltip').forEach((tooltip) => tooltip.remove())
+    // (and what the old map laid over the page: its tooltip, and the ring round a symbol pointed at)
+    document.querySelectorAll('.em-tooltip, #em-symbol-ring').forEach((element) => element.remove())
     window.electionMap = undefined
 }
 
@@ -958,6 +998,9 @@ function draw({ population, merged, meta, type, host, swiping, level, parties, p
                 if (heading) heading.textContent = view ? view.subtitleFor(on) : subtitle(on)
             })
         arranged.then(() => {
+            // the maps which share an entry in the column of maps are ways of seeing the same
+            current = { project: geometry.project, geographic: !NOT_GEOGRAPHIC.includes(type), entry: groupOf(host)?.maps[0] || host }
+            lookAgain(map)
             setupExport(map, nameParts)
             if (!SWAPPABLE.includes(type) || !visibleSharesNow) return
             shownChoices = choices()

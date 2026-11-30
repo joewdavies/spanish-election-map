@@ -374,8 +374,15 @@
         font-weight: bold;
         pointer-events: none;
       }
-      #map .em-placename {
-        fill: #000000;
+      /* names a shade softer than black, as dark as the titles: black would compete with the colours of the data */
+      #map .em-placename,
+      #map .em-label-city,
+      #map .em-label-cell {
+        fill: #4c4b4b;
+      }
+      #map .em-label-marker,
+      #map .em-placename-marker {
+        fill: #4c4b4b;
       }
       #map .em-placename-halo {
         fill: none;
