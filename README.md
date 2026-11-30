@@ -23,6 +23,10 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 <td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=contiguous"><img src="docs/images/contiguous.webp" alt="Provinces stretched until their area follows the votes cast"></a><br><b>Contiguous cartogram</b></td>
 <td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&map=swing"><img src="docs/images/change.webp" alt="An arrow per province showing the swing between PSOE and PP"></a><br><b>Swing arrows</b></td>
 </tr>
+<tr>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&amp;map=dots"><img src="docs/images/dots.webp" alt="A dot for every thousand votes, coloured by party, scattered within each municipality"></a><br><b>Dot map of votes</b></td>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&amp;map=faded"><img src="docs/images/faded.webp" alt="Municipalities coloured by the winning party, paler where few voters live in each square kilometre"></a><br><b>Winners faded by voter density</b></td>
+</tr>
 </table>
 
 *The maps show the provisional 2026 results. Select one to open it.*
@@ -34,7 +38,8 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 | [Winning party](https://joewdavies.github.io/spanish-election-map/maps/?map=winner) | categorical choropleth, shaded by the winner's share of the vote | all |
 | [Vote share of one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | choropleth on a continuous scale | all |
 | [Turnout](https://joewdavies.github.io/spanish-election-map/maps/?map=turnout) | choropleth on a continuous scale, from 60% to 90% in every election | all |
-| [Winners faded by votes](https://joewdavies.github.io/spanish-election-map/maps/?map=faded) | categorical choropleth, paler where few votes were cast ("value by alpha") | all |
+| [Winners faded by voter density](https://joewdavies.github.io/spanish-election-map/maps/?map=faded) | categorical choropleth, paler where there are few voters per km² ("value by alpha") | all |
+| [Dot map of votes](https://joewdavies.github.io/spanish-election-map/maps/?map=dots) | dot density: one dot for every 1,000 votes, placed at random within its municipality | municipalities |
 | [Three-party blend](https://joewdavies.github.io/spanish-election-map/maps/?map=blend) | ternary choropleth: the balance of PP, PSOE and Vox compared with the average place, in the parties' own colours | all |
 | [Striped areas](https://joewdavies.github.io/spanish-election-map/maps/?map=stripes) | each area filled with stripes as wide as each party's share | all |
 | [Striped circles](https://joewdavies.github.io/spanish-election-map/maps/?map=striped) | proportional symbols: circle area follows the votes cast, stripe areas the parties' shares | all |

@@ -24,6 +24,7 @@ const SKETCHES = {
     pie: `<path d="M14 16 L14 6 A10 10 0 0 1 23 20 Z" fill="${B}"/><path d="M14 16 L23 20 A10 10 0 0 1 5 20 Z" fill="${R}"/><path d="M14 16 L5 20 A10 10 0 0 1 14 6 Z" fill="${G}"/>${dot(31, 21, 5, R)}${dot(31, 8, 3, B)}`,
     dorling: `${dot(16, 15, 8, B)}${dot(28, 11, 4, R)}${dot(27, 21, 5, R)}${dot(7, 25, 3, B)}${dot(35, 18, 2.5, B)}${dot(6, 8, 2.5, G)}`,
     stripes: `<clipPath id="ls"><path d="${land}"/></clipPath><g clip-path="url(#ls)">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<path d="M${i * 6 - 10} 30 L${i * 6 + 10} 0" stroke="${[B, R, P][i % 3]}" stroke-width="3.5"/>`).join('')}</g>`,
+    dots: [[7, 9, B], [10, 12, B], [13, 8, R], [9, 17, B], [15, 13, B], [19, 10, R], [18, 17, B], [22, 15, R], [25, 11, G], [24, 20, B], [28, 17, R], [12, 22, R], [16, 23, B], [31, 13, B], [29, 23, P], [21, 24, R], [33, 19, B], [8, 24, G]].map(([x, y, c]) => dot(x, y, 1.5, c)).join(''),
     faded: `<clipPath id="lf"><path d="${land}"/></clipPath><g clip-path="url(#lf)">${box(0, 0, 20, 14, B)}${box(20, 0, 20, 14, '#f5b5b8')}${box(0, 14, 14, 16, R)}${box(14, 14, 26, 16, '#a9cdeb')}</g>`,
     blend: `<polygon points="20,3 37,27 3,27" fill="${G}"/><polygon points="20,15 37,27 3,27" fill="#d9a3a3"/><polygon points="3,27 11.5,15 20,27" fill="${R}"/><polygon points="20,27 28.5,15 37,27" fill="${B}"/>`,
     contiguous: `<path d="M4 7 Q12 2 20 6 Q30 1 37 8 Q33 16 37 25 Q24 30 12 26 Q2 22 6 15 Z" fill="${B}"/><path d="M20 6 Q30 1 37 8 Q33 16 27 15 Q22 12 20 6 Z" fill="${R}"/>`,

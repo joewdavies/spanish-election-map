@@ -35,7 +35,8 @@ const MAPS = {
     pie: { label: t('Pie charts', 'Gráficos circulares'), level: 'municipalities', symbols: true },
     dorling: { label: t('Dorling cartogram of winners', 'Cartograma de Dorling de los ganadores'), level: 'municipalities', symbols: true, shadable: true },
     stripes: { label: t('Striped areas (composition)', 'Áreas rayadas (composición)'), level: 'provinces' },
-    faded: { label: t('Winners faded by number of votes', 'Ganadores atenuados según el número de votos'), level: 'municipalities' },
+    faded: { label: t('Winners faded by voter density', 'Ganadores atenuados según la densidad de votantes'), level: 'municipalities' },
+    dots: { label: t('Dot map of votes', 'Mapa de puntos del voto'), level: 'municipalities', levels: ['municipalities'] },
     blend: { label: t('Three-party blend (PP, PSOE, Vox)', 'Mezcla de tres partidos (PP, PSOE, Vox)'), level: 'municipalities' },
     contiguous: { label: t('Contiguous cartogram (area follows votes)', 'Cartograma contiguo (superficie según los votos)'), level: 'provinces', levels: ['provinces', 'ccaa'] },
     seats: { label: t('Seat cartogram (one hexagon per seat)', 'Cartograma de escaños (un hexágono por escaño)'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
@@ -223,7 +224,7 @@ async function main() {
         if (type === 'seats' || type === 'tileseats') codes = codes.flatMap((code) => Array.from({ length: d3.sum(Object.values(results.get(code)?.seats || {})) }, (_, i) => `${code}-${i}`))
         // on arriving, the results of the place itself: its area's, or for a wider place its own official totals
         const there = await window.electionMap.zoomToRegion(codes, { fill: codes.length > 1 ? 0.6 : level === 'municipalities' ? 0.12 : 0.4, tooltip: areas === 1 })
-        if (there && areas > 1 && place.kind !== 'municipalities') showPlace(place, election, meta, parties)
+        if ((there && areas > 1 && place.kind !== 'municipalities') || (!there && type === 'dots')) showPlace(place, election, meta, parties)
         return there
     }
     setupSearch(places, findPlace)
@@ -402,6 +403,51 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     // the parties which won somewhere
     const won = new Set([...results.values()].map((r) => r.winner))
     const winners = byVotes([...codes, 'tie'].filter((id) => won.has(id)))
+    // A legend lists what can be seen on the map: one mark large enough to be told apart, or small ones which add up,
+    // like the villages of a region. A party which wins only a village or two, say, has dots there too small to notice
+    // (their colour is still the true one, and the tooltip and a closer look name it).
+    const ENOUGH = 80 // square pixels of small marks
+    const path = d3.geoPath()
+    const featureOf = new Map(geometry.regions.map((f) => [f.id, f]))
+    // the radius of a symbol, as eurostat-map sizes them: by area, between the smallest and the largest
+    const radiusIn = (amounts, [smallest, largest]) => d3.scaleSqrt().domain(d3.extent(amounts)).range([smallest, largest])
+    /** The ids of the winners with an area of at least a few pixels, or with a circle wide enough. */
+    const visibleWinners = (features = featureOf, circles) => {
+        const radius = circles && radiusIn([...results.values()].map((r) => r.valid), circles)
+        const seen = new Set()
+        const together = new Map()
+        for (const r of results.values()) {
+            const feature = features.get(r.code)
+            const size = circles ? Math.PI * radius(r.valid) ** 2 : feature ? path.area(feature) : 0
+            if (circles ? radius(r.valid) >= 2.5 : size >= 6) seen.add(r.winner)
+            together.set(r.winner, (together.get(r.winner) || 0) + size)
+        }
+        for (const [id, size] of together) if (size >= ENOUGH) seen.add(id)
+        return seen
+    }
+    /** The parties of which a stripe or a slice at least about a pixel wide is drawn somewhere. */
+    const visibleShares = (kind, sizes, single = 0) => {
+        const total = (r) => d3.sum(codes, (id) => r.votes[id] || 0)
+        const radius = sizes && radiusIn([...results.values()].map(total), sizes)
+        const seen = new Set()
+        const together = new Map()
+        for (const r of results.values()) {
+            const all = total(r)
+            if (!all) continue
+            const size = radius?.(all)
+            // a circle too small to be divided is one disc, of the largest share
+            const largest = size < single ? d3.greatest(codes, (id) => r.votes[id] || 0) : null
+            for (const id of codes) {
+                const share = (r.votes[id] || 0) / all
+                if (largest !== null) {
+                    if (id === largest) together.set(id, (together.get(id) || 0) + Math.PI * size ** 2)
+                    if (id === largest && size >= 2.5) seen.add(id)
+                } else if (kind === 'areas' ? share >= 0.03 : kind === 'pie' ? share * 2 * Math.PI * size >= 3 && size >= 3 : share * 2 * size >= 1.5) seen.add(id)
+            }
+        }
+        for (const [id, size] of together) if (size >= ENOUGH) seen.add(id)
+        return seen
+    }
 
     // region values: { id: value }, ':' where a region has no result
     const values = (fn) => Object.fromEntries(geometry.regions.map((f) => [f.id, results.has(f.id) ? fn(results.get(f.id)) : ':']))
@@ -433,7 +479,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     const sizes = (dorling ? DORLING_SIZES : SIZES)[level].map((size) => size * SYMBOL_SCALE)
     // legend: in the left column, high enough for a long one to end above the Canary Islands box
     // on a phone it is a key above the map, with small swatches to take little height
-    const legend = { x: 10, y: 75, boxOpacity: 0.9, ...(narrow ? { shapeWidth: 14, shapeHeight: 14, shapePadding: 3, colorLegend: { shapeWidth: 14, shapeHeight: 14 } } : {}) }
+    const legend = { x: 10, y: 75, boxOpacity: 0.9, noData: geometry.regions.some((f) => !results.has(f.id)), ...(narrow ? { shapeWidth: 14, shapeHeight: 14, shapePadding: 3, colorLegend: { shapeWidth: 14, shapeHeight: 14 } } : {}) }
 
     // everything written on the map, starting with the titles of the boxes, where the legend has its title (a label
     // is raised by 7px)
@@ -449,7 +495,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
         const left = narrow ? 0 : obstacles ? obstacles[0].x1 : 315
-        const context = { byVotes, inKeyOrder, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG === 'es' ? { labelFormatter: compactSpanish } : {}) } }
+        const context = { byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG === 'es' ? { labelFormatter: compactSpanish } : {}) } }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison && MAPS[type].needs === 'previous') {
@@ -522,7 +568,8 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         map.statData('shade').setData(values((r) => r.winnerShare))
         applyShading = (on) => map.categoryShading(on ? { thresholds: SHARE_THRESHOLDS, compact: true, title: t('% of valid votes', '% de votos válidos') } : false)
         applyShading(shaded)
-        map.legend({ ...legend, title: t('Winner', 'Ganador'), order: winners })
+        const shownWinners = visibleWinners()
+        map.legend({ ...legend, title: t('Winner', 'Ganador'), order: winners.filter((id) => shownWinners.has(id)) })
     } else if (type === 'share' || type === 'turnout') {
         const isShare = type === 'share'
         const value = (r) => (isShare ? (100 * r.votes[party.id]) / r.valid : r.census ? (100 * r.voters) / r.census : ':')
@@ -552,6 +599,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     } else if (type === 'dorling') {
         // one circle per region, sized by all valid votes and coloured by the winner
         // without shading, each category has a single shade: its own colour
+        const shownWinners = visibleWinners(undefined, sizes)
         applyShading = (on) => {
             map.categoryShading({
                 thresholds: on ? SHARE_THRESHOLDS : [],
@@ -561,7 +609,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
                 ...(narrow && !on ? { swatchWidth: 14, swatchHeight: 14 } : {}),
                 colors: { ...colors, tie: '#444444' },
                 labels: { ...labels, tie: t('Tie', 'Empate') },
-                order: winners,
+                order: winners.filter((id) => shownWinners.has(id)),
             })
             // a darker outline on the shaded map, so that the lightest circles stand out from the land
             map.psSettings({ stroke: on ? '#555555' : '#ffffff', strokeWidth: municipal ? 0.1 : on ? 0.6 : 1 })
@@ -577,8 +625,10 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         for (const code of codes) map.statData(code).setData(values((r) => r.votes[code]))
         map.statCodes(codes).catColors(inKeyOrder(colors)).catLabels({ ...labels })
         if (type === 'stripes') {
-            map.legend({ ...legend, colorLegend: { ...legend.colorLegend, title: t('Share of votes', 'Reparto del voto'), noData: false } })
+            const shownShares = visibleShares('areas')
+            map.legend({ ...legend, colorLegend: { ...legend.colorLegend, order: byVotes(codes).filter((id) => shownShares.has(id)), title: t('Share of votes', 'Reparto del voto'), noData: false } })
         } else {
+            const shownShares = visibleShares(type === 'striped' ? 'stripes' : 'pie', sizes, type === 'striped' && municipal ? (narrow ? 3.5 : 2) : 0)
             map.compositionSettings({
                 type: type === 'striped' ? 'stripedCircle' : 'pie',
                 order: codes,
@@ -596,7 +646,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             })
             map.legend({
                 ...legend,
-                colorLegend: { ...legend.colorLegend, title: t('Party', 'Partido'), noData: false },
+                colorLegend: { ...legend.colorLegend, order: byVotes(codes).filter((id) => shownShares.has(id)), title: t('Party', 'Partido'), noData: false },
                 sizeLegend: { ...sizeLegend, title: t('Votes for candidacies', 'Votos a candidaturas'), noDataText: t('No data', 'Sin datos') },
             })
         }

@@ -75,7 +75,6 @@ async function prepare({ election, lang, width, height, smallest }) {
     // legends list the major parties first: by their votes in the whole country, the others and ties last
     const national = (q) => (q.id === 'tie' ? -2 : q.id === 'other' ? -1 : d3.sum(rows, (r) => +r[q.id] || 0))
     const byVotes = (list) => [...list].sort((a, b) => national(b) - national(a))
-    const striped = byVotes(candidacies.filter((q, i) => [...shares.values()].some((s) => s?.[i] > 0)))
     const origin = document.querySelector('#map').getBoundingClientRect()
     const scale = origin.width / width
 
@@ -135,7 +134,7 @@ async function prepare({ election, lang, width, height, smallest }) {
         const circle = circles.get(id)
         const target = points.map((_, i) => (circle ? [circle.x + circle.r * Math.cos(start + i * step), circle.y + circle.r * Math.sin(start + i * step)] : [cx, cy]))
         const others = polygons.map((q) => q[0]).filter((r) => r !== main)
-        shapes.push({ full: new Path2D(element.getAttribute('d')), points, target, others, cx, cy, circle, color: colors[winner.get(id)] || NO_DATA, shares: shares.get(id), area: Math.abs(ringArea(open)) })
+        shapes.push({ full: new Path2D(element.getAttribute('d')), points, target, others, cx, cy, circle, color: colors[winner.get(id)] || NO_DATA, shares: shares.get(id), winner: winner.get(id), area: Math.abs(ringArea(open)) })
     }
     // the largest first, so that small places are not hidden on the way
     shapes.sort((a, b) => b.area - a.area)
@@ -145,7 +144,24 @@ async function prepare({ election, lang, width, height, smallest }) {
     })
     const frames = insetFrames(height)
     const won = new Set(winner.values())
-    const present = byVotes(parties.filter((q) => won.has(q.id)))
+    // each legend lists what can be seen on its map: one mark large enough to be told apart, or small ones which add
+    // up. The map of areas shows every winner of more than a speck; the circles hide those of a village or two
+    const ENOUGH = 80
+    const visibleOf = (marks) => {
+        const together = new Map()
+        const found = new Set()
+        for (const [id, size, alone] of marks) {
+            if (alone) found.add(id)
+            together.set(id, (together.get(id) || 0) + size)
+        }
+        for (const [id, size] of together) if (size >= ENOUGH) found.add(id)
+        return found
+    }
+    const onLand = visibleOf(shapes.map((s) => [s.winner, s.area, s.area >= 6]))
+    const onCircles = visibleOf([...circles].map(([id, c]) => [winner.get(id), Math.PI * c.r ** 2, c.r >= 2.5]))
+    const ofLand = byVotes(parties.filter((q) => onLand.has(q.id)))
+    const present = byVotes(parties.filter((q) => onCircles.has(q.id)))
+    const striped = byVotes(candidacies.filter((q, i) => [...circles].some(([id, c]) => c.r >= smallest && (shares.get(id)?.[i] || 0) * 2 * c.r >= 1.5) || present.includes(q)))
 
     const status = meta.status === 'provisional' ? `${es ? 'Resultados provisionales' : 'Provisional results'} (${new Date(meta.asOf || meta.generated).toLocaleString(es ? 'es-ES' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Madrid' })}). ` : ''
     const text = {
@@ -335,11 +351,12 @@ async function prepare({ election, lang, width, height, smallest }) {
         g.globalAlpha = 1
         // the legend of the winners gives way to that of all the parties
         const second = u >= 0.5
-        const listed = second ? striped : present
+        const winners = t < 0.5 ? ofLand : present
+        const listed = second ? striped : winners
         const row = second ? 20 : 22
         font(13)
-        const legendWidth = Math.max(160, ...[...present, ...striped].map((q) => 45 + g.measureText(q.label).width))
-        const legendHeight = mix(40 + present.length * 22, 40 + striped.length * 20, u)
+        const legendWidth = Math.max(160, ...[...ofLand, ...striped].map((q) => 45 + g.measureText(q.label).width))
+        const legendHeight = u ? mix(40 + present.length * 22, 40 + striped.length * 20, u) : 40 + winners.length * 22
         box(10, 70, legendWidth, legendHeight)
         g.globalAlpha = Math.abs(u * 2 - 1)
         g.fillStyle = '#333333'
@@ -373,7 +390,7 @@ async function prepare({ election, lang, width, height, smallest }) {
         return canvas.toDataURL('image/png')
     }
     // the colours of the picture, for the palette of the GIF
-    return { circles: circles.size, colors: [...new Set([...present, ...striped].map((q) => q.color)), NO_DATA] }
+    return { circles: circles.size, colors: [...new Set([...ofLand, ...striped].map((q) => q.color)), NO_DATA] }
 }
 
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2)

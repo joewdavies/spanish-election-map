@@ -86,19 +86,24 @@ const comparisonTooltip = (context, label, value, describe = points) => (region)
 function changeView(context) {
     const { measure, values, results, previous, legend, backgroundLayers } = context
     const value = (id) => changeIn(measure, results.get(id), previous.results.get(id))
-    const thresholds = [-10, -5, -2, -0.5, 0.5, 2, 5, 10]
+    const all = [-10, -5, -2, -0.5, 0.5, 2, 5, 10]
     const gain = d3.rgb(measure.color).darker(1.2).formatHex()
     const ramp = d3.piecewise(d3.interpolateLab, ['#5c3a1e', '#b9936c', '#f4f4f4', measure.color, gain])
+    // the legend stops where the changes do: classes beyond them have nothing on the map. Each class keeps its colour
+    const changes = [...results.values()].map((r) => value(r.code)).filter((v) => v !== ':')
+    const [least, most] = d3.extent(changes)
+    const first = Math.min(all.filter((v) => v <= least).length, 4)
+    const last = Math.max(all.length - all.filter((v) => v > most).length, 4)
+    const thresholds = all.slice(first, last)
+    const colors = d3.range(first, last + 1).map((i) => ramp(i / all.length))
     return {
         mapType: 'choropleth',
         layers: backgroundLayers(),
         subtitle: `${measure.label}: ${t('change since', 'cambio desde')} ${previous.election} (${t('percentage points', 'puntos porcentuales')})`,
         setup(map) {
-            map.classificationMethod('threshold')
-                .thresholds(thresholds)
-                .colors(d3.range(thresholds.length + 1).map((i) => ramp(i / thresholds.length)))
+            map.classificationMethod('threshold').thresholds(thresholds).colors(colors)
             map.statData().setData(values((r) => value(r.code)))
-            map.legend({ ...legend, title: t('Change (points)', 'Cambio (puntos)'), decimals: 1, pointOfDivergence: thresholds.length / 2, pointOfDivergenceLabelsAtExtremes: context.scale === 1, pointOfDivergenceLabel: `${t('Increase', 'Subida')}|${t('Decrease', 'Bajada')}`, ...(LANG === 'es' ? { labelFormatter: (v) => formatNumber(v, 1) } : {}) })
+            map.legend({ ...legend, title: t('Change (points)', 'Cambio (puntos)'), decimals: 1, pointOfDivergence: 4 - first, pointOfDivergenceLabelsAtExtremes: context.scale === 1, pointOfDivergenceLabel: `${t('Increase', 'Subida')}|${t('Decrease', 'Bajada')}`, ...(LANG === 'es' ? { labelFormatter: (v) => formatNumber(v, 1) } : {}) })
         },
         tooltip: comparisonTooltip(context, measure.label, value),
     }
@@ -322,7 +327,7 @@ function tileView(context) {
             context.mapLabels.push(...nameAt.flatMap(([id, x, y]) => nameLabels(id, x, y, lineHeight, 'tile')))
             map.legend({
                 ...legend,
-                colorLegend: { ...legend.colorLegend, title: t('Party', 'Partido'), noData: false },
+                colorLegend: { ...legend.colorLegend, order: context.byVotes(codes).filter((id) => context.visibleShares('stripes', range).has(id)), title: t('Party', 'Partido'), noData: false },
                 sizeLegend: { ...context.sizeLegend, title: t('Votes for candidacies', 'Votos a candidaturas'), noDataText: t('No data', 'Sin datos') },
             })
         },
@@ -391,7 +396,8 @@ function contiguousView(context) {
             } else {
                 context.mapLabels.push(...nameAt.filter(([id]) => insetOf(id, context.level) < 0).map(([id, [x, y]]) => ({ text: shortName(context.names.get(id)), x, y, class: 'cell', dy: 3.5, background: true })))
             }
-            map.legend({ ...legend, title: t('Winner', 'Ganador'), order: context.byVotes(categories), noData: false })
+            const seen = context.visibleWinners(new Map([...fitted, ...resized].map((f) => [f.properties.id ?? f.id, f])))
+            map.legend({ ...legend, title: t('Winner', 'Ganador'), order: context.byVotes(categories).filter((id) => seen.has(id)), noData: false })
         },
     }
 }
@@ -484,31 +490,36 @@ function blendView(context) {
 }
 
 function fadedView(context) {
-    const { values, results, parties, legend, level, backgroundLayers } = context
+    const { values, results, parties, geometry, legend, level, backgroundLayers } = context
     const thresholds = {
-        municipalities: [250, 1000, 5000, 25000],
-        provinces: [150000, 300000, 600000, 1200000],
-        ccaa: [500000, 1000000, 2000000, 3000000],
+        municipalities: [3, 10, 50, 400],
+        provinces: [15, 30, 60, 130],
+        ccaa: [20, 60, 80, 170],
     }[level]
+    // voters to the square kilometre: unlike a number of votes, it does not favour places for being large, which on a
+    // map of areas are already the most seen
+    const area = new Map(geometry.regions.map((f) => [f.id, f.properties.km2]))
+    const density = (r) => (area.get(r.code) > 0 ? r.valid / area.get(r.code) : ':')
     const categories = [...parties.map((p) => p.id), 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
     return {
         mapType: 'categorical',
         layers: backgroundLayers(),
-        subtitle: t('Winning party, faded where few votes were cast', 'Partido ganador, atenuado donde hubo pocos votos'),
+        subtitle: t('Winning party, faded where few voters live in each square kilometre', 'Partido ganador, atenuado donde hay pocos votantes por kilómetro cuadrado'),
         setup(map) {
             map.classToFillStyle({ ...Object.fromEntries(parties.map((p) => [p.id, p.color])), tie: '#444444' })
             map.classToText({ ...Object.fromEntries(parties.map((p) => [p.id, p.label])), tie: t('Tie', 'Empate') })
             map.categoryShading({
                 thresholds,
-                title: t('Valid votes', 'Votos válidos'),
+                title: t('Valid votes per km²', 'Votos válidos por km²'),
                 labelFormatter: d3.format('~s'),
                 compact: true,
                 // "value by alpha": the party colour, increasingly opaque over white
                 shades: (color, count) => d3.range(count).map((i) => d3.interpolateRgb('#ffffff', color)(0.15 + (0.85 * i) / (count - 1))),
             })
             map.statData().setData(values((r) => r.winner))
-            map.statData('shade').setData(values((r) => r.valid))
-            map.legend({ ...legend, title: t('Winner', 'Ganador'), order: context.byVotes(categories) })
+            map.statData('shade').setData(values(density))
+            const seen = context.visibleWinners()
+            map.legend({ ...legend, title: t('Winner', 'Ganador'), order: context.byVotes(categories).filter((id) => seen.has(id)) })
         },
     }
 }
@@ -715,7 +726,66 @@ function tileSeatsView(context) {
     }
 }
 
+/**
+ * A dot density map: one dot for so many votes, in the colour of the party, scattered inside its municipality. Where
+ * people vote and for whom, without the weight a map of areas gives to empty land.
+ */
+function dotsView(context) {
+    const { results, parties, geometry, legend, symbolLayers, level } = context
+    // small enough a value for the countryside to show, large enough for most towns not to be a blot
+    const perDot = onPhone() ? 2500 : 1000
+    const size = onPhone() ? 1.25 : 1.7
+    const areas = [...geometry.regions].filter((f) => results.has(f.id)).sort((a, b) => (a.id < b.id ? -1 : 1))
+    const { features, dots } = eurostatmap.dotDensity(areas, (f) => results.get(f.id).votes, { perDot, batches: 8 })
+    const colors = Object.fromEntries(parties.map((p) => [p.id, p.color]))
+    // the parties with dots enough to be noticed
+    const listed = context.byVotes(parties.map((p) => p.id).filter((id) => (dots[id] || 0) >= (onPhone() ? 30 : 60)))
+    const land = symbolLayers().find((l) => l.id === 'regions')
+    const layers = symbolLayers().flatMap((l) =>
+        l.id !== 'regions'
+            ? [l]
+            : [
+                  // no outlines of municipalities: they would be taken for dots
+                  { id: 'land', class: 'regions dot-land', features: land.features },
+                  { id: 'vote-dots', class: 'regions vote-dots', statisticalRegions: true, features },
+              ]
+    )
+    let map
+    return {
+        mapType: 'categorical',
+        // on top, the municipalities again, unseen: they answer the pointer, where dots would be too small to
+        layers: [...layers, { id: 'places', class: 'regions places', features: land.features }],
+        subtitle: t(
+            `One dot for every ${formatNumber(perDot)} votes, placed at random within its municipality`,
+            `Un punto por cada ${formatNumber(perDot)} votos, colocado al azar dentro de su municipio`
+        ),
+        setup(built) {
+            map = built
+            map.classToFillStyle(colors)
+            map.classToText(Object.fromEntries(parties.map((p) => [p.id, p.label])))
+            map.statData().setData(Object.fromEntries(features.map((f) => [f.id, f.properties.category])))
+            map.legend({ ...legend, title: t(`One dot: ${formatNumber(perDot)} votes`, `Un punto: ${formatNumber(perDot)} votos`), order: listed, noData: false })
+        },
+        built() {
+            d3.selectAll('#map .regions.vote-dots path')
+                .style('stroke', (f) => colors[f.properties.category])
+                .style('stroke-width', `${size}px`)
+            d3.selectAll('#map .regions.places path')
+                .on('mouseover', (event, f) => {
+                    const r = results.get(f.properties.id)
+                    if (!r) return
+                    map._tooltip?.mouseover(`<div class="em-tooltip-bar">${escapeHtml(r.name)}</div><div class="em-tooltip-text">${context.resultsOf(r)}</div>`, event)
+                })
+                .on('mousemove', (event) => map._tooltip?.mousemove(event))
+                .on('mouseout', () => map._tooltip?.mouseout())
+        },
+        // (the dots themselves say nothing)
+        tooltip: () => '',
+    }
+}
+
 const ANALYSIS = {
+    dots: dotsView,
     tileseats: tileSeatsView,
     multiples: multiplesView,
     change: changeView,

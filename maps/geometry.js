@@ -197,10 +197,17 @@ function buildGeometry(topology, level, width, height, obstacles, merged = [], c
         const parent = features.find((f) => f.id === SPLITS[code])
         if (parent && parts.length === 2) parent.geometry = topojson.merge(topology, parts)
     }
+    // the true area of each region, on the globe, for densities (which side of its outline is inside does not matter)
+    const squareKilometres = new Map(
+        features.map((f) => {
+            const steradians = d3.geoArea(f)
+            return [f.id, Math.min(steradians, 4 * Math.PI - steradians) * 6371 ** 2]
+        })
+    )
     const regions = features.map(detailed).map((f) => ({
             type: 'Feature',
             id: f.id,
-            properties: { id: f.id, na: f.properties?.name || f.id },
+            properties: { id: f.id, na: f.properties?.name || f.id, km2: squareKilometres.get(f.id) },
             geometry: projectGeometry(f.geometry, project),
         }))
 

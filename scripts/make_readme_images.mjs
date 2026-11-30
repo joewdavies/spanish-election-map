@@ -24,6 +24,8 @@ const MAPS = {
     strongholds: 'map=multiples',
     contiguous: 'map=contiguous',
     change: 'map=swing',
+    dots: 'map=dots&names=0',
+    faded: 'map=faded&names=0',
 }
 
 function playwright() {

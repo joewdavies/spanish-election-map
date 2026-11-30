@@ -30,7 +30,7 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Mapa de España con el partido ganador en cada municipio" />
     <meta name="twitter:card" content="summary_large_image" />
-    <title data-es="Resultados electorales de España: mapas por municipio">Spain election results: interactive maps by municipality</title>
+    <title data-es="Mapas electorales de España: resultados por municipio">Spanish election maps: results by municipality</title>
     <link rel="preload" href="fonts/source-sans-3-latin-400.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="fonts/source-sans-3-latin-700.woff2" as="font" type="font/woff2" crossorigin />
     <style>
@@ -477,6 +477,18 @@
         box-shadow: 0 0 0 1px #dddddd;
       }
       #map .regions.dots path {
+        stroke: none;
+      }
+      #map .regions.dot-land path {
+        fill: #ffffff;
+        stroke: none;
+      }
+      #map .regions.vote-dots path {
+        fill: none;
+        stroke-linecap: round;
+      }
+      #map .regions.places path {
+        fill: transparent;
         stroke: none;
       }
       /* results place by place */
@@ -1058,6 +1070,12 @@
       .narrow #toolbar .brand small {
         font-size: 11px;
       }
+      @media (max-width: 380px) {
+        .narrow #toolbar .brand span {
+          white-space: normal;
+          font-size: 13px;
+        }
+      }
       .narrow #toolbar .tools {
         gap: 2px;
       }
@@ -1247,7 +1265,7 @@
     <a class="skip" href="#map-container" data-es="Ir al mapa">Skip to the map</a>
     <header id="toolbar">
       <h1 class="brand">
-        <span data-es="Elecciones en mapas">Election maps</span>
+        <span data-es="Mapas electorales de España">Spanish election maps</span>
         <small data-es="por Joseph Davies">by Joseph Davies</small>
       </h1>
       <div class="tools">
@@ -1353,10 +1371,11 @@
           <li><a href="?map=striped&amp;lang=es">Círculos rayados: el reparto del voto</a></li>
           <li><a href="?map=pie&amp;lang=es">Gráficos circulares</a></li>
           <li><a href="?map=contiguous&amp;lang=es">Cartograma contiguo</a></li>
-          <li><a href="?map=faded&amp;lang=es">Ganadores y número de votos</a></li>
+          <li><a href="?map=faded&amp;lang=es">Ganadores y densidad de votantes</a></li>
           <li><a href="?map=tileseats&amp;lang=es">Escaños por provincia en teselas</a></li>
           <li><a href="?map=tiles&amp;lang=es">Mapa de teselas por provincias</a></li>
           <li><a href="?map=stripes&amp;lang=es">Áreas rayadas</a></li>
+          <li><a href="?map=dots&amp;lang=es">Mapa de puntos del voto</a></li>
         </ul>
         <p>Datos: Ministerio del Interior. Cartografía: IGN. Hecho por <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> con <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Código y datos</a>.</p>
       </section>
@@ -1375,10 +1394,11 @@
           <li><a href="?map=striped&amp;lang=en">Striped circles: how the vote split</a></li>
           <li><a href="?map=pie&amp;lang=en">Pie charts</a></li>
           <li><a href="?map=contiguous&amp;lang=en">Contiguous cartogram</a></li>
-          <li><a href="?map=faded&amp;lang=en">Winners and number of votes</a></li>
+          <li><a href="?map=faded&amp;lang=en">Winners and voter density</a></li>
           <li><a href="?map=tileseats&amp;lang=en">Seats by province on tiles</a></li>
           <li><a href="?map=tiles&amp;lang=en">Tile map by province</a></li>
           <li><a href="?map=stripes&amp;lang=en">Striped areas</a></li>
+          <li><a href="?map=dots&amp;lang=en">Dot map of votes</a></li>
         </ul>
         <p>Data: Spain’s Ministry of the Interior. Boundaries: IGN. Made by <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> with <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code and data</a>.</p>
       </section>
