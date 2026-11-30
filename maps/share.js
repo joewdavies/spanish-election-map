@@ -34,7 +34,14 @@ function setupShare(text) {
         li.appendChild(element)
         return li
     }
+    // a phone or tablet has its own sheet for sharing, with the apps its owner uses
+    const ownSheet = navigator.share && matchMedia('(pointer: coarse)').matches
+    if (ownSheet) button.removeAttribute('aria-haspopup')
     button.onclick = () => {
+        if (ownSheet) {
+            navigator.share({ title: document.title, text, url: shareAddress() }).catch(() => {})
+            return
+        }
         if (!menu.hidden) return close()
         // the view may have changed since the last time (names, shading, language)
         const url = shareAddress()

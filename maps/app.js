@@ -12,7 +12,7 @@ const narrow = available > 0 && (available < NARROW || (touch && available < 102
 const sideways = narrow && innerHeight < 500 && innerWidth > innerHeight
 const WIDTH = narrow ? Math.max(320, sideways ? Math.min(available, Math.round(innerHeight * 1.5)) : available) : 1130
 document.documentElement.classList.toggle('sideways', sideways)
-let HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 218 : 840
+let HEIGHT = narrow ? Math.round(WIDTH * 0.86) + 156 : 840
 // cells shrink with the picture; symbols less, or the small ones would vanish
 const SCALE = narrow ? Math.min(1, WIDTH / 800) : 1
 const SYMBOL_SCALE = narrow ? Math.max(0.7, SCALE) : 1
@@ -123,6 +123,11 @@ async function main() {
     const named = ['seats', 'tiles', 'tileseats', 'multiples'].includes(type)
     // (on a phone there is no room for names inside small cells)
     // one panel under another on a phone
+    // on a phone the titles and a short key come above the map, and the map starts at the top of its picture. The
+    // blend's triangle is too large for a key, and the panels of the small multiples have their own
+    const keyAbove = narrow && !['blend', 'multiples'].includes(type)
+    document.documentElement.classList.toggle('key-above', keyAbove)
+    if (narrow && !keyAbove) HEIGHT += 62
     if (narrow && type === 'multiples') HEIGHT = 122 + 4 * Math.round(WIDTH * 0.92)
     const showNames = params.has('names') ? params.get('names') === '1' : named && !narrow
 
@@ -352,6 +357,14 @@ function isShaded(type) {
     return !!MAPS[type].shadable && (params.has('shade') ? params.get('shade') === '1' : type === 'winner')
 }
 
+// on a phone the bar has one way to pass the map on, sharing: downloading its picture is among the options
+if (narrow) {
+    const button = document.getElementById('export')
+    button.className = 'extra'
+    button.querySelector('span').textContent = t('Download map image', 'Descargar imagen del mapa')
+    document.querySelector('nav').appendChild(button)
+}
+
 // set once a map which can be shaded has been built: (on) => void
 let reshade
 
@@ -369,6 +382,15 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     const codes = parties.map((p) => p.id)
     const colors = Object.fromEntries(parties.map((p) => [p.id, p.color]))
     const labels = Object.fromEntries(parties.map((p) => [p.id, p.label]))
+
+    // the parties which won somewhere, in their order. A phone shows the start of its key only: there the parties come
+    // by how much they stand for, those of most places first, and in the key of the symbols, of most votes
+    const won = d3.rollup([...results.values()], (list) => list.length, (r) => r.winner)
+    const winners = [...codes, 'tie'].filter((id) => won.has(id))
+    if (narrow) winners.sort((a, b) => won.get(b) - won.get(a))
+    const votes = Object.fromEntries(codes.map((id) => [id, d3.sum([...results.values()], (r) => r.votes[id] || 0)]))
+    const listed = narrow ? [...codes].sort((a, b) => (a === 'other') - (b === 'other') || votes[b] - votes[a]) : codes
+    const inKeyOrder = (object) => Object.fromEntries(listed.map((id) => [id, object[id]]))
 
     // region values: { id: value }, ':' where a region has no result
     const values = (fn) => Object.fromEntries(geometry.regions.map((f) => [f.id, results.has(f.id) ? fn(results.get(f.id)) : ':']))
@@ -416,7 +438,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
         const left = narrow ? 0 : obstacles ? obstacles[0].x1 : 315
-        const context = { resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG === 'es' ? { labelFormatter: compactSpanish } : {}) } }
+        const context = { inKeyOrder, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG === 'es' ? { labelFormatter: compactSpanish } : {}) } }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison && MAPS[type].needs === 'previous') {
@@ -440,8 +462,6 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
             parties,
             previous?.results.has(record.code) ? { election: previous.election, record: previous.results.get(record.code), groups: comparison.groups } : undefined
         )
-    // the parties which won somewhere, in their order
-    const winners = [...codes, 'tie'].filter((id) => [...results.values()].some((r) => r.winner === id))
     // settings of the winner maps which depend on the shading
     let applyShading
     const map = eurostatmap
@@ -468,8 +488,13 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         .zoomButtonsReset(t('Show whole map', 'Ver todo el mapa'))
         // the touch layout whatever the width: legends below the map, a finger scrolls the page
         .layout(narrow ? 'compact' : 'auto')
-        // on a phone the legend is a key above the map. The blend's triangle is too large for that: it stays below
-        .legendCompactPosition(type === 'blend' ? 'below' : 'above')
+        // on a phone the legend is a key above the map
+        .legendCompactPosition(document.documentElement.classList.contains('key-above') ? 'above' : 'below')
+        // two lines of the key, so that the map is in sight at once: the rest on asking
+        .legendCompactLines(2)
+        .legendCompactText({ more: t('+{n} more', '+{n} más'), less: t('Show less', 'Ver menos') })
+        // with a mouse, the wheel scrolls the page; the map zooms with Ctrl or ⌘ held, or with its buttons
+        .cooperativeZoom(narrow ? false : t('Hold {key} and scroll to zoom the map', 'Mantenga {key} y desplace para ampliar el mapa'))
         .transitionDuration(0)
         // black is no party's colour. Behind symbols the land only needs a quiet highlight.
         .hoverColor(view?.hoverColor ?? (symbols || dorling || view?.mapType === 'ps' || view?.mapType === 'pie' ? '#cfcfcf' : '#000000'))
@@ -538,7 +563,7 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
     } else {
         // composition maps: one dataset per party, in left-to-right order
         for (const code of codes) map.statData(code).setData(values((r) => r.votes[code]))
-        map.statCodes(codes).catColors({ ...colors }).catLabels({ ...labels })
+        map.statCodes(codes).catColors(inKeyOrder(colors)).catLabels({ ...labels })
         if (type === 'stripes') {
             map.legend({ ...legend, colorLegend: { ...legend.colorLegend, title: t('Share of votes', 'Reparto del voto'), noData: false } })
         } else {
@@ -715,16 +740,7 @@ function setupExport(map, nameParts) {
             // as tall as the picture is: on a phone the legend adds to it below the map
             const [, , width, height] = document.getElementById('map').getAttribute('viewBox')?.split(/[ ,]+/).map(Number) || [0, 0, WIDTH, HEIGHT]
             const times = narrow ? 3 : 2
-            // on a phone, the image goes to the share sheet (to post it, or save it to the photos), not to a download
-            // folder which is hard to find there
-            const file = (blob) => new File([blob], filename + '.png', { type: 'image/png' })
-            const probe = new File([''], 'map.png', { type: 'image/png' })
-            if (touch && navigator.canShare?.({ files: [probe] })) {
-                const blob = await eurostatmap.exportSvgToPNG(document.getElementById('map'), { width: times * width, height: times * height, filename, download: false, background: PAGE })
-                await navigator.share({ files: [file(blob)], title: document.title }).catch((error) => {
-                    if (error.name !== 'AbortError') throw error
-                })
-            } else await map.exportMapToPNG(times * width, times * height, filename, { background: PAGE })
+            await map.exportMapToPNG(times * width, times * height, filename, { background: PAGE })
         } catch (error) {
             console.error(error)
             alert(`${t('The map could not be exported', 'No se pudo exportar el mapa')}: ${error.message}`)

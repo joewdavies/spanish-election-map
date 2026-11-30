@@ -935,17 +935,8 @@
         outline: 2px solid #1a5fd0;
         outline-offset: 1px;
       }
-      #toolbar #export {
-        font-weight: bold;
-        background: #333333;
-        color: #ffffff;
-      }
-      #toolbar #export:hover:not(:disabled) {
-        background: #000000;
-      }
       /* buttons known by their symbol: the words are for screen readers */
       #toolbar .symbol span,
-      .narrow #toolbar #export span,
       .narrow #toolbar #share span {
         position: absolute;
         width: 1px;
@@ -1119,6 +1110,56 @@
           visibility: hidden;
           width: 0;
         }
+      }
+      /* a phone: the choice of map and the options in one line, so that the map comes sooner */
+      .narrow nav {
+        row-gap: 6px;
+        margin-bottom: 4px;
+      }
+      .narrow nav label.main {
+        order: -3;
+        flex: 1 1 0;
+        width: 0;
+      }
+      .narrow nav label.main > span:first-child {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      .narrow nav #options {
+        order: -2;
+        height: 40px;
+      }
+      .narrow nav #export.extra {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        width: 100%;
+        height: 40px;
+        order: 2;
+      }
+      .narrow nav.open #export.extra {
+        display: inline-flex;
+      }
+      /* type in order of importance: title, subtitle, key, and the source smallest of all */
+      .narrow #map .em-title {
+        font-size: 17px;
+      }
+      .narrow #map .em-subtitle {
+        font-size: 13px;
+      }
+      .narrow #map .em-legend-label {
+        font-size: 12px;
+      }
+      .narrow #map .em-label-inset-title,
+      .narrow #map .em-label-halo-inset-title {
+        font-size: 11px;
+      }
+      .narrow #map .em-footnote {
+        font-size: 10px;
       }
       /* the titles as dark as each other */
       #map .em-subtitle {

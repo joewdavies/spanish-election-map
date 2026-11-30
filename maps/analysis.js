@@ -178,7 +178,8 @@ function cellLayout(context, count, size, shape, gap) {
     const half = size / 2
     const groups = [-1, ...INSETS.keys()].map((index) => {
         const members = regions.filter((r) => insetOf(r.id, 'provinces') === index)
-        let extent = [[context.left + half, 70 + half], [width - half - 4, height - half - 4]]
+        const top = document.documentElement.classList.contains('key-above') ? 6 : 70
+        let extent = [[context.left + half, top + half], [width - half - 4, height - half - 4]]
         if (index >= 0) {
             const [[x0, y0], [x1, y1]] = path.bounds(geometry.frame[index])
             // a city has one region: its cells are made apart and put in the middle of its box, under the title
@@ -302,7 +303,7 @@ function tileView(context) {
         setup(map) {
             for (const code of codes) map.statData(code).setData(Object.fromEntries(tiles.map((t) => [t.id, results.get(t.id)?.votes[code] ?? ':'])))
             map.statCodes(codes)
-                .catColors(Object.fromEntries(parties.map((p) => [p.id, p.color])))
+                .catColors(context.inKeyOrder(Object.fromEntries(parties.map((p) => [p.id, p.color]))))
                 .catLabels(Object.fromEntries(parties.map((p) => [p.id, p.label])))
             map.compositionSettings({ type: 'stripedCircle', order: codes, minSize: range[0], maxSize: range[1], strokeFill: '#333333', strokeWidth: 0.5, hoverOutline: false, hoverRing: true })
             context.mapLabels.push(...nameAt.flatMap(([id, x, y]) => nameLabels(id, x, y, lineHeight, 'tile')))
