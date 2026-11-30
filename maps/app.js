@@ -29,23 +29,23 @@ addEventListener('resize', () => {
 })
 
 const MAPS = {
-    winner: { label: t('Winning party (choropleth)', 'Partido ganador (coropletas)'), level: 'municipalities', shadable: true },
-    share: { label: t('Vote share of one party (choropleth)', 'Porcentaje de voto de un partido (coropletas)'), level: 'municipalities' },
-    turnout: { label: t('Turnout (choropleth)', 'Participación (coropletas)'), level: 'municipalities' },
-    striped: { label: t('Striped circles', 'Círculos rayados'), level: 'municipalities', symbols: true },
-    pie: { label: t('Pie charts', 'Gráficos circulares'), level: 'municipalities', symbols: true },
-    dorling: { label: t('Dorling cartogram of winners', 'Cartograma de Dorling de los ganadores'), level: 'municipalities', symbols: true, shadable: true },
-    stripes: { label: t('Striped areas (composition)', 'Áreas rayadas (composición)'), level: 'provinces' },
-    faded: { label: t('Winners faded by voter density', 'Ganadores atenuados según la densidad de votantes'), level: 'municipalities' },
-    dots: { label: t('Dot map of votes', 'Mapa de puntos del voto'), level: 'municipalities', levels: ['municipalities'] },
-    blend: { label: t('Three-party blend (PP, PSOE, Vox)', 'Mezcla de tres partidos (PP, PSOE, Vox)'), level: 'municipalities' },
-    contiguous: { label: t('Contiguous cartogram (area follows votes)', 'Cartograma contiguo (superficie según los votos)'), level: 'provinces', levels: ['provinces', 'ccaa'] },
-    seats: { label: t('Seat cartogram (one hexagon per seat)', 'Cartograma de escaños (un hexágono por escaño)'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
-    multiples: { label: t('Party strongholds (sized squares)', 'Bastiones de cada partido (cuadrados proporcionales)'), level: 'provinces', levels: ['provinces', 'ccaa'] },
-    tileseats: { label: t('Tile map of seats', 'Mapa de teselas con escaños'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
-    tiles: { label: t('Tile map of striped circles', 'Mapa de teselas con círculos rayados'), level: 'provinces', levels: ['provinces'] },
-    change: { label: t('Change since the previous election', 'Cambio desde las elecciones anteriores'), level: 'provinces', needs: 'previous' },
-    swing: { label: t('Swing arrows', 'Flechas de trasvase'), level: 'provinces', needs: 'previous' },
+    winner: { label: t('Winning party', 'Partido ganador'), technique: t('Choropleth map', 'Mapa de coropletas'), level: 'municipalities', shadable: true },
+    share: { label: t('Support for one party', 'Voto a un partido'), technique: t('Choropleth map', 'Mapa de coropletas'), level: 'municipalities' },
+    turnout: { label: t('Turnout', 'Participación'), technique: t('Choropleth map', 'Mapa de coropletas'), level: 'municipalities' },
+    striped: { label: t('How the vote split', 'Cómo se repartió el voto'), technique: t('Striped circles', 'Círculos rayados'), level: 'municipalities', symbols: true },
+    pie: { label: t('Vote split as pies', 'El voto en porciones'), technique: t('Pie charts', 'Gráficos circulares'), level: 'municipalities', symbols: true },
+    dorling: { label: t('Winners, sized by votes', 'Ganadores según sus votos'), technique: t('Dorling cartogram', 'Cartograma de Dorling'), level: 'municipalities', symbols: true, shadable: true },
+    stripes: { label: t('Vote split across the land', 'El reparto sobre el territorio'), technique: t('Striped areas', 'Áreas rayadas'), level: 'provinces' },
+    faded: { label: t('Winners where people live', 'Ganadores donde vive la gente'), technique: t('Value-by-alpha map', 'Mapa de valor por transparencia'), level: 'municipalities' },
+    dots: { label: t('Where the votes are', 'Dónde están los votos'), technique: t('Dot density map', 'Mapa de densidad de puntos'), level: 'municipalities', levels: ['municipalities'] },
+    blend: { label: t('PP, PSOE and Vox compared', 'PP, PSOE y Vox comparados'), technique: t('Ternary map', 'Mapa ternario'), level: 'municipalities' },
+    contiguous: { label: t('Area by votes', 'Superficie según los votos'), technique: t('Contiguous cartogram', 'Cartograma contiguo'), level: 'provinces', levels: ['provinces', 'ccaa'] },
+    seats: { label: t('Seats in Congress', 'Escaños en el Congreso'), technique: t('Hexagon cartogram', 'Cartograma de hexágonos'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
+    multiples: { label: t('Party strongholds', 'Bastiones de cada partido'), technique: t('Demers cartogram', 'Cartograma de Demers'), level: 'provinces', levels: ['provinces', 'ccaa'] },
+    tileseats: { label: t('Seats by province', 'Escaños por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
+    tiles: { label: t('Votes by province', 'Votos por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'] },
+    change: { label: t('Gains and losses', 'Subidas y bajadas'), technique: t('Change map', 'Mapa de cambios'), level: 'provinces', needs: 'previous' },
+    swing: { label: t('Which way votes moved', 'Hacia dónde se movió el voto'), technique: t('Swing arrows', 'Flechas de trasvase'), level: 'provinces', needs: 'previous' },
 }
 
 const LEVELS = {
@@ -144,7 +144,7 @@ function leaveMap() {
     reshade = symbolShifts = morph = undefined
     document.getElementById('message').hidden = true
     document.getElementById('export').disabled = true
-    for (const id of ['measure-control', 'party-control', 'dorling-control', 'shade-control']) document.getElementById(id).hidden = true
+    for (const id of ['measure-control', 'party-control', 'dorling-control', 'shade-control', 'compare-control']) document.getElementById(id).hidden = true
     document.getElementById('panel-close').hidden = true
     document.documentElement.style.setProperty('--panel', '0px')
 }
@@ -216,6 +216,8 @@ async function main() {
     // symbols are set apart (Dorling) unless asked not to
     const dorling = type === 'dorling' || (!!MAPS[type].symbols && params.get('dorling') !== '0')
     const shaded = isShaded(type)
+    const comparing = type === 'turnout' && params.get('compare') === '1' && !!previousMeta
+    const drawn = comparing ? 'change' : type
     // names: of cities on geographic maps (off unless asked for), of regions on cartograms (cell cartograms show them
     // unless turned off)
     const named = ['seats', 'tiles', 'tileseats', 'multiples'].includes(type)
@@ -231,6 +233,15 @@ async function main() {
     const showNames = params.get('names') !== '0'
 
     setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded })
+    if (type === 'turnout' && previousMeta?.levels.includes(level)) {
+        document.getElementById('compare-label').textContent = `${t('Compare with', 'Comparar con')} ${previousElection}`
+        document.getElementById('compare').checked = comparing
+        document.getElementById('compare-control').hidden = false
+        document.getElementById('compare').onchange = ({ target }) => {
+            params.set('compare', target.checked ? '1' : '0')
+            navigate()
+        }
+    }
     drawViewList(available, type)
     // (on a Dorling cartogram of provinces or communities, each circle is one of them)
     const regionNames = named || type === 'contiguous' || (dorling && level !== 'municipalities')
@@ -242,7 +253,7 @@ async function main() {
     setupNamesControl(showNames, namesLabel)
 
     const load = (m, year) => fetchCsv(`../data/results/${year}/${level}.csv?v=${encodeURIComponent(m.generated)}`)
-    const compared = MAPS[type].needs === 'previous'
+    const compared = MAPS[drawn].needs === 'previous'
     const [topology, outlines, rows, previousRows, comparison] = await Promise.all([
         fetchJson('../data/geometry/spain.topojson'),
         fetchJson('../data/geometry/cities.json'),
@@ -278,13 +289,13 @@ async function main() {
     const unmapped = [...results.keys()].filter((code) => !names.has(code))
     if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
 
-    const view = { meta, type, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison }
+    const view = { meta, type: drawn, comparing, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison }
     // draw once out of sight to learn the size of the legend and of the footnote, then fit the map around them. The
     // shaded legend is the larger one: measuring it keeps the map in place when the shading is switched on or off
     // The legend depends on the results, not on the shapes: of 8,000 municipalities, the draft only needs those which
     // set the size of the symbols (the largest) and those without results (the no-data entry). A quarter as much to draw.
     let draftGeometry = geometry
-    if (level === 'municipalities' && !ANALYSIS[type] && !window.fullDraft) {
+    if (level === 'municipalities' && !ANALYSIS[drawn] && !window.fullDraft) {
         const votes = (f) => results.get(f.id)?.valid || 0
         const largest = [...geometry.regions].sort((a, b) => votes(b) - votes(a)).slice(0, 300)
         const missing = geometry.regions.filter((f) => !results.has(f.id)).slice(0, 5)
@@ -432,7 +443,7 @@ function setupControls({ elections, election, available, type, level, levels, pa
         select.onchange = () => {
             params.set(id, select.value)
             // each map type has its own natural level and options
-            if (id === 'map') ['level', 'dorling', 'measure', 'names', 'shade'].forEach((p) => params.delete(p))
+            if (id === 'map') ['level', 'dorling', 'measure', 'names', 'shade', 'compare'].forEach((p) => params.delete(p))
             navigate()
         }
     }
@@ -486,7 +497,7 @@ function tooltipFunction(results, resultsOf) {
     }
 }
 
-function draw({ meta, type, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison, obstacles, draft }) {
+function draw({ meta, type, comparing, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison, obstacles, draft }) {
     const municipal = level === 'municipalities'
     const symbols = MAPS[type].symbols
     const codes = parties.map((p) => p.id)
@@ -598,9 +609,9 @@ function draw({ meta, type, level, parties, party, dorling, shaded, showNames, c
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison && MAPS[type].needs === 'previous') {
             const measures = (type === 'swing' ? swingMeasures : changeMeasures)(context)
-            const wanted = params.get('measure') || (type === 'swing' ? 'pp-psoe' : 'pp')
+            const wanted = comparing ? 'turnout' : params.get('measure') || (type === 'swing' ? 'pp-psoe' : 'pp')
             context.measure = measures.find((m) => m.id === wanted) || measures[0]
-            setupMeasureControl(measures, context.measure)
+            if (!comparing) setupMeasureControl(measures, context.measure)
         }
         view = ANALYSIS[type](context)
         // a view without the boxes of the islands and cities has no titles for them

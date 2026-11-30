@@ -113,6 +113,7 @@ function setupSearch(places, choose) {
         event.preventDefault()
     }
     input.onblur = close
+    input.placeholder = t('Town or province', 'Municipio o provincia')
     input.disabled = false
     document.getElementById('search-control').hidden = false
 }

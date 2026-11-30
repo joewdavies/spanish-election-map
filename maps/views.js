@@ -42,10 +42,10 @@ function drawViewList(available, current) {
     if (!list) return
     const items = available.map(([id, view]) => {
         const address = new URLSearchParams(location.search)
-        for (const key of ['level', 'dorling', 'measure', 'names', 'party', 'shade']) address.delete(key)
+        for (const key of ['level', 'dorling', 'measure', 'names', 'party', 'shade', 'compare']) address.delete(key)
         address.set('map', id)
         const here = id === current ? ' aria-current="page"' : ''
-        return `<li><a href="?${address}"${here}><svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true">${SKETCHES[id] || ''}</svg><span>${escapeHtml(view.label)}</span></a></li>`
+        return `<li><a href="?${address}"${here}><svg viewBox="0 0 40 30" width="40" height="30" aria-hidden="true">${SKETCHES[id] || ''}</svg><span>${escapeHtml(view.label)}<em>${escapeHtml(view.technique)}</em></span></a></li>`
     })
     list.innerHTML = `<h2>${t('Maps', 'Mapas')}</h2><ul>${items.join('')}</ul>`
 }

@@ -36,22 +36,22 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 | Map | Technique | Levels |
 | --- | --- | --- |
 | [Winning party](https://joewdavies.github.io/spanish-election-map/maps/?map=winner) | categorical choropleth, shaded by the winner's share of the vote | all |
-| [Vote share of one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | choropleth on a continuous scale | all |
-| [Turnout](https://joewdavies.github.io/spanish-election-map/maps/?map=turnout) | choropleth on a continuous scale, from 60% to 90% in every election | all |
-| [Winners faded by voter density](https://joewdavies.github.io/spanish-election-map/maps/?map=faded) | categorical choropleth, paler where there are few voters per km² ("value by alpha") | all |
-| [Dot map of votes](https://joewdavies.github.io/spanish-election-map/maps/?map=dots) | dot density: one dot for every 2,000 votes (250 zoomed in), placed at random within its municipality; the parties of the regions share one colour | municipalities |
-| [Three-party blend](https://joewdavies.github.io/spanish-election-map/maps/?map=blend) | ternary choropleth: the balance of PP, PSOE and Vox compared with the average place, in the parties' own colours | all |
-| [Striped areas](https://joewdavies.github.io/spanish-election-map/maps/?map=stripes) | each area filled with stripes as wide as each party's share | all |
-| [Striped circles](https://joewdavies.github.io/spanish-election-map/maps/?map=striped) | proportional symbols: circle area follows the votes cast, stripe areas the parties' shares | all |
-| [Pie charts](https://joewdavies.github.io/spanish-election-map/maps/?map=pie) | proportional pie charts | all |
-| [Dorling cartogram](https://joewdavies.github.io/spanish-election-map/maps/?map=dorling) | non-overlapping circles sized by votes, coloured by the winner | all |
-| [Contiguous cartogram](https://joewdavies.github.io/spanish-election-map/maps/?map=contiguous) | areas stretched until they follow the votes cast, neighbours staying joined | provinces, communities |
-| [Seat cartogram](https://joewdavies.github.io/spanish-election-map/maps/?map=seats) | one hexagon per seat, grouped by province near its place | provinces |
-| [Tile map of seats](https://joewdavies.github.io/spanish-election-map/maps/?map=tileseats) | one tile per province, one dot per seat | provinces |
-| [Tile map of striped circles](https://joewdavies.github.io/spanish-election-map/maps/?map=tiles) | one tile per province, with a striped circle of its vote | provinces |
+| [Support for one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | choropleth on a continuous scale | all |
+| [Turnout](https://joewdavies.github.io/spanish-election-map/maps/?map=turnout) | choropleth on a continuous scale, from 60% to 90% in every election; or its change since the previous one | all |
+| [Winners where people live](https://joewdavies.github.io/spanish-election-map/maps/?map=faded) | categorical choropleth, paler where there are few voters per km² ("value by alpha") | all |
+| [Where the votes are](https://joewdavies.github.io/spanish-election-map/maps/?map=dots) | dot density: one dot for every 2,000 votes (250 zoomed in), placed at random within its municipality; the parties of the regions share one colour | municipalities |
+| [PP, PSOE and Vox compared](https://joewdavies.github.io/spanish-election-map/maps/?map=blend) | ternary choropleth: the balance of PP, PSOE and Vox compared with the average place, in the parties' own colours | all |
+| [Vote split across the land](https://joewdavies.github.io/spanish-election-map/maps/?map=stripes) | each area filled with stripes as wide as each party's share | all |
+| [How the vote split](https://joewdavies.github.io/spanish-election-map/maps/?map=striped) | proportional symbols: circle area follows the votes cast, stripe areas the parties' shares | all |
+| [Vote split as pies](https://joewdavies.github.io/spanish-election-map/maps/?map=pie) | proportional pie charts | all |
+| [Winners, sized by votes](https://joewdavies.github.io/spanish-election-map/maps/?map=dorling) | non-overlapping circles sized by votes, coloured by the winner | all |
+| [Area by votes](https://joewdavies.github.io/spanish-election-map/maps/?map=contiguous) | areas stretched until they follow the votes cast, neighbours staying joined | provinces, communities |
+| [Seats in Congress](https://joewdavies.github.io/spanish-election-map/maps/?map=seats) | one hexagon per seat, grouped by province near its place | provinces |
+| [Seats by province](https://joewdavies.github.io/spanish-election-map/maps/?map=tileseats) | one tile per province, one dot per seat | provinces |
+| [Votes by province](https://joewdavies.github.io/spanish-election-map/maps/?map=tiles) | one tile per province, with a striped circle of its vote | provinces |
 | [Party strongholds](https://joewdavies.github.io/spanish-election-map/maps/?map=multiples) | small multiples of a Demers cartogram (a square per area, sized by votes), one for each of the four largest parties, shaded by its share | provinces, communities |
-| Change | gain or loss in percentage points since the previous election | with two elections |
-| Swing arrows | two-sided swing between two parties or blocs, or one party's gain or loss | with two elections |
+| Gains and losses | gain or loss in percentage points since the previous election | with two elections |
+| Which way votes moved | two-sided swing between two parties or blocs, or one party's gain or loss | with two elections |
 
 Striped circles and pie charts can be drawn in place or as Dorling cartograms. Every geographic map can show the main cities; the cartograms name their provinces.
 

@@ -490,6 +490,12 @@
         color: #333333;
         text-decoration: none;
       }
+      #views em {
+        display: block;
+        font-size: 11px;
+        font-weight: normal;
+        color: #6b6557;
+      }
       #views a:hover {
         background: #f1f1f1;
       }
@@ -1401,10 +1407,14 @@
           >Shade by winner's % of vote</span
         ></label
       >
+      <label id="compare-control" class="extra" hidden
+        ><input id="compare" type="checkbox" />
+        <span id="compare-label"></span></label
+      >
       <label id="dorling-control" class="extra" hidden
         ><input id="dorling" type="checkbox" />
-        <span data-es="Dorling (sin solapes)"
-          >Dorling (no overlaps)</span
+        <span data-es="Separar los círculos (sin solapes)"
+          >Separate circles (no overlaps)</span
         ></label
       >
       <label id="names-control" class="extra" hidden
@@ -1412,8 +1422,8 @@
         <span id="names-label">Place names</span></label
       >
       <label id="search-control" class="search" hidden>
-        <span data-es="Buscar">Find</span>
-        <input id="search" type="search" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" disabled />
+        <span data-es="Buscar lugar">Find place</span>
+        <input id="search" type="search" placeholder="Town or province" role="combobox" aria-expanded="false" aria-controls="search-results" aria-autocomplete="list" autocomplete="off" disabled />
         <ul id="search-results" role="listbox" hidden></ul>
         <span id="search-status" role="status"></span>
       </label>
@@ -1434,21 +1444,21 @@
         <p>Mapas interactivos del voto al Congreso de los Diputados por municipio, provincia y comunidad autónoma: quién gana en cada lugar, qué porcentaje obtiene cada partido, la participación, los escaños y el cambio entre elecciones. Los cartogramas dan a cada lugar un tamaño según sus votos, porque el territorio no vota.</p>
         <h3>Todos los mapas</h3>
         <ul>
-          <li><a href="?map=winner&amp;lang=es">Partido ganador en cada municipio</a></li>
-          <li><a href="?map=dorling&amp;lang=es">Cartograma de Dorling: círculos según los votos</a></li>
-          <li><a href="?map=share&amp;lang=es">Porcentaje de voto de cada partido</a></li>
+          <li><a href="?map=winner&amp;lang=es">Partido ganador</a></li>
+          <li><a href="?map=dorling&amp;lang=es">Ganadores según sus votos</a></li>
+          <li><a href="?map=share&amp;lang=es">Voto a un partido</a></li>
           <li><a href="?map=turnout&amp;lang=es">Participación</a></li>
-          <li><a href="?map=seats&amp;lang=es">Escaños en el Congreso, un hexágono por escaño</a></li>
+          <li><a href="?map=seats&amp;lang=es">Escaños en el Congreso</a></li>
           <li><a href="?map=multiples&amp;lang=es">Bastiones de cada partido</a></li>
-          <li><a href="?map=blend&amp;lang=es">PP, PSOE y Vox en un solo color</a></li>
-          <li><a href="?map=striped&amp;lang=es">Círculos rayados: el reparto del voto</a></li>
-          <li><a href="?map=pie&amp;lang=es">Gráficos circulares</a></li>
-          <li><a href="?map=contiguous&amp;lang=es">Cartograma contiguo</a></li>
-          <li><a href="?map=faded&amp;lang=es">Ganadores y densidad de votantes</a></li>
-          <li><a href="?map=tileseats&amp;lang=es">Escaños por provincia en teselas</a></li>
-          <li><a href="?map=tiles&amp;lang=es">Mapa de teselas por provincias</a></li>
-          <li><a href="?map=stripes&amp;lang=es">Áreas rayadas</a></li>
-          <li><a href="?map=dots&amp;lang=es">Mapa de puntos del voto</a></li>
+          <li><a href="?map=blend&amp;lang=es">PP, PSOE y Vox comparados</a></li>
+          <li><a href="?map=striped&amp;lang=es">Cómo se repartió el voto</a></li>
+          <li><a href="?map=pie&amp;lang=es">El voto en porciones</a></li>
+          <li><a href="?map=contiguous&amp;lang=es">Superficie según los votos</a></li>
+          <li><a href="?map=faded&amp;lang=es">Ganadores donde vive la gente</a></li>
+          <li><a href="?map=tileseats&amp;lang=es">Escaños por provincia</a></li>
+          <li><a href="?map=tiles&amp;lang=es">Votos por provincia</a></li>
+          <li><a href="?map=stripes&amp;lang=es">El reparto sobre el territorio</a></li>
+          <li><a href="?map=dots&amp;lang=es">Dónde están los votos</a></li>
         </ul>
         <p>Datos: Ministerio del Interior. Cartografía: IGN. Nombres de lugares: © EuroGeographics (Eurostat euronym). Hecho por <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> con <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Código y datos</a>.</p>
       </section>
@@ -1457,21 +1467,21 @@
         <p>Interactive maps of the vote for the Congress of Deputies by municipality, province and autonomous community: who leads in each place, each party’s share, turnout, seats and the change between elections. Cartograms size each place by its votes, because land does not vote.</p>
         <h3>All the maps</h3>
         <ul>
-          <li><a href="?map=winner&amp;lang=en">Winning party in each municipality</a></li>
-          <li><a href="?map=dorling&amp;lang=en">Dorling cartogram: circles sized by votes</a></li>
-          <li><a href="?map=share&amp;lang=en">Vote share of each party</a></li>
+          <li><a href="?map=winner&amp;lang=en">Winning party</a></li>
+          <li><a href="?map=dorling&amp;lang=en">Winners, sized by votes</a></li>
+          <li><a href="?map=share&amp;lang=en">Support for one party</a></li>
           <li><a href="?map=turnout&amp;lang=en">Turnout</a></li>
-          <li><a href="?map=seats&amp;lang=en">Seats in Congress, one hexagon per seat</a></li>
+          <li><a href="?map=seats&amp;lang=en">Seats in Congress</a></li>
           <li><a href="?map=multiples&amp;lang=en">Party strongholds</a></li>
-          <li><a href="?map=blend&amp;lang=en">PP, PSOE and Vox in one colour</a></li>
-          <li><a href="?map=striped&amp;lang=en">Striped circles: how the vote split</a></li>
-          <li><a href="?map=pie&amp;lang=en">Pie charts</a></li>
-          <li><a href="?map=contiguous&amp;lang=en">Contiguous cartogram</a></li>
-          <li><a href="?map=faded&amp;lang=en">Winners and voter density</a></li>
-          <li><a href="?map=tileseats&amp;lang=en">Seats by province on tiles</a></li>
-          <li><a href="?map=tiles&amp;lang=en">Tile map by province</a></li>
-          <li><a href="?map=stripes&amp;lang=en">Striped areas</a></li>
-          <li><a href="?map=dots&amp;lang=en">Dot map of votes</a></li>
+          <li><a href="?map=blend&amp;lang=en">PP, PSOE and Vox compared</a></li>
+          <li><a href="?map=striped&amp;lang=en">How the vote split</a></li>
+          <li><a href="?map=pie&amp;lang=en">Vote split as pies</a></li>
+          <li><a href="?map=contiguous&amp;lang=en">Area by votes</a></li>
+          <li><a href="?map=faded&amp;lang=en">Winners where people live</a></li>
+          <li><a href="?map=tileseats&amp;lang=en">Seats by province</a></li>
+          <li><a href="?map=tiles&amp;lang=en">Votes by province</a></li>
+          <li><a href="?map=stripes&amp;lang=en">Vote split across the land</a></li>
+          <li><a href="?map=dots&amp;lang=en">Where the votes are</a></li>
         </ul>
         <p>Data: Spain’s Ministry of the Interior. Boundaries: IGN. Place names: © EuroGeographics (Eurostat euronym). Made by <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> with <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code and data</a>.</p>
       </section>
@@ -1480,21 +1490,21 @@
         <p>Interaktive Karten der Wahl zum Abgeordnetenhaus nach Gemeinde, Provinz und autonomer Gemeinschaft: wer wo vorn liegt, die Anteile der Parteien, Wahlbeteiligung, Sitze und die Veränderung zwischen den Wahlen. Kartogramme geben jedem Ort eine Größe nach seinen Stimmen, denn Fläche wählt nicht.</p>
         <h3>Alle Karten</h3>
         <ul>
-          <li><a href="?map=winner&amp;lang=de">Stärkste Partei in jeder Gemeinde</a></li>
-          <li><a href="?map=dorling&amp;lang=de">Dorling-Kartogramm: Kreise nach Stimmen</a></li>
-          <li><a href="?map=share&amp;lang=de">Stimmanteil jeder Partei</a></li>
+          <li><a href="?map=winner&amp;lang=de">Stärkste Partei</a></li>
+          <li><a href="?map=dorling&amp;lang=de">Sieger nach Stimmenzahl</a></li>
+          <li><a href="?map=share&amp;lang=de">Stimmen für eine Partei</a></li>
           <li><a href="?map=turnout&amp;lang=de">Wahlbeteiligung</a></li>
-          <li><a href="?map=seats&amp;lang=de">Sitze im Kongress, ein Sechseck je Sitz</a></li>
+          <li><a href="?map=seats&amp;lang=de">Sitze im Kongress</a></li>
           <li><a href="?map=multiples&amp;lang=de">Hochburgen der Parteien</a></li>
-          <li><a href="?map=blend&amp;lang=de">PP, PSOE und Vox in einer Farbe</a></li>
-          <li><a href="?map=striped&amp;lang=de">Gestreifte Kreise: die Verteilung der Stimmen</a></li>
-          <li><a href="?map=pie&amp;lang=de">Kreisdiagramme</a></li>
-          <li><a href="?map=contiguous&amp;lang=de">Flächenkartogramm</a></li>
-          <li><a href="?map=faded&amp;lang=de">Sieger und Wählerdichte</a></li>
-          <li><a href="?map=tileseats&amp;lang=de">Sitze je Provinz auf Kacheln</a></li>
-          <li><a href="?map=tiles&amp;lang=de">Kachelkarte der Provinzen</a></li>
-          <li><a href="?map=stripes&amp;lang=de">Gestreifte Flächen</a></li>
-          <li><a href="?map=dots&amp;lang=de">Punktkarte der Stimmen</a></li>
+          <li><a href="?map=blend&amp;lang=de">PP, PSOE und Vox im Vergleich</a></li>
+          <li><a href="?map=striped&amp;lang=de">Verteilung der Stimmen</a></li>
+          <li><a href="?map=pie&amp;lang=de">Stimmen als Torten</a></li>
+          <li><a href="?map=contiguous&amp;lang=de">Fläche nach Stimmen</a></li>
+          <li><a href="?map=faded&amp;lang=de">Sieger, wo Menschen leben</a></li>
+          <li><a href="?map=tileseats&amp;lang=de">Sitze je Provinz</a></li>
+          <li><a href="?map=tiles&amp;lang=de">Stimmen je Provinz</a></li>
+          <li><a href="?map=stripes&amp;lang=de">Anteile auf der Fläche</a></li>
+          <li><a href="?map=dots&amp;lang=de">Wo die Stimmen sind</a></li>
         </ul>
         <p>Daten: spanisches Innenministerium. Grenzen: IGN. Ortsnamen: © EuroGeographics (Eurostat euronym). Von <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> mit <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code und Daten</a>.</p>
       </section>
@@ -1503,21 +1513,21 @@
         <p>Cartes interactives du vote pour le Congrès des députés par commune, province et communauté autonome : qui arrive en tête, la part de chaque parti, la participation, les sièges et l’évolution d’une élection à l’autre. Les cartogrammes donnent à chaque lieu une taille selon ses voix, car le territoire ne vote pas.</p>
         <h3>Toutes les cartes</h3>
         <ul>
-          <li><a href="?map=winner&amp;lang=fr">Parti en tête dans chaque commune</a></li>
-          <li><a href="?map=dorling&amp;lang=fr">Cartogramme de Dorling : des cercles selon les voix</a></li>
-          <li><a href="?map=share&amp;lang=fr">Part des voix de chaque parti</a></li>
+          <li><a href="?map=winner&amp;lang=fr">Parti en tête</a></li>
+          <li><a href="?map=dorling&amp;lang=fr">Vainqueurs selon les voix</a></li>
+          <li><a href="?map=share&amp;lang=fr">Voix d’un parti</a></li>
           <li><a href="?map=turnout&amp;lang=fr">Participation</a></li>
-          <li><a href="?map=seats&amp;lang=fr">Sièges au Congrès, un hexagone par siège</a></li>
+          <li><a href="?map=seats&amp;lang=fr">Sièges au Congrès</a></li>
           <li><a href="?map=multiples&amp;lang=fr">Bastions des partis</a></li>
-          <li><a href="?map=blend&amp;lang=fr">PP, PSOE et Vox en une seule couleur</a></li>
-          <li><a href="?map=striped&amp;lang=fr">Cercles rayés : la répartition des voix</a></li>
-          <li><a href="?map=pie&amp;lang=fr">Diagrammes circulaires</a></li>
-          <li><a href="?map=contiguous&amp;lang=fr">Cartogramme contigu</a></li>
-          <li><a href="?map=faded&amp;lang=fr">Vainqueurs et densité d’électeurs</a></li>
-          <li><a href="?map=tileseats&amp;lang=fr">Sièges par province en tuiles</a></li>
-          <li><a href="?map=tiles&amp;lang=fr">Carte en tuiles des provinces</a></li>
-          <li><a href="?map=stripes&amp;lang=fr">Surfaces rayées</a></li>
-          <li><a href="?map=dots&amp;lang=fr">Carte à points des voix</a></li>
+          <li><a href="?map=blend&amp;lang=fr">PP, PSOE et Vox comparés</a></li>
+          <li><a href="?map=striped&amp;lang=fr">Répartition des voix</a></li>
+          <li><a href="?map=pie&amp;lang=fr">Les voix en parts</a></li>
+          <li><a href="?map=contiguous&amp;lang=fr">Surface selon les voix</a></li>
+          <li><a href="?map=faded&amp;lang=fr">Vainqueurs là où l’on vit</a></li>
+          <li><a href="?map=tileseats&amp;lang=fr">Sièges par province</a></li>
+          <li><a href="?map=tiles&amp;lang=fr">Voix par province</a></li>
+          <li><a href="?map=stripes&amp;lang=fr">La répartition sur le territoire</a></li>
+          <li><a href="?map=dots&amp;lang=fr">Où sont les voix</a></li>
         </ul>
         <p>Données : ministère espagnol de l’Intérieur. Limites : IGN. Noms de lieux : © EuroGeographics (Eurostat euronym). Réalisé par <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> avec <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code et données</a>.</p>
       </section>

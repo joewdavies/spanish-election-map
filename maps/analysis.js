@@ -86,7 +86,8 @@ const comparisonTooltip = (context, label, value, describe = points) => (region)
 function changeView(context) {
     const { measure, values, results, previous, legend, backgroundLayers } = context
     const value = (id) => changeIn(measure, results.get(id), previous.results.get(id))
-    const all = [-10, -5, -2, -0.5, 0.5, 2, 5, 10]
+    // turnout moves further than a party's share, and mostly one way at a time: wider steps
+    const all = measure.id === 'turnout' ? [-15, -10, -5, -1, 1, 5, 10, 15] : [-10, -5, -2, -0.5, 0.5, 2, 5, 10]
     const gain = d3.rgb(measure.color).darker(1.2).formatHex()
     const ramp = d3.piecewise(d3.interpolateLab, ['#5c3a1e', '#b9936c', '#f4f4f4', measure.color, gain])
     // the legend stops where the changes do: classes beyond them have nothing on the map. Each class keeps its colour
@@ -385,10 +386,7 @@ function contiguousView(context) {
             { id: 'inset-box', class: 'inset-box', features: geometry.frame },
             { id: 'regions', class: 'regions cartogram', statisticalRegions: true, features: [...fitted, ...resized] },
         ],
-        subtitle: t(
-            'Contiguous cartogram: areas follow the number of valid votes; colour shows the winner',
-            'Cartograma contiguo: la superficie sigue el número de votos válidos y el color indica el ganador'
-        ),
+        subtitle: t('Each area sized by its valid votes; colour shows the winner', 'Cada zona según sus votos válidos; el color indica el ganador'),
         setup(map) {
             map.classToFillStyle({ ...Object.fromEntries(parties.map((p) => [p.id, p.color])), tie: '#444444' })
             map.classToText({ ...Object.fromEntries(parties.map((p) => [p.id, p.label])), tie: t('Tie', 'Empate') })
