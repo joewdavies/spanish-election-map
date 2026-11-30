@@ -291,7 +291,7 @@ async function main() {
     if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
 
     const view = { meta, type: drawn, comparing, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison }
-    // draw once out of sight to learn the size of the legend and of the footnote, then fit the map around them. The
+    // draw once out of sight to learn the size of the legend, then fit the map around it. The
     // shaded legend is the larger one: measuring it keeps the map in place when the shading is switched on or off
     // The legend depends on the results, not on the shapes: of 8,000 municipalities, the draft only needs those which
     // set the size of the symbols (the largest) and those without results (the no-data entry). A quarter as much to draw.
@@ -356,7 +356,7 @@ async function main() {
 /** Where the zoom buttons go on a phone: at the right, above the boxes of the cities. */
 const zoomButtonsAt = () => [WIDTH - 46, insetFrames(HEIGHT, WIDTH)[2].y - 128]
 
-/** The rectangles of the legend, the Canary Islands box and the footnote, with some room around them. */
+/** The rectangles of the legend and of the Canary Islands box, with some room around them. */
 async function measureObstacles(view) {
     const draft = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
     draft.id = 'draft'
@@ -368,7 +368,8 @@ async function measureObstacles(view) {
     // symbols reach beyond the land they stand on
     const room = MAPS[view.type].symbols ? (view.dorling ? 28 : 18) : 8
     // (a legend which is a key above the map, as on phones, has no box on it)
-    const boxes = [...draft.querySelectorAll('#em-legend-background, #em-footnote')].filter((element) => element.getBoundingClientRect().width)
+    // (the legend first: the cartograms start to its right. The source is below the picture, in nobody's way)
+    const boxes = [...draft.querySelectorAll('#em-legend-background')].filter((element) => element.getBoundingClientRect().width)
     const rectangles = boxes.map((element) => {
         const r = element.getBoundingClientRect()
         return {
