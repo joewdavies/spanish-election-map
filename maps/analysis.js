@@ -41,6 +41,9 @@ function changeMeasures({ parties, comparison, results, previous }) {
         ...parties.filter((p) => p.id !== 'other' && !grouped.has(p.id)).map((p) => ({ ...p, parties: [p.id] })),
         ...groups,
     ].filter((m) => hasVotes(m.parties, results) || hasVotes(m.parties, previous.results))
+    // the biggest first: by their votes now, then (for those no longer standing) before
+    const votes = (ids, records) => d3.sum([...records.values()], (r) => d3.sum(ids, (id) => r.votes[id] || 0))
+    both.sort((a, b) => votes(b.parties, results) - votes(a.parties, results) || votes(b.parties, previous.results) - votes(a.parties, previous.results))
     return [...both, { id: 'turnout', label: t('Turnout', 'Participación'), color: '#5e3c99' }]
 }
 
@@ -104,7 +107,7 @@ function changeView(context) {
         setup(map) {
             map.classificationMethod('threshold').thresholds(thresholds).colors(colors)
             map.statData().setData(values((r) => value(r.code)))
-            map.legend({ ...legend, title: t('Change (points)', 'Cambio (puntos)'), decimals: 1, pointOfDivergence: 4 - first, pointOfDivergenceLabelsAtExtremes: context.scale === 1, pointOfDivergenceLabel: `${t('Increase', 'Subida')}|${t('Decrease', 'Bajada')}`, ...(LANG !== 'en' ? { labelFormatter: (v) => formatNumber(v, 1) } : {}) })
+            map.legend({ ...legend, title: t('Change (points)', 'Cambio (puntos)'), decimals: 1, divergenceValue: 0, pointOfDivergenceLabelsAtExtremes: context.scale === 1, pointOfDivergenceLabel: `${t('Increase', 'Subida')}|${t('Decrease', 'Bajada')}`, ...(LANG !== 'en' ? { labelFormatter: (v) => formatNumber(v, 1) } : {}) })
         },
         tooltip: comparisonTooltip(context, measure.label, value),
     }

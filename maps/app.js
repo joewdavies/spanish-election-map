@@ -328,6 +328,9 @@ async function main() {
         if (level === 'municipalities' && previous && results.has(code) && !previous.results.has(code)) previous.results.delete(from)
     }
 
+    // every list of parties has the biggest on top
+    orderPartyChoice(parties, results)
+
     const unmapped = [...results.keys()].filter((code) => !names.has(code))
     if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
 
@@ -738,7 +741,7 @@ function draw({ meta, type, comparing, swiping, level, parties, party, dorling, 
             // IGN asks for its licence to be named: the full wording is in data/geometry/LICENSE.md
             // a line to each part on a phone, where one line would be cut off
             `${status}${narrow && status ? '<br>' : ''}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}, ${link('https://www.ign.es', 'IGN')} ` +
-                `${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}${placed ? ', © EuroGeographics' : ''}.${narrow ? '<br>' : ' '}` +
+                `${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}.${narrow ? '<br>' : ' '}` +
                 `${t('Map', 'Mapa')}: ${link('https://bsky.app/profile/joewdavies.bsky.social', '@joewdavies')}.`
         )
         // below the map, in a footer of its own, where it covers nothing
@@ -1027,6 +1030,13 @@ function showMapNames(show) {
         const symbol = document.querySelector(`#map [id="pie_${code}"] .piechart`)
         if (symbol) symbol.style.transform = show ? '' : `translate(0px, ${-shift}px)`
     }
+}
+
+function orderPartyChoice(parties, results) {
+    const votes = new Map(parties.map((p) => [p.id, d3.sum([...results.values()], (r) => r.votes[p.id] || 0)]))
+    const rank = (id) => (id === 'other' ? -1 : votes.get(id))
+    const select = document.getElementById('select-party')
+    select.append(...[...select.options].sort((a, b) => rank(b.value) - rank(a.value)))
 }
 
 function setupMeasureControl(measures, measure) {
