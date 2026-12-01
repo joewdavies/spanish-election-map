@@ -60,6 +60,8 @@ const TRANSLATIONS = {
     'Tile map': ['Kachelkarte', 'Carte en tuiles'],
     'Change map': ['Veränderungskarte', 'Carte des évolutions'],
     'Swing arrows': ['Verschiebungspfeile', 'Flèches de basculement'],
+    'Arrow width by votes': ['Pfeilbreite nach Stimmen', 'Largeur des flèches selon les voix'],
+    'Width: valid votes': ['Breite: gültige Stimmen', 'Largeur : suffrages exprimés'],
     Maps: ['Karten', 'Cartes'],
     Municipalities: ['Gemeinden', 'Communes'],
     Provinces: ['Provinzen', 'Provinces'],

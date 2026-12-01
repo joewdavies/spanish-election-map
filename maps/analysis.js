@@ -129,6 +129,16 @@ function swingView(context) {
     const largest = Math.max(1, capped ? cap : furthest)
     const drawn = (v) => (v === ':' ? v : Math.max(-largest, Math.min(largest, v)))
     const legendValues = [...new Set([Math.ceil(largest), Math.ceil(largest / 2), Math.ceil(largest / 5)])]
+    // on asking, the width of each arrow shows how many votes were cast where it stands: its area then grows with the
+    // number of votes which the swing moved. The widths grow with the square root of the votes, or beside the largest
+    // city every other arrow would be a hair
+    const [narrowest, widest] = { municipalities: [0.6, 11], provinces: [1.5, 17], ccaa: [2, 23] }[level].map((w) => w * (onPhone() ? 0.7 : 1))
+    const mostVotes = d3.max([...results.values()], (r) => r.valid)
+    // a round number of votes, and about a tenth of it
+    const rounded = (v) => {
+        const magnitude = 10 ** Math.floor(Math.log10(v))
+        return Math.max(1, Math.floor(v / magnitude) * magnitude)
+    }
     return {
         mapType: 'ps',
         layers: symbolLayers(),
@@ -137,8 +147,11 @@ function swingView(context) {
             : `${measure.label} ${t('since', 'desde')} ${previous.election}`,
         setup(map) {
             map.statData('size').setData(values((r) => drawn(value(r.code))))
+            if (context.weighted) map.statData('width').setData(values((r) => r.valid))
             map.psSettings({
                 shape: 'arrow',
+                // wide arrows overlap: what is under one shows through
+                fillOpacity: context.weighted ? 0.85 : 1,
                 // (the shortest arrow still has a head to point with)
                 minSize: level === 'municipalities' ? 0 : onPhone() ? 16 : 10,
                 maxSize: size,
@@ -155,6 +168,7 @@ function swingView(context) {
                 width,
                 headWidth: width * 3,
                 headLength: width * 2.5,
+                ...(context.weighted ? { widthStat: 'width', minWidth: narrowest, maxWidth: widest } : {}),
             })
             map.psSettings({ hoverRing: true })
             map.legend({
@@ -165,6 +179,9 @@ function swingView(context) {
                     labelFormatter: (v) => (capped && v === legendValues[0] ? `${v}+` : `${v}`),
                     positiveText: twoSided ? `${t('Towards', 'Hacia')} ${measure.rightLabel.split(' (')[0]}` : t('Gain', 'Subida'),
                     negativeText: twoSided ? `${t('Towards', 'Hacia')} ${measure.leftLabel.split(' (')[0]}` : t('Loss', 'Bajada'),
+                    ...(context.weighted
+                        ? { widthTitle: t('Width: valid votes', 'Anchura: votos válidos'), widthValues: [...new Set([rounded(mostVotes), rounded(mostVotes / 10)])], widthLabelFormatter: compactNumber }
+                        : {}),
                     noData: false,
                 },
                 colorLegend: false,

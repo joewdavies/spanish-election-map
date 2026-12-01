@@ -207,7 +207,7 @@ function leaveMap() {
     reshade = symbolShifts = morph = undefined
     document.getElementById('message').hidden = true
     document.getElementById('export').disabled = true
-    for (const id of ['variant-control', 'how-control', 'party-control', 'dorling-control', 'shade-control', 'compare-control', 'swipe-control', 'joined-control']) document.getElementById(id).hidden = true
+    for (const id of ['variant-control', 'how-control', 'party-control', 'dorling-control', 'shade-control', 'weight-control', 'compare-control', 'swipe-control', 'joined-control']) document.getElementById(id).hidden = true
     document.getElementById('panel-close').hidden = true
     document.documentElement.style.setProperty('--panel', '0px')
 }
@@ -324,7 +324,7 @@ async function main() {
         document.getElementById('compare').onchange = ({ target }) => {
             params.set('level', level)
             params.set('compare', target.checked ? '1' : '0')
-            if (!target.checked) ['how', 'measure'].forEach((p) => params.delete(p))
+            if (!target.checked) ['how', 'measure', 'weight'].forEach((p) => params.delete(p))
             navigate()
         }
     }
@@ -353,6 +353,7 @@ async function main() {
           ? t('Province names', 'Nombres de provincias')
           : t('Region names', 'Nombres de comunidades')
     setupNamesControl(showNames, namesLabel)
+    if (keyAbove && !sideways) HEIGHT = heightToFill()
 
     const load = (m, year) => fetchCsv(`../data/results/${year}/${level}.csv?v=${encodeURIComponent(m.generated)}`)
     const compared = MAPS[drawn].needs === 'previous'
@@ -397,7 +398,23 @@ async function main() {
     const unmapped = [...results.keys()].filter((code) => !names.has(code))
     if (unmapped.length) console.warn(`${unmapped.length} result(s) have no geometry: ${unmapped.join(', ')}`)
 
-    const view = { meta, type: drawn, host: type, swiping, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison, population, merged }
+    const places = gazetteer(topology)
+    // for the title: the figures of the whole country, and of the areas a party's strongest is named from
+    const provincial = async (m, year, atLevel = 'provinces') => fetchCsv(`../data/results/${year}/${atLevel}.csv?v=${encodeURIComponent(m.generated)}`)
+    const areaKind = level === 'ccaa' ? 'ccaa' : 'provinces'
+    const [countryRows, earlierRows, areaRows] = await Promise.all([
+        provincial(meta, election),
+        previousMeta?.levels.includes('provinces') ? provincial(previousMeta, previousElection) : null,
+        provincial(meta, election, areaKind),
+    ])
+    const national = {
+        now: countryOf(countryRows, parties),
+        before: earlierRows && countryOf(earlierRows, [...previousMeta.parties, { id: 'other' }]),
+        areas: readResults(areaRows, parties, new Map()),
+        areaName: (code) => places.find((p) => p.kind === areaKind && p.code === code)?.name || code,
+    }
+
+    const view = { meta, national, type: drawn, host: type, swiping, level, parties, party, dorling, shaded, showNames, geometry, results, names, previous, comparison, population, merged }
     // draw once out of sight to learn the size of the legend, then fit the map around it. The
     // shaded legend is the larger one: measuring it keeps the map in place when the shading is switched on or off
     // The legend depends on the results, not on the shapes: of 8,000 municipalities, the draft only needs those which
@@ -424,7 +441,6 @@ async function main() {
     draw({ ...view, cities, obstacles })
     showLoading(false)
 
-    const places = gazetteer(topology)
     // takes the map to a place (from the search, or the table below the map) and shows its results
     const findPlace = async (place) => {
         if (!window.electionMap) return false
@@ -458,6 +474,23 @@ async function main() {
         table.replaceWith(table.cloneNode(false))
         drawTable(document.getElementById('table'), { meta, rows }, kind, (code, name) => findPlace({ kind, code, name }), nameOf)
     }
+}
+
+/**
+ * The height of a phone's map which reaches the bottom of the screen, leaving the source below it: never less than the
+ * usual height, nor so tall that the country is lost in the sea above and below it.
+ */
+function heightToFill() {
+    // as with the options folded away: the map keeps its height when they are opened or closed
+    const nav = document.querySelector('nav')
+    const open = nav.classList.contains('open')
+    nav.classList.remove('open')
+    const top = document.getElementById('map-container').getBoundingClientRect().top + scrollY
+    nav.classList.toggle('open', open)
+    // the titles (of a line or two each) and two lines of key, which are part of the picture above the map
+    const above = 150
+    const room = Math.floor(innerHeight - top - above - 4)
+    return Math.max(BASE_HEIGHT, Math.min(room, Math.round(WIDTH * 1.7)))
 }
 
 /** Where the zoom buttons go on a phone: at the right, above the boxes of the cities. */
@@ -552,7 +585,7 @@ function setupControls({ elections, election, available, type, level, levels, pa
         select.onchange = () => {
             params.set(id, select.value)
             // each map type has its own natural level and options
-            if (id === 'map') ['level', 'dorling', 'measure', 'names', 'shade', 'compare', 'how', 'swipe', 'joined'].forEach((p) => params.delete(p))
+            if (id === 'map') ['level', 'dorling', 'measure', 'names', 'shade', 'compare', 'how', 'swipe', 'joined', 'weight'].forEach((p) => params.delete(p))
             navigate()
         }
     }
@@ -580,7 +613,7 @@ function setupControls({ elections, election, available, type, level, levels, pa
         // (a way of showing the same may not offer the level: main() then takes its own)
         params.set('level', level)
         params.set('map', variant.value)
-        ;['measure', 'shade', 'compare', 'how', 'swipe', 'joined'].forEach((p) => params.delete(p))
+        ;['measure', 'shade', 'compare', 'how', 'swipe', 'joined', 'weight'].forEach((p) => params.delete(p))
         navigate()
     }
     fill('level', levels.map((l) => [l, LEVELS[l]]), level)
@@ -599,6 +632,8 @@ function setupControls({ elections, election, available, type, level, levels, pa
     checkbox('dorling', dorling, MAPS[type].symbols && type !== 'dorling')
     checkbox('joined', params.get('joined') !== '0', type === 'contiguous')
     checkbox('shade', shaded, !!MAPS[type].shadable)
+    // (the swing arrows are a way of comparing: main() has said which way is shown)
+    checkbox('weight', params.get('weight') === '1', params.get('compare') === '1' && params.get('how') === 'swing' && ['share', 'turnout'].includes(type))
     // shading only changes colours: draw() offers to apply it to the map already there
     document.getElementById('shade').onchange = ({ target }) => {
         params.set('shade', target.checked ? '1' : '0')
@@ -635,7 +670,7 @@ function tooltipFunction(results, resultsOf) {
     }
 }
 
-function draw({ population, merged, meta, type, host, swiping, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison, obstacles, draft }) {
+function draw({ national, population, merged, meta, type, host, swiping, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison, obstacles, draft }) {
     const municipal = level === 'municipalities'
     const symbols = MAPS[type].symbols
     const codes = parties.map((p) => p.id)
@@ -739,11 +774,12 @@ function draw({ population, merged, meta, type, host, swiping, level, parties, p
 
     // the further views of analysis.js bring their own geometry layers and settings
     let view
+    let measure
     let measureId
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
         const left = narrow ? 0 : obstacles ? obstacles[0].x1 : 315
-        const context = { population, merged, shaded, joined: params.get('joined') !== '0', signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
+        const context = { population, merged, shaded, joined: params.get('joined') !== '0', weighted: params.get('weight') === '1', signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison && MAPS[type].needs === 'previous') {
@@ -751,7 +787,8 @@ function draw({ population, merged, meta, type, host, swiping, level, parties, p
             // turnout; a swing between two sides; or the party chosen, with those it is compared as
             const wanted = host === 'turnout' ? (m) => m.id === 'turnout' : (m) => m.id === params.get('measure') && !m.parties
             context.measure = measures.find(wanted) || measures.find((m) => m.parties?.includes(party.id)) || measures.find((m) => m.parties?.includes('pp'))
-            measureId = context.measure.id
+            measure = context.measure
+            measureId = measure.id
         }
         view = ANALYSIS[type](context)
         // a view without the boxes of the islands and cities has no titles for them
@@ -761,6 +798,9 @@ function draw({ population, merged, meta, type, host, swiping, level, parties, p
     const subtitle = (shading) =>
         `${MAPS[type].label}${type === 'share' ? `: ${party.label}` : ''}, ${t('by', 'por')} ${LANG === 'de' ? LEVELS[level] : LEVELS[level].toLowerCase()}` +
         (shading ? t(', shaded by vote share', ', sombreado según el porcentaje de voto') : '')
+    // the title gives the message; what is shown, and of which election, go under it
+    const electionName = t(meta.title, meta.titleEs || meta.title)
+    const dated = (text) => `${text} · ${electionName}`
     // a place's results, beside those of the earlier election
     const resultsOf = (record) =>
         resultsTable(
@@ -802,8 +842,8 @@ function draw({ population, merged, meta, type, host, swiping, level, parties, p
         .svgId(draft ? 'draft' : 'map')
         .width(WIDTH)
         .height(HEIGHT)
-        .title(t(meta.title, meta.titleEs || meta.title))
-        .subtitle(view ? view.subtitle : subtitle(shaded))
+        .title(headline({ ...national, type, measure, level, parties, party, groups: comparison?.groups, results, previous, swiping }))
+        .subtitle(dated(view ? view.subtitle : subtitle(shaded)))
         .footnote(
             // IGN asks for its licence to be named: the full wording is in data/geometry/LICENSE.md
             // a line to each part on a phone, where one line would be cut off
@@ -980,7 +1020,7 @@ function draw({ population, merged, meta, type, host, swiping, level, parties, p
         hideOverlapping: !['seats', 'tiles', 'tileseats', 'multiples'].includes(type) || (narrow && (type === 'seats' || (WIDTH < 360 && type.startsWith('tile')))) })
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, resultsOf)
     const subject = () => (type === 'share' ? `share-${party.id}` : [type, measureId].filter(Boolean).join('-'))
-    const nameParts = () => [meta.election, subject(), level, dorling && type !== 'dorling' ? 'dorling' : '', isShaded(type) ? 'shaded' : '', cities && params.get('names') !== '0' ? 'names' : '']
+    const nameParts = () => [meta.election, subject(), level, dorling && type !== 'dorling' ? 'dorling' : '', isShaded(type) ? 'shaded' : '', type === 'swing' && params.get('weight') === '1' ? 'width-by-votes' : '', cities && params.get('names') !== '0' ? 'names' : '']
     map.onBuild(() => {
         symbolShifts = view?.symbolShifts
         showMapNames(showNames)
@@ -1004,7 +1044,7 @@ function draw({ population, merged, meta, type, host, swiping, level, parties, p
                 map.restyle()
                 if (swiping) return navigate()
                 const heading = document.querySelector('#map .em-subtitle')
-                if (heading) heading.textContent = view ? view.subtitleFor(on) : subtitle(on)
+                if (heading) heading.textContent = dated(view ? view.subtitleFor(on) : subtitle(on))
             })
         arranged.then(() => {
             // the maps which share an entry in the column of maps are ways of seeing the same
@@ -1021,7 +1061,7 @@ function draw({ population, merged, meta, type, host, swiping, level, parties, p
                 map.layers_.forEach((layer) => layer.legendObj_?.colorLegend && (layer.legendObj_.colorLegend.order = listed))
                 map.restyle()
                 const heading = document.querySelector('#map .em-subtitle')
-                if (heading) heading.textContent = subtitle(false)
+                if (heading) heading.textContent = dated(subtitle(false))
                 document.getElementById('select-map').value = type
                 document.getElementById('select-variant').value = type
                 drawViewList(shownMaps, type)
@@ -1237,15 +1277,16 @@ function signPicture(svg) {
         footnote.style.textAnchor = 'end'
         for (const element of [footnote, ...lines]) element.setAttribute('x', width - 10)
         // the footer comes up into the map, whose bottom right is empty, and the picture ends where the map does
+        // (the source as far from the foot of the picture as from the name above it)
         const height = window.electionMap.height()
-        footnote.closest('.em-footer')?.setAttribute('transform', `translate(0, ${height - 10 - baseline})`)
+        footnote.closest('.em-footer')?.setAttribute('transform', `translate(0, ${height - 6 - baseline})`)
         svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
         svg.setAttribute('height', height)
     }
     const tag = document.createElementNS('http://www.w3.org/2000/svg', 'text')
     tag.textContent = '@joewdavies'
     tag.setAttribute('x', width - 10)
-    tag.setAttribute('y', narrow ? baseline : baseline - 20)
+    tag.setAttribute('y', narrow ? baseline : baseline - 24)
     tag.style.cssText = `font: bold 19px ${FONT}; fill: #333333; text-anchor: end`
     footnote.after(tag)
     return () => {

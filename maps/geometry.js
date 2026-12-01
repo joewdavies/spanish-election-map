@@ -131,7 +131,9 @@ function makeProjection(featureCollection, width, height, obstacles) {
     const narrow = width < NARROW || document.documentElement.classList.contains('narrow')
     // where the titles are moved above the picture (see app.js), nothing is kept free for them
     const top = document.documentElement.classList.contains('key-above') ? PADDING : narrow ? MARGIN_TOP + 28 : MARGIN_TOP
-    const area = { x0: obstacles || narrow ? PADDING : MARGIN_LEFT, y0: top, x1: width - PADDING, y1: height - PADDING }
+    // on a phone the boxes take the whole width: the country is centred in what is left above them
+    const bottom = narrow ? insetFrames(height, width)[0].y : height - PADDING
+    const area = { x0: obstacles || narrow ? PADDING : MARGIN_LEFT, y0: top, x1: width - PADDING, y1: bottom }
     const { k, tx, ty } = fitAround(outlinePoints(of(-1), main), area, obstacles || [])
     main.scale(1000 * k).translate([tx, ty])
 
