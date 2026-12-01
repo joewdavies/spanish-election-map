@@ -226,5 +226,11 @@ function buildGeometry(topology, level, width, height, obstacles, merged = [], c
         ...Object.values(cities).map((geometry) => ({ type: 'Feature', properties: {}, geometry: projectGeometry(geometry, project) })),
     ]
 
-    return { regions, borders, thinBorders, coast, frame: frames, project }
+    // the shapes of the mainland and the Balearic Islands, outside the boxes: what casts a shadow on the page
+    const land = topojson
+        .feature(topology, objects.provinces)
+        .features.filter((f) => f.id !== '54' && insetOf(f.id, 'provinces') < 0)
+        .map((f) => ({ type: 'Feature', properties: {}, geometry: projectGeometry(f.geometry, project) }))
+
+    return { regions, borders, thinBorders, coast, frame: frames, land, project }
 }

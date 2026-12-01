@@ -18,6 +18,10 @@ const land = 'M3 6 L14 3 L27 5 L37 9 L35 22 L24 27 L10 26 L4 18 Z'
 /** A sketch of each kind of map, 40 x 30. */
 const SKETCHES = {
     winner: `<clipPath id="lw"><path d="${land}"/></clipPath><g clip-path="url(#lw)">${box(0, 0, 20, 14, B)}${box(20, 0, 20, 14, R)}${box(0, 14, 14, 16, R)}${box(14, 14, 26, 16, B)}${box(28, 3, 12, 8, G)}</g>`,
+    flipped: `<clipPath id="lx"><path d="${land}"/></clipPath><g clip-path="url(#lx)">${box(0, 0, 40, 30, '#fff')}${box(6, 4, 9, 8, B)}${box(22, 15, 10, 9, R)}${box(12, 17, 7, 7, B)}</g><path d="${land}" fill="none" stroke="#8c8578" stroke-width="0.8"/>`,
+    nobody: ramp(['#f6f2f7', '#dfd2e6', '#c3abd1', '#7c549a', '#522d73']),
+    mushroom: [[13, 16, 9, 6], [29, 13, 6, 8], [27, 25, 3, 2.5]].map(([x, y, a, b]) => `<path d="M${x - a} ${y} A${a} ${a} 0 0 1 ${x + a} ${y} Z" fill="${B}"/><path d="M${x - b} ${y} A${b} ${b} 0 0 0 ${x + b} ${y} Z" fill="${R}"/>`).join(''),
+    swingometer: `<path d="M5 6 A15 15 0 0 0 20 21" fill="none" stroke="${R}" stroke-width="4"/><path d="M20 21 A15 15 0 0 0 35 6" fill="none" stroke="${B}" stroke-width="4"/><path d="M20 6 L29 17" stroke="#333" stroke-width="2"/><path d="M32 21 L25 18 L30 14 Z" fill="#333"/>`,
     share: ramp(['#fde3e4', '#f8a5a9', '#ef5a61', '#e30613', '#a5040e']),
     turnout: ramp(['#f2f0f7', '#cbc9e2', '#9e9ac8', '#6a51a3', '#3f007d']),
     striped: `${stripes(12, 16, 9, 's1')}${stripes(30, 11, 6, 's2')}${stripes(30, 24, 4, 's3')}`,

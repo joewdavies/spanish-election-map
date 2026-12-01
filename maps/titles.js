@@ -74,7 +74,7 @@ function movement(name, national, changes, level) {
  * @param {Function} view.areaName code -> name of one of those
  * @param {boolean} view.swiping the winners are swiped between two elections
  */
-function headline({ type, measure, level, parties, party, groups = [], results, previous, now, before, areas, areaName, swiping }) {
+function headline({ type, versus, measure, level, parties, party, groups = [], results, previous, now, before, areas, areaName, swiping }) {
     const share = (country, ids) => (100 * d3.sum(ids, (id) => country.votes[id] || 0)) / country.valid
     const turnout = (country) => (100 * country.voters) / country.census
 
@@ -124,6 +124,12 @@ function headline({ type, measure, level, parties, party, groups = [], results, 
             : say(`Turnout falls ${amount} points to ${at}`, `La participación baja ${amount} puntos, al ${at}`, `Wahlbeteiligung sinkt um ${amount} Punkte auf ${at}`, `La participation recule de ${amount} points, à ${at}`)
     }
 
+    if ((type === 'share' && versus) || type === 'mushroom') {
+        const ahead = [...results.values()].filter((r) => r.votes.pp > r.votes.psoe).length
+        const where = inAreas(ahead, results.size, level)
+        return say(`PP outpolls PSOE ${where}`, `El PP supera al PSOE ${where}`, `Die PP liegt ${where} vor der PSOE`, `Le PP devance le PSOE ${where}`)
+    }
+
     if (type === 'share') {
         const shareIn = (r) => (r.valid ? (r.votes[party.id] || 0) / r.valid : 0)
         const best = d3.greatest([...areas.values()], shareIn)
@@ -152,6 +158,25 @@ function headline({ type, measure, level, parties, party, groups = [], results, 
         const [a, b, c] = top.map((p) => p.label)
         const at = percentOf(share(now, top.map((p) => p.id)))
         return say(`${a}, ${b} and ${c} take ${at} of votes`, `${a}, ${b} y ${c} suman el ${at} de votos`, `${a}, ${b} und ${c} holen ${at} der Stimmen`, `${a}, ${b} et ${c} réunissent ${at} des voix`)
+    }
+
+    if (type === 'nobody' || type === 'nobodysize') return say('What if ‘nobody’ was on the ballot?', '¿Y si ‘nadie’ fuera candidato?', 'Und wenn ‚niemand‘ zur Wahl stünde?', 'Et si « personne » se présentait ?')
+
+    if (type === 'swingometer') {
+        const swings = [...results.values()].map((r) => swingIn({ left: ['psoe'], right: ['pp', 'upn'] }, r, previous.results.get(r.code))).filter((v) => v !== ':')
+        const right = swings.filter((v) => v > 0).length >= swings.filter((v) => v < 0).length
+        const count = swings.filter((v) => (right ? v > 0 : v < 0)).length
+        const to = parties.find((p) => p.id === (right ? 'pp' : 'psoe'))
+        const where = inAreas(count, swings.length, level)
+        return say(`Swing to ${to.label} ${where}`, `Giro hacia ${subject(to, false)} ${where}`, `Verschiebung zur ${to.label} ${where}`, `Basculement vers ${subject(to, false)} ${where}`)
+    }
+
+    if (type === 'flipped') {
+        const asNow = (id) => (id === 'upn' ? 'pp' : id)
+        const flips = (from, to) => [...results.values()].filter((r) => r.winner === to && asNow(previous.results.get(r.code)?.winner) === from).length
+        const [gained, lost] = [flips('psoe', 'pp'), flips('pp', 'psoe')].map(whole)
+        const unit = UNITS[level]()
+        return say(`${gained} ${unit} flip to PP, ${lost} to PSOE`, `${gained} ${unit} pasan al PP y ${lost} al PSOE`, `${gained} ${unit} wechseln zur PP, ${lost} zur PSOE`, `${gained} ${unit} basculent vers le PP, ${lost} vers le PSOE`)
     }
 
     if (type === 'blend') return say('Where PP, PSOE or Vox beat their average', 'Dónde PP, PSOE o Vox superan su media', 'Wo PP, PSOE oder Vox über ihrem Schnitt liegen', 'Où PP, PSOE ou Vox dépassent leur moyenne')

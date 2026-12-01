@@ -75,15 +75,21 @@ function swingMeasures(context) {
     return [...swings, ...changeMeasures(context).map((m) => ({ ...m, label: `${m.label}: ${t('gain or loss', 'subida o bajada')}` }))]
 }
 
-const points = (v) => `${signed(v)} ${t('points', 'puntos')}`
+const points = (v) => `${signed(v)} ${t('percentage points', 'puntos porcentuales')}`
 
-const comparisonTooltip = (context, label, value, describe = points) => (region) => {
+const SWING_MEANING = () =>
+    t(
+        'Swing: half of the change in the gap between the two, in percentage points of valid votes',
+        'Trasvase: la mitad del cambio en la diferencia entre los dos, en puntos porcentuales de votos válidos'
+    )
+
+const comparisonTooltip = (context, label, value, describe = points, explain = '') => (region) => {
     const id = region.properties.id
     const name = context.results.get(id)?.name || region.properties.na
     const v = value(id)
     return `<div class="em-tooltip-bar">${escapeHtml(name)}</div><div class="em-tooltip-text">${escapeHtml(label)}<br>
         <b>${v === ':' ? t('No data', 'Sin datos') : describe(v)}</b> ${t('since', 'desde')} ${context.previous.election}
-        ${context.results.has(id) ? context.resultsOf(context.results.get(id)) : ''}</div>`
+        ${context.results.has(id) ? context.resultsOf(context.results.get(id)) : ''}${explain ? `<div class="summary">${explain}</div>` : ''}</div>`
 }
 
 function changeView(context) {
@@ -107,7 +113,7 @@ function changeView(context) {
         setup(map) {
             map.classificationMethod('threshold').thresholds(thresholds).colors(colors)
             map.statData().setData(values((r) => value(r.code)))
-            map.legend({ ...legend, title: t('Change (points)', 'Cambio (puntos)'), decimals: 1, divergenceValue: 0, pointOfDivergenceLabelsAtExtremes: context.scale === 1, pointOfDivergenceLabel: `${t('Increase', 'Subida')}|${t('Decrease', 'Bajada')}`, ...(LANG !== 'en' ? { labelFormatter: (v) => formatNumber(v, 1) } : {}) })
+            map.legend({ ...legend, title: t('Change (percentage points)', 'Cambio (puntos porcentuales)'), decimals: 1, divergenceValue: 0, pointOfDivergenceLabelsAtExtremes: context.scale === 1, pointOfDivergenceLabel: `${t('Increase', 'Subida')}|${t('Decrease', 'Bajada')}`, ...(LANG !== 'en' ? { labelFormatter: (v) => formatNumber(v, 1) } : {}) })
         },
         tooltip: comparisonTooltip(context, measure.label, value),
     }
@@ -180,7 +186,7 @@ function swingView(context) {
                     // zoomed in, the arrows grow: the key says what they stand for at their new size
                     followZoom: true,
                     shapeFill: '#6f6f6f',
-                    title: twoSided ? t('Swing (points)', 'Trasvase (puntos)') : t('Change (points)', 'Cambio (puntos)'),
+                    title: twoSided ? t('Swing (percentage points)', 'Trasvase (puntos porcentuales)') : t('Change (percentage points)', 'Cambio (puntos porcentuales)'),
                     values: legendValues,
                     labelFormatter: (v) => `${formatNumber(v)}${capped && v === legendValues[0] ? '+' : ''}`,
                     positiveText: twoSided ? `${t('Towards', 'Hacia')} ${measure.rightLabel.split(' (')[0]}` : t('Gain', 'Subida'),
@@ -216,8 +222,9 @@ function swingView(context) {
             value,
             twoSided
                 ? (v) =>
-                      `${formatNumber(Math.abs(v), 1)} ${t('point swing to', 'puntos de trasvase hacia')} ${(v < 0 ? measure.leftLabel : measure.rightLabel).split(' (')[0]}`
-                : points
+                      `${formatNumber(Math.abs(v), 1)} ${t('percentage point swing to', 'puntos porcentuales de trasvase hacia')} ${(v < 0 ? measure.leftLabel : measure.rightLabel).split(' (')[0]}`
+                : points,
+            twoSided ? SWING_MEANING() : ''
         ),
     }
 }
@@ -255,7 +262,7 @@ function layoutCells(context, count, size, shape, gap) {
         const members = regions.filter((r) => insetOf(r.id, 'provinces') === index)
         const top = document.documentElement.classList.contains('key-above') ? 6 : 70
         // (on a phone the zoom buttons stand at the right)
-        let extent = [[context.left + half, top + half], [width - half - (onPhone() ? 48 : 4), height - half - 4]]
+        let extent = [[context.left + half, top + half], [width - half - 4, height - half - 4]]
         if (index >= 0) {
             const [[x0, y0], [x1, y1]] = path.bounds(geometry.frame[index])
             // a city has one region: its cells are made apart and put in the middle of its box, under the title
@@ -948,7 +955,244 @@ function dotsView(context) {
     }
 }
 
+/** The areas where the first place passed from the PSOE to the PP, or from the PP to the PSOE: the rest left blank. */
+function flippedView(context) {
+    const { results, previous, comparison, parties, legend, backgroundLayers, values } = context
+    // a winner of before which now stands within another's list, as UPN did with the PP, is that one
+    const asNow = (id) => (parties.some((p) => p.id === id) ? id : comparison?.groups.find((g) => g.parties.includes(id))?.parties.find((other) => parties.some((p) => p.id === other)) || id)
+    const flip = (r) => {
+        const before = previous.results.get(r.code)
+        if (!before) return ':'
+        const was = asNow(before.winner)
+        return r.winner === 'pp' && was === 'psoe' ? 'to_pp' : r.winner === 'psoe' && was === 'pp' ? 'to_psoe' : 'same'
+    }
+    const count = d3.rollup([...results.values()], (g) => g.length, flip)
+    const colour = (id) => parties.find((p) => p.id === id)?.color
+    return {
+        mapType: 'categorical',
+        layers: backgroundLayers(),
+        subtitle: `${t('Where first place passed between PSOE and PP since', 'Dónde cambió el primer puesto entre PSOE y PP desde')} ${previous.election}`,
+        setup(map) {
+            map.classToFillStyle({ to_pp: colour('pp'), to_psoe: colour('psoe'), same: '#ffffff' })
+            map.classToText({
+                to_pp: `PSOE → PP (${formatNumber(count.get('to_pp') || 0)})`,
+                to_psoe: `PP → PSOE (${formatNumber(count.get('to_psoe') || 0)})`,
+                same: t('Not flipped between them', 'Sin cambio entre ambos'),
+            })
+            map.statData().setData(values(flip))
+            map.legend({ ...legend, title: t('First place', 'Primer puesto'), order: ['to_pp', 'to_psoe', 'same'] })
+        },
+    }
+}
+
+// classes of the share of blank votes (%), and their colours
+const BLANK_THRESHOLDS = [0.5, 1, 1.5, 2, 3]
+const BLANK_COLOURS = ['#f6f2f7', '#dfd2e6', '#c3abd1', '#a27fb8', '#7c549a', '#522d73']
+
+/** Blank votes (en blanco): a vote cast for no candidacy, as if for nobody. */
+function nobodyView(context) {
+    const { results, parties, legend, backgroundLayers, values } = context
+    const share = (r) => (100 * r.blank) / r.valid
+    const labels = d3.range(BLANK_THRESHOLDS.length + 1).map((i) => {
+        const [from, to] = [BLANK_THRESHOLDS[i - 1], BLANK_THRESHOLDS[i]].map((v) => v && formatNumber(v))
+        return from === undefined ? `<${to}%` : to === undefined ? `≥${from}%` : `${from}–${to}%`
+    })
+    const total = d3.sum([...results.values()], (r) => r.blank)
+    const valid = d3.sum([...results.values()], (r) => r.valid)
+    const behind = parties.filter((p) => p.id !== 'other' && d3.sum([...results.values()], (r) => r.votes[p.id] || 0) < total).length
+    const at = formatNumber((100 * total) / valid, 1)
+    return {
+        mapType: 'choropleth',
+        layers: backgroundLayers(),
+        subtitle: t(
+            `Blank votes, ‘nobody’: ${at}% of valid votes, more than ${behind} of the parties shown on these maps`,
+            `Votos en blanco, ‘nadie’: ${at} % de los votos válidos, más que ${behind} de los partidos de estos mapas`
+        ),
+        setup(map) {
+            map.classificationMethod('threshold').thresholds(BLANK_THRESHOLDS).colors(BLANK_COLOURS)
+            map.statData().setData(values(share))
+            // the key says where the top is, by the highest share and, if its name is short enough for the key, the place
+            const highest = d3.greatest([...results.values()], (r) => (r.valid ? share(r) : -1))
+            const named = highest && highest.name.length <= 16
+            map.legend({
+                ...legend,
+                title: t('Blank votes (% of valid)', 'Votos en blanco (% de válidos)'),
+                labelType: 'thresholds',
+                labels: BLANK_THRESHOLDS.map((v) => `${formatNumber(v)}%`).reverse(),
+                labelFormatter: (v) => formatNumber(v, Number.isInteger(v) ? 0 : 1),
+                maxMin: 'max',
+                maxMinLabels: ['', '%'],
+                maxMinRegionLabels: !!named,
+            })
+        },
+        tooltip: (region) => {
+            const r = results.get(region.properties.id)
+            const title = `<div class="em-tooltip-bar">${escapeHtml(r?.name || region.properties.na)}</div>`
+            if (!r) return `${title}<div class="em-tooltip-text">${t('No data', 'Sin datos')}</div>`
+            // 'nobody' as a bar among the parties, where its votes would have put it
+            return `${title}<div class="em-tooltip-text">${context.resultsOf(r, { blank: true })}</div>`
+        },
+    }
+}
+
+/** Blank votes as circles: the area of each shows how many people voted for nobody there. */
+function nobodySizeView(context) {
+    const { results, legend, level, values, symbolLayers } = context
+    const sizes = { municipalities: [0.6, 24], provinces: [5, 36], ccaa: [8, 46] }[level].map((v) => v * (onPhone() ? 0.8 : 1))
+    const total = d3.sum([...results.values()], (r) => r.blank)
+    const most = d3.max([...results.values()], (r) => r.blank)
+    const rounded = (v) => {
+        const magnitude = 10 ** Math.floor(Math.log10(v))
+        return Math.max(1, Math.floor(v / magnitude) * magnitude)
+    }
+    const keyed = [rounded(most), rounded(most / 4)]
+    return {
+        mapType: 'ps',
+        layers: symbolLayers(),
+        subtitle: t(
+            `Blank votes, ‘nobody’: ${formatNumber(total)} in all; the area of each circle shows how many were cast there`,
+            `Votos en blanco, ‘nadie’: ${formatNumber(total)} en total; la superficie de cada círculo indica cuántos hubo allí`
+        ),
+        setup(map) {
+            map.statData('size').setData(values((r) => r.blank))
+            map.psSettings({
+                shape: 'circle',
+                minSize: sizes[0],
+                maxSize: sizes[1],
+                fill: BLANK_COLOURS[4],
+                fillOpacity: 0.8,
+                stroke: '#ffffff',
+                strokeWidth: level === 'municipalities' ? 0.15 : 0.8,
+                hoverRing: true,
+            })
+            map.legend({
+                ...legend,
+                sizeLegend: { title: t('Blank votes', 'Votos en blanco'), titlePadding: 12, values: keyed, ...(LANG !== 'en' ? { labels: keyed.map((v) => formatNumber(v)) } : {}) },
+                colorLegend: false,
+            })
+        },
+        tooltip: (region) => {
+            const r = results.get(region.properties.id)
+            const title = `<div class="em-tooltip-bar">${escapeHtml(r?.name || region.properties.na)}</div>`
+            if (!r) return `${title}<div class="em-tooltip-text">${t('No data', 'Sin datos')}</div>`
+            return `${title}<div class="em-tooltip-text">${context.resultsOf(r, { blank: true })}</div>`
+        },
+    }
+}
+
+/**
+ * A mushroom map: at each place two half circles on one scale, the PP's votes in the upper and the PSOE's in the
+ * lower. Which half is larger says who is ahead there, and their sizes how many votes are at stake.
+ */
+function mushroomView(context) {
+    const { results, parties, legend, level, values, symbolLayers } = context
+    const pair = ['pp', 'psoe'].map((id) => parties.find((p) => p.id === id))
+    const sizes = { provinces: [1, 44], ccaa: [2, 54] }[level].map((v) => v * (onPhone() ? 0.75 : 1))
+    const most = d3.max([...results.values()], (r) => Math.max(r.votes.pp, r.votes.psoe))
+    const rounded = (v) => {
+        const magnitude = 10 ** Math.floor(Math.log10(v))
+        return Math.max(1, Math.floor(v / magnitude) * magnitude)
+    }
+    // two sizes for the key, far enough apart for their figures not to touch: further on a phone, whose circles are smaller
+    const keyed = [rounded(most), rounded(most / (onPhone() ? 25 : 5))]
+    return {
+        mapType: 'mushroom',
+        layers: symbolLayers(),
+        subtitle: t('PP (upper half) and PSOE (lower half): area shows each party’s votes', 'PP (mitad superior) y PSOE (inferior): la superficie indica los votos de cada partido'),
+        setup(map) {
+            for (const p of pair) map.statData(p.id).setData(values((r) => r.votes[p.id]))
+            map.mushroomSettings({ codes: pair.map((p) => p.id), colors: pair.map((p) => p.color), minSize: sizes[0], maxSize: sizes[1], orientation: 'vertical' })
+            map.legend({
+                ...legend,
+                sizeLegend: { title: t('Votes', 'Votos'), titlePadding: 12, values: keyed, ...(LANG !== 'en' ? { labels: keyed.map((v) => formatNumber(v)) } : {}) },
+                colorLegend: { title: t('Party', 'Partido'), marginTop: 22, labels: [`${pair[0].label} (${t('upper', 'arriba')})`, `${pair[1].label} (${t('lower', 'abajo')})`] },
+            })
+        },
+        tooltip: (region) => {
+            const r = results.get(region.properties.id)
+            const title = `<div class="em-tooltip-bar">${escapeHtml(r?.name || region.properties.na)}</div>`
+            return title + `<div class="em-tooltip-text">${r ? context.resultsOf(r) : t('No data', 'Sin datos')}</div>`
+        },
+    }
+}
+
+/**
+ * A swingometer: at each place an arrow hanging down, turned towards the side the swing between PSOE and PP went, the
+ * further the larger it was, and sized by the votes cast. The places whose first place passed from one to the other
+ * are painted in the colour of the one which took it.
+ */
+function swingometerView(context) {
+    const { results, previous, comparison, parties, legend, level, values, symbolLayers } = context
+    const swing = comparison.swings.find((s) => s.id === 'pp-psoe')
+    const [pp, psoe] = ['pp', 'psoe'].map((id) => parties.find((p) => p.id === id))
+    const value = (r) => swingIn(swing, r, previous.results.get(r.code))
+    const asNow = (id) => (id === 'upn' ? 'pp' : id)
+    const flipped = (r) => {
+        const was = asNow(previous.results.get(r.code)?.winner)
+        return r.winner === 'pp' && was === 'psoe' ? pp : r.winner === 'psoe' && was === 'pp' ? psoe : null
+    }
+    const all = [...results.values()].map(value).filter((v) => v !== ':').map(Math.abs)
+    // a round number a little beyond all but the most unusual swing
+    const furthest = Math.max(2, 2 * Math.ceil((d3.quantile(all.sort(d3.ascending), 0.98) || 1) / 2))
+    const size = { municipalities: 90, provinces: 84, ccaa: 96 }[level] * (onPhone() ? 0.7 : 1)
+    const municipal = level === 'municipalities'
+    return {
+        mapType: 'ps',
+        layers: symbolLayers(),
+        // what is shown and since when: the key says how to read the arrows and the shading
+        subtitle: `${t('Swing between PSOE and PP since', 'Trasvase entre PSOE y PP desde')} ${previous.election}`,
+        setup(map) {
+            map.statData('size').setData(values((r) => r.valid))
+            map.statData('swing').setData(values(value))
+            // where first place changed hands: the arrows are in another colour, safe for every kind of colour vision (orange is
+            // told from blue and, being light, from the dark red), with its own entry in the key
+            const changed = {}
+            for (const r of results.values()) if (flipped(r)) changed[r.code] = 'changed'
+            map.statData('flipped').setData(changed)
+            map.categoryStat('flipped')
+                .categoryOnSymbols(true)
+                .categoryFillStyle({ changed: '#e69f00' })
+                .categoryText({ changed: t('Winner changed hands', 'Cambió el ganador') })
+            map.psSettings({
+                shape: 'arrow',
+                sizeScale: 'sqrt',
+                minSize: municipal ? 4 : onPhone() ? 12 : 20,
+                maxSize: size,
+                positiveFill: d3.rgb(pp.color).darker(0.8).formatHex(),
+                negativeFill: d3.rgb(psoe.color).darker(0.8).formatHex(),
+                stroke: '#ffffff',
+                strokeWidth: municipal ? 0.15 : 0.7,
+                hoverRing: true,
+            })
+            map.psArrowSettings({ angleStat: 'swing', angleMax: furthest, sweep: 70, widthStat: 'size', minWidth: municipal ? 0.4 : 1.5, maxWidth: size / 6 })
+            map.legend({
+                ...legend,
+                sizeLegend: {
+                    // zoomed in, the arrows grow: the key says what they stand for at their new size
+                    followZoom: true,
+                    title: t('Valid votes', 'Votos válidos'),
+                    shapeFill: '#6f6f6f',
+                    values: context.sizeLegend.values.slice(0, 2),
+                    ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}),
+                    angleTitle: t('Swing (percentage points)', 'Trasvase (puntos porcentuales)'),
+                    angleLabelFormatter: (v) => formatNumber(Math.abs(v), v % 1 ? 1 : 0),
+                    positiveText: `${t('Towards', 'Hacia')} PP`,
+                    negativeText: `${t('Towards', 'Hacia')} PSOE`,
+                    noData: false,
+                },
+                colorLegend: { marginTop: 14, noData: false },
+            })
+        },
+        tooltip: comparisonTooltip(context, t('Swing between PSOE and PP', 'Trasvase entre PSOE y PP'), (id) => (results.has(id) ? value(results.get(id)) : ':'), (v) => `${formatNumber(Math.abs(v), 1)} ${t('percentage point swing to', 'puntos porcentuales de trasvase hacia')} ${v < 0 ? 'PSOE' : 'PP'}`, SWING_MEANING()),
+    }
+}
+
 const ANALYSIS = {
+    swingometer: swingometerView,
+    mushroom: mushroomView,
+    flipped: flippedView,
+    nobody: nobodyView,
+    nobodysize: nobodySizeView,
     dots: dotsView,
     tileseats: tileSeatsView,
     multiples: multiplesView,

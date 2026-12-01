@@ -1,5 +1,5 @@
-// The pictures of the README (docs/images/): maps as the viewer exports them, and the animation ending in striped
-// circles. Run it again after loading new results, after make_gif.mjs.
+// The pictures of the README (docs/images/): maps as the viewer exports them, the one with magnifying glasses, and the
+// animation ending in striped circles. Run it again after loading new results, after make_gif.mjs.
 //
 //     node scripts/make_readme_images.mjs [election]
 //
@@ -23,9 +23,14 @@ const MAPS = {
     blend: 'map=blend&names=0',
     strongholds: 'map=multiples',
     contiguous: 'map=contiguous',
+    noncontiguous: 'map=contiguous&shade=0&joined=0',
     change: 'map=swing',
     dots: 'map=dots&names=0',
     faded: 'map=faded&names=0',
+    swingometer: 'map=swingometer',
+    mushroom: 'map=mushroom',
+    flipped: 'map=flipped&names=0',
+    nobody: 'map=nobody&names=0',
 }
 
 function playwright() {
@@ -65,6 +70,11 @@ try {
     await browser.close()
 }
 
+// the winners with magnifying glasses, made by make_magnifier.mjs
+const magnifier = spawnSync(process.execPath, [path.join(root, 'scripts/make_magnifier.mjs'), election, '--lang', 'en'], { stdio: 'inherit' })
+if (magnifier.status !== 0) throw new Error('make_magnifier.mjs failed')
+fs.copyFileSync(path.join(root, 'exports', election, 'en', 'graphics', `spain-${election}-en-magnified.png`), path.join(work, 'magnified.png'))
+
 const resize = `
 import sys
 from pathlib import Path
@@ -78,7 +88,7 @@ const python = spawnSync(process.env.PYTHON || 'python', ['-c', resize, work, ou
 fs.rmSync(work, { recursive: true, force: true })
 if (python.status !== 0) throw new Error('Resizing failed (it needs Python with Pillow: pip install Pillow)')
 
-const animation = path.join(root, 'exports', 'en', `spain-${election}-land-to-stripes-en-small.gif`)
+const animation = path.join(root, 'exports', election, 'en', 'animations', `spain-${election}-land-to-stripes-en-small.gif`)
 if (fs.existsSync(animation)) fs.copyFileSync(animation, path.join(out, 'land-to-stripes.gif'))
 else console.warn(`No animation: run node scripts/make_gif.mjs ${election} first`)
 for (const file of fs.readdirSync(out)) console.log(file, `${Math.round(fs.statSync(path.join(out, file)).size / 1000)} kB`)

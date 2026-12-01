@@ -335,9 +335,10 @@
       #map .em-label-background {
         pointer-events: none;
       }
+      /* the names on symbols are as large as those of the cities of the other maps */
       #map .em-label-cell,
       #map .em-label-halo-cell {
-        font-size: 10px;
+        font-size: 12px;
         font-weight: bold;
         text-anchor: middle;
         pointer-events: none;
@@ -405,6 +406,25 @@
         stroke: #ffffff;
         stroke-linejoin: round;
       }
+      /* soft halos under the place names: wide enough to part the letters from the map, faint enough to leave it seen */
+      #map .em-placename-halo,
+      #map .em-label-halo-city {
+        stroke: #ffffff;
+        stroke-width: 4px;
+        stroke-opacity: 0.82;
+        stroke-linejoin: round;
+      }
+      /* the seats drawn over the winners */
+      #map .seat-overlay path {
+        stroke: #ffffff;
+        stroke-width: 0.9px;
+        pointer-events: none;
+      }
+      /* the shapes which cast the shadow are not themselves painted */
+      #map .land-shadow path {
+        fill: none;
+        stroke: none;
+      }
       #map.no-names .em-placenames {
         display: none;
       }
@@ -453,6 +473,11 @@
         display: inline-block;
         width: 16px;
         margin: 0 5px 1px 0;
+      }
+      /* what the map shows, in the table of the place */
+      .results tr.shown td,
+      .summary.shown {
+        font-weight: 700;
       }
       .results td.change {
         color: #555555;
@@ -1212,10 +1237,6 @@
         height: 40px;
         padding: 0 8px;
       }
-      /* the code is linked from the information */
-      .narrow #toolbar .github {
-        display: none;
-      }
       .narrow #share-menu a,
       .narrow #share-menu button {
         padding: 12px 16px;
@@ -1512,6 +1533,14 @@
         ><span data-es="Comparación">Comparison</span>
         <select id="select-how"></select
       ></label>
+      <label id="versus-control" class="extra" hidden
+        ><input id="versus" type="checkbox" />
+        <span data-es="Deslizar entre PSOE y PP">Swipe between PSOE and PP</span></label
+      >
+      <label id="seats-control" class="extra" hidden
+        ><input id="seats" type="checkbox" />
+        <span data-es="Mostrar escaños">Show seats</span></label
+      >
       <label id="weight-control" class="extra" hidden
         ><input id="weight" type="checkbox" />
         <span data-es="Anchura según los votos">Arrow width by votes</span></label
@@ -1572,6 +1601,10 @@
           <li><a href="?map=tiles&amp;lang=es">Votos por provincia</a></li>
           <li><a href="?map=stripes&amp;lang=es">El reparto sobre el territorio</a></li>
           <li><a href="?map=dots&amp;lang=es">Dónde están los votos</a></li>
+          <li><a href="?map=flipped&amp;lang=es">Cambios entre PP y PSOE</a></li>
+          <li><a href="?map=nobody&amp;lang=es">Votos a nadie</a></li>
+          <li><a href="?map=mushroom&amp;lang=es">PSOE frente a PP, en mitades</a></li>
+          <li><a href="?map=swingometer&amp;lang=es">Balanza entre PSOE y PP</a></li>
         </ul>
         <p>En 2026, los votos y escaños de UPN–PP, la lista conjunta de Unión del Pueblo Navarro y el PP en Navarra, cuentan como del PP.</p>
         <p>Datos: Ministerio del Interior. Cartografía: IGN. Nombres de lugares: © EuroGeographics (Eurostat euronym). Población por km²: Eurostat, Censo 2021. Hecho por <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> con <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Código y datos</a>.</p>
@@ -1596,6 +1629,10 @@
           <li><a href="?map=tiles&amp;lang=en">Votes by province</a></li>
           <li><a href="?map=stripes&amp;lang=en">Vote split across the land</a></li>
           <li><a href="?map=dots&amp;lang=en">Where the votes are</a></li>
+          <li><a href="?map=flipped&amp;lang=en">Flipped between PP and PSOE</a></li>
+          <li><a href="?map=nobody&amp;lang=en">Votes for nobody</a></li>
+          <li><a href="?map=mushroom&amp;lang=en">PSOE against PP, in halves</a></li>
+          <li><a href="?map=swingometer&amp;lang=en">Swingometer: PSOE and PP</a></li>
         </ul>
         <p>In 2026, the votes and seats of UPN–PP, the joint list of Unión del Pueblo Navarro and the PP in Navarre, count as the PP’s.</p>
         <p>Data: Spain’s Ministry of the Interior. Boundaries: IGN. Place names: © EuroGeographics (Eurostat euronym). Population by km²: Eurostat, Census 2021. Made by <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> with <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code and data</a>.</p>
@@ -1620,6 +1657,10 @@
           <li><a href="?map=tiles&amp;lang=de">Stimmen je Provinz</a></li>
           <li><a href="?map=stripes&amp;lang=de">Anteile auf der Fläche</a></li>
           <li><a href="?map=dots&amp;lang=de">Wo die Stimmen sind</a></li>
+          <li><a href="?map=flipped&amp;lang=de">Wechsel zwischen PP und PSOE</a></li>
+          <li><a href="?map=nobody&amp;lang=de">Stimmen für niemanden</a></li>
+          <li><a href="?map=mushroom&amp;lang=de">PSOE gegen PP, in Hälften</a></li>
+          <li><a href="?map=swingometer&amp;lang=de">Swingometer: PSOE und PP</a></li>
         </ul>
         <p>2026 zählen Stimmen und Sitze von UPN–PP, der gemeinsamen Liste von Unión del Pueblo Navarro und PP in Navarra, zur PP.</p>
         <p>Daten: spanisches Innenministerium. Grenzen: IGN. Ortsnamen: © EuroGeographics (Eurostat euronym). Bevölkerung je km²: Eurostat, Zensus 2021. Von <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> mit <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code und Daten</a>.</p>
@@ -1644,6 +1685,10 @@
           <li><a href="?map=tiles&amp;lang=fr">Voix par province</a></li>
           <li><a href="?map=stripes&amp;lang=fr">La répartition sur le territoire</a></li>
           <li><a href="?map=dots&amp;lang=fr">Où sont les voix</a></li>
+          <li><a href="?map=flipped&amp;lang=fr">Basculements entre PP et PSOE</a></li>
+          <li><a href="?map=nobody&amp;lang=fr">Voix pour personne</a></li>
+          <li><a href="?map=mushroom&amp;lang=fr">PSOE contre PP, en moitiés</a></li>
+          <li><a href="?map=swingometer&amp;lang=fr">Swingomètre : PSOE et PP</a></li>
         </ul>
         <p>En 2026, les voix et les sièges d’UPN–PP, liste commune de l’Unión del Pueblo Navarro et du PP en Navarre, sont comptés pour le PP.</p>
         <p>Données : ministère espagnol de l’Intérieur. Limites : IGN. Noms de lieux : © EuroGeographics (Eurostat euronym). Population par km² : Eurostat, recensement 2021. Réalisé par <a href="https://bsky.app/profile/joewdavies.bsky.social">@joewdavies</a> avec <a href="https://github.com/eurostat/eurostat-map">eurostat-map</a>. <a href="https://github.com/joewdavies/spanish-election-map">Code et données</a>.</p>

@@ -1,4 +1,4 @@
-// A small multiple of the maps of each party's support by municipality, saved in exports/<language>/. Each map is in
+// A small multiple of the maps of each party's support by municipality, saved in exports/<election>/<language>/graphics/. Each map is in
 // its party's own colours and all have the same classes, as on the site: the legend shows every party's colours for
 // them. A party with votes in one or two communities only is shown on a map of those alone.
 //
@@ -250,7 +250,7 @@ try {
         await page.waitForFunction(() => document.querySelector('#export') && !document.querySelector('#export').disabled, null, { timeout: 120000 })
         await page.waitForTimeout(1000)
         const data = await page.evaluate(draw, { election, lang })
-        const out = path.join(root, 'exports', lang, `spain-${election}-${lang}-party-support.png`)
+        const out = path.join(root, 'exports', election, lang, 'graphics', `spain-${election}-${lang}-party-support.png`)
         fs.mkdirSync(path.dirname(out), { recursive: true })
         fs.writeFileSync(out, Buffer.from(data.split(',')[1], 'base64'))
         console.log(out, `${Math.round(fs.statSync(out).size / 1000)} kB`)
