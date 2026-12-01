@@ -1359,6 +1359,36 @@
         order: -2;
         height: 40px;
       }
+      /* the button which saves the map, in the corner of the map */
+      #export.on-map {
+        position: absolute;
+        top: 8px;
+        right: 8px;
+        z-index: 2;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        height: 32px;
+        padding: 0 10px;
+        border: 1px solid #c9c1ad;
+        border-radius: 6px;
+        background: rgba(255, 255, 255, 0.92);
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.18);
+        font: 13px var(--font);
+        color: #222222;
+        cursor: pointer;
+      }
+      #export.on-map:hover:not(:disabled) {
+        background: #ffffff;
+      }
+      #export.on-map:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      #export.on-map:focus-visible {
+        outline: 2px solid #1a5fd0;
+        outline-offset: 1px;
+      }
       .narrow #export.below {
         display: flex;
         align-items: center;

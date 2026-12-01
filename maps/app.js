@@ -765,6 +765,11 @@ if (narrow) {
     button.className = 'below'
     button.querySelector('span').textContent = t('Download map image', 'Descargar imagen del mapa')
     document.getElementById('map-container').after(button)
+} else {
+    // on a wide screen it sits on the map it saves, in the corner, not among the tools of the page
+    const button = document.getElementById('export')
+    button.className = 'on-map'
+    document.getElementById('map-container').append(button)
 }
 
 // the maps offered for the election shown
