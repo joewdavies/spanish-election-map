@@ -164,7 +164,7 @@ function headline({ type, measure, level, parties, party, groups = [], results, 
         const first = d3.greatest(parties.filter((p) => p.id !== 'other'), (p) => held.get(p.id) || 0)
         const at = percentOf((100 * (held.get(first.id) || 0)) / d3.sum([...held.values()]))
         const who = subject(first, false)
-        return say(`Places ${first.label} won account for ${at} of votes`, `Donde gana ${who} se emite el ${at} del voto`, `Wo ${who} vorn liegt: ${at} aller Stimmen`, `Là où ${who} est en tête : ${at} des voix`)
+        return say(`Places where ${first.label} won account for ${at} of votes`, `Donde gana ${who} se emite el ${at} del voto`, `Wo ${who} vorn liegt: ${at} aller Stimmen`, `Là où ${who} est en tête : ${at} des voix`)
     }
 
     // the map of winners
