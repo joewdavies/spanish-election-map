@@ -209,8 +209,14 @@ let shownChoices = ''
 const choices = () => SHAPE_CHOICES.map((key) => params.get(key)).join('|')
 
 /** Goes to the view the parameters now describe. */
+/** Counts the map shown as a visit of its own: the page is not loaded again between maps (GoatCounter counts the first load). */
+function countView() {
+    window.goatcounter?.count?.({ path: location.pathname + location.search, title: document.title })
+}
+
 function navigate() {
     history.pushState(null, '', `?${params}`)
+    countView()
     // striped circles and pie charts have the same circles in the same places: only what fills them changes
     if (!drawing && morph && SWAPPABLE.includes(params.get('map')) && choices() === shownChoices && morph(params.get('map'))) return
     render()
@@ -220,6 +226,7 @@ function navigate() {
 addEventListener('popstate', () => {
     for (const key of [...params.keys()]) params.delete(key)
     for (const [key, value] of new URLSearchParams(location.search)) params.set(key, value)
+    countView()
     render()
 })
 
