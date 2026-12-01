@@ -17,6 +17,9 @@ function votesBefore(party, record, { before, groups }) {
     return d3.sum([party.id, ...absorbed], (id) => before.votes[id] || 0)
 }
 
+/** Whether a place is Navarre, or one of its municipalities (whose codes start with the province's). */
+const inNavarre = ({ code, name }) => (code.length === 5 ? code.startsWith('31') : /^(Comunidad Foral de )?Navarra$/.test(name))
+
 /**
  * @param {object} record results of the place
  * @param {object[]} parties the parties of the election shown
@@ -51,8 +54,13 @@ function resultsTable(record, parties, earlier) {
     const note = before
         ? `<div class="summary"><span class="bar earlier key"></span>${earlier.election} · ${t('change in percentage points', 'cambio en puntos porcentuales')}</div>`
         : ''
+    // where the PP's votes are those of a joint list (an election with UPN standing alone has a column of its own)
+    const joint =
+        !('upn' in record.votes) && record.votes.pp > 0 && inNavarre(record)
+            ? `<div class="summary">${t('PP here: UPN–PP, its joint list with Unión del Pueblo Navarro', 'Aquí el PP es UPN–PP, su lista conjunta con Unión del Pueblo Navarro')}</div>`
+            : ''
     return `<table class="results"><thead><tr><th></th><th></th><th>${t('Share', '%')}</th>${before ? `<th>±</th>` : ''}<th>${t('Votes', 'Votos')}</th>${
         record.seats ? `<th>${t('Seats', 'Escaños')}</th>` : ''
-    }</tr></thead><tbody>${body}</tbody></table>${note}
+    }</tr></thead><tbody>${body}</tbody></table>${note}${joint}
         <div class="summary">${turnout}${turnoutThen}${turnout ? ' · ' : ''}${formatNumber(record.valid)} ${t('valid votes', 'votos válidos')}</div>`
 }

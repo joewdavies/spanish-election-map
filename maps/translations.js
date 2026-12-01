@@ -59,6 +59,7 @@ const TRANSLATIONS = {
     'Demers cartogram': ['Demers-Kartogramm', 'Cartogramme de Demers'],
     'Tile map': ['Kachelkarte', 'Carte en tuiles'],
     'Change map': ['Veränderungskarte', 'Carte des évolutions'],
+    'PP here: UPN–PP, its joint list with Unión del Pueblo Navarro': ['PP hier: UPN–PP, die gemeinsame Liste mit Unión del Pueblo Navarro', 'Ici, le PP est UPN–PP, sa liste commune avec l’Unión del Pueblo Navarro'],
     'Swing arrows': ['Verschiebungspfeile', 'Flèches de basculement'],
     'Arrow width by votes': ['Pfeilbreite nach Stimmen', 'Largeur des flèches selon les voix'],
     'Width: valid votes': ['Breite: gültige Stimmen', 'Largeur : suffrages exprimés'],
@@ -198,6 +199,7 @@ const TRANSLATIONS = {
 // texts with a name or a number in them
 const MONTHS = { July: ['Juli', 'juillet'], November: ['November', 'novembre'] }
 const TRANSLATED_PATTERNS = [
+    [/^PP includes the (\d+) seats of UPN–PP, its joint list in Navarre$/, (m, n) => [`Die ${n} Sitze von UPN–PP, der gemeinsamen Liste in Navarra, zählen zur PP`, `Le PP inclut les ${n} sièges d’UPN–PP, sa liste commune en Navarre`]],
     [/^General election, (\d+) (\w+) (\d{4})$/, (m, d, month, y) => [`Parlamentswahl vom ${d}. ${MONTHS[month]?.[0] || month} ${y}`, `Élections générales du ${d} ${MONTHS[month]?.[1] || month} ${y}`]],
     [/^more (.+) than average$/, (m, p) => [`mehr ${p} als im Durchschnitt`, `plus de ${p} que la moyenne`]],
     [/^(.+) share$/, (m, p) => [`Anteil ${p}`, `Part ${p}`]],

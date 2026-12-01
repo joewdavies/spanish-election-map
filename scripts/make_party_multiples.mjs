@@ -209,7 +209,7 @@ async function draw({ election, lang }) {
     // alliances are those of the candidacy lists of 2026
     const notes = [es ? 'Blanco: ningún voto, p. ej. donde un partido no se presentó o fue en coalición.' : 'White: no votes, for example where a party did not stand or ran within an alliance.']
     if (election === '2026')
-        notes.push(es ? 'El PP va en Navarra como UPN–PP. Compromís incluye a Podemos; UPC, a Podemos y Sumar.' : 'PP stands in Navarre as UPN–PP. Compromís includes Podemos; UPC, Podemos and Sumar.')
+        notes.push(es ? 'El PP incluye su lista en Navarra, UPN–PP. Compromís incluye a Podemos; UPC, a Podemos y Sumar.' : 'PP includes UPN–PP, its list in Navarre. Compromís includes Podemos; UPC, Podemos and Sumar.')
     notes.forEach((line, i) => write(line, WIDTH - MARGIN, upper + 12 + i * 25, 20, { align: 'right' }))
     parties.forEach((party, i) => {
         const x = left + Math.floor(i / perColumn) * (column + BETWEEN)

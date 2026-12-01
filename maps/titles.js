@@ -171,7 +171,9 @@ function headline({ type, measure, level, parties, party, groups = [], results, 
     const { party: first, areas: count } = leader(results, parties)
     const who = subject(first)
     if (swiping && previous) {
-        const earlier = [...previous.results.values()].filter((r) => r.winner === first.id).length
+        // and those won by a party which stands within its lists now
+        const joined = (groups.find((g) => g.parties.includes(first.id))?.parties || []).filter((id) => !parties.some((p) => p.id === id))
+        const earlier = [...previous.results.values()].filter((r) => [first.id, ...joined].includes(r.winner)).length
         const unit = UNITS[level]()
         const a = whole(count)
         const b = whole(earlier)

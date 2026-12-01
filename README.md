@@ -63,6 +63,7 @@ Striped circles and pie charts can be drawn in place or as Dorling cartograms. E
 
 - **Land doesn't vote.** A choropleth of municipalities gives most of the picture to large, thinly populated places. The cartograms and proportional symbols give each place a size according to its votes instead; the two are best read together.
 - **Party colours** are those the parties use. Others are grey, ties dark grey.
+- **Joint lists:** in 2026 the votes and seats of UPN–PP, the list of Unión del Pueblo Navarro and the PP in Navarre, count as the PP's. In 2023, when UPN stood against the PP, it is shown apart; comparisons between the two elections count them together.
 - **Shares** are of valid votes (votes for candidacies plus blank votes), as the Ministry reports them. Turnout is voters as a share of the census.
 - **The Canary Islands, Ceuta and Melilla** are drawn in boxes along the bottom. The islands keep the scale of the peninsula as far as their box allows; the two cities are enlarged.
 - **The projection** is a Lambert conformal conic with standard parallels at 36° and 44° N, centred at 3° W.

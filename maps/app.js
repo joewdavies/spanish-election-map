@@ -490,7 +490,7 @@ async function main() {
     const totals = async (m, year) => ({ election: year, meta: m, rows: await fetchCsv(`../data/results/${year}/provinces.csv?v=${encodeURIComponent(m.generated)}`) })
     if (meta.levels.includes('provinces')) {
         const [now, before] = await Promise.all([totals(meta, election), previousMeta?.levels.includes('provinces') ? totals(previousMeta, previousElection) : null])
-        drawSummary(document.getElementById('summary'), now, before)
+        drawSummary(document.getElementById('summary'), now, before, previousMeta ? (await fetchJson('../config/comparison.json')).groups : [])
         // and place by place: the communities on a map of communities, else the provinces
         const kind = level === 'ccaa' && meta.levels.includes('ccaa') ? 'ccaa' : 'provinces'
         const rows = kind === 'provinces' ? now.rows : await fetchCsv(`../data/results/${election}/ccaa.csv?v=${encodeURIComponent(meta.generated)}`)
@@ -933,7 +933,9 @@ function draw({ underlay, national, population, merged, meta, type, host, swipin
         const group = comparison?.groups.find((g) => g.parties.includes(party.id))
         earlierColour = (r) => {
             if (!r) return NO_DATA
-            const votes = r.votes[party.id] || d3.sum(group?.parties || [], (id) => r.votes[id] || 0)
+            // with those of its group which stand within its lists now, as UPN did with the PP
+            const joined = (group?.parties || []).filter((id) => !codes.includes(id))
+            const votes = r.votes[party.id] ? r.votes[party.id] + d3.sum(joined, (id) => r.votes[id] || 0) : d3.sum(group?.parties || [], (id) => r.votes[id] || 0)
             return colourOf((100 * votes) / r.valid)
         }
         map.classificationMethod('threshold').thresholds(SUPPORT_THRESHOLDS).colors(colours)

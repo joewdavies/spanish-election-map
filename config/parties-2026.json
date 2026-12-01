@@ -17,8 +17,7 @@
     { "id": "gbai", "label": "Geroa Bai", "color": "#a6336b", "match": ["GBAI", "GEROA BAI"] },
     { "id": "cca", "label": "Coalición Canaria", "color": "#ffd700", "match": ["CCA( .*)?", "CC", "COALICION CANARIA.*"] },
     { "id": "junts", "label": "Junts", "color": "#20c0b2", "match": ["JUNTS", "JXCAT( JUNTS)?", "JUNTS PER CATALUNYA"] },
-    { "id": "pp", "label": "PP", "color": "#1d84ce", "match": ["PP", "PP PAR", "PARTIDO POPULAR"] },
-    { "id": "upn", "label": "UPN–PP", "color": "#123f7a", "match": ["UPN PP"] },
+    { "id": "pp", "label": "PP", "color": "#1d84ce", "match": ["PP", "PP PAR", "PARTIDO POPULAR", "UPN PP"] },
     { "id": "vox", "label": "Vox", "color": "#4e9a20", "match": ["VOX"] },
     { "id": "salf", "label": "SALF", "color": "#91786d", "match": ["SALF", "SE ACABO LA FIESTA"] }
   ]
