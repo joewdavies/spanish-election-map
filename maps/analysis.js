@@ -2039,19 +2039,28 @@ function swingometerView(context) {
       }
       d3.selectAll("#map g.em-centroid").each(function () {
         const arrow = this.querySelector("path");
-        if (!arrow || this.querySelector("circle.anchor")) return;
+        if (!arrow?.getAttribute("d") || this.querySelector("circle.anchor")) return;
         const half =
           Math.abs(
             parseFloat(
               /^M(-?[\d.]+),/.exec(arrow.getAttribute("d") || "")?.[1],
             ),
           ) || 0;
+        // half the width of the head: the furthest the outline of the arrow goes from its axis
+        const head = Math.max(
+          half,
+          ...[...(arrow.getAttribute("d") || "").matchAll(/[ML](-?[\d.]+),/g)].map((m) => Math.abs(parseFloat(m[1]))),
+        );
         d3.select(this)
           .append("circle")
           .attr("class", "anchor")
           .attr(
             "r",
-            Math.max(municipal ? 1.1 : 2, half + (municipal ? 0.7 : 1.5)),
+            // a little wider than the shaft, and always narrower than the head, whatever the width of the arrow
+            Math.min(
+              Math.max(municipal ? 0.9 : 1.6, half + (municipal ? 0.4 : 0.9)),
+              0.6 * head,
+            ),
           )
           .style("fill", getComputedStyle(arrow).fill)
           .style("stroke", "#ffffff")
