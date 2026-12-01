@@ -438,7 +438,9 @@ async function main() {
         : dorling
           ? regionSymbolLabels(view.geometry.regions, level)
           : null
-    draw({ ...view, cities, obstacles })
+    // the land of a map of symbols or dots over 8,000 municipalities, as a few shapes to show while the map moves
+    const underlay = level === 'municipalities' && (MAPS[drawn].symbols || ['dots', 'swing'].includes(drawn)) ? build('provinces', obstacles).regions : null
+    draw({ ...view, cities, obstacles, underlay })
     showLoading(false)
 
     // takes the map to a place (from the search, or the table below the map) and shows its results
@@ -633,7 +635,7 @@ function setupControls({ elections, election, available, type, level, levels, pa
     checkbox('joined', params.get('joined') !== '0', type === 'contiguous')
     checkbox('shade', shaded, !!MAPS[type].shadable)
     // (the swing arrows are a way of comparing: main() has said which way is shown)
-    checkbox('weight', params.get('weight') === '1', params.get('compare') === '1' && params.get('how') === 'swing' && ['share', 'turnout'].includes(type))
+    checkbox('weight', params.get('weight') !== '0', params.get('compare') === '1' && params.get('how') === 'swing' && ['share', 'turnout'].includes(type))
     // shading only changes colours: draw() offers to apply it to the map already there
     document.getElementById('shade').onchange = ({ target }) => {
         params.set('shade', target.checked ? '1' : '0')
@@ -670,7 +672,7 @@ function tooltipFunction(results, resultsOf) {
     }
 }
 
-function draw({ national, population, merged, meta, type, host, swiping, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison, obstacles, draft }) {
+function draw({ underlay, national, population, merged, meta, type, host, swiping, level, parties, party, dorling, shaded, showNames, cities, geometry, results, names, previous, comparison, obstacles, draft }) {
     const municipal = level === 'municipalities'
     const symbols = MAPS[type].symbols
     const codes = parties.map((p) => p.id)
@@ -739,6 +741,7 @@ function draw({ national, population, merged, meta, type, host, swiping, level, 
     const layers = [
         // first, so that the Canary Islands are drawn on top of their box
         { id: 'inset-box', class: 'inset-box', features: geometry.frame },
+        ...(underlay ? [{ id: 'land-still', class: 'land-still', features: underlay }] : []),
         {
             id: 'regions',
             // under symbols the areas are only a backdrop
@@ -779,7 +782,7 @@ function draw({ national, population, merged, meta, type, host, swiping, level, 
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
         const left = narrow ? 0 : obstacles ? obstacles[0].x1 : 315
-        const context = { population, merged, shaded, joined: params.get('joined') !== '0', weighted: params.get('weight') === '1', signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
+        const context = { population, merged, shaded, joined: params.get('joined') !== '0', weighted: params.get('weight') !== '0', signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record) => resultsOf(record), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison && MAPS[type].needs === 'previous') {
@@ -898,18 +901,19 @@ function draw({ national, population, merged, meta, type, host, swiping, level, 
     } else if (type === 'share' || type === 'turnout') {
         const isShare = type === 'share'
         const value = (r) => (isShare ? (100 * r.votes[party.id]) / r.valid : r.census ? (100 * r.voters) / r.census : ':')
-        // a continuous scale. Turnout keeps the same ends from one election to the next; a party's share runs from
-        // about its weakest places to about its best, in round steps. Values beyond an end take its colour
+        // a continuous scale with fixed ends. Turnout keeps the same from one election to the next. The parties share
+        // one, from nothing to the highest share any of them reaches in an area of this level, then or now: the darkest
+        // shade means the same whichever party is chosen. Values beyond an end take its colour
         const all = [...results.values()].map(value).filter((v) => v !== ':')
         let low = 60
         let step = 10
         let count = 3
         if (isShare) {
-            const [from, to] = [0.02, 0.98].map((q) => d3.quantile(all, q) || 0)
-            count = 4
-            // the smallest round step which covers the range in four
-            step = [1, 2, 2.5, 5, 10, 15, 20, 25].find((v) => Math.floor(from / v) * v + count * v >= to) || 25
-            low = Math.floor(from / step) * step
+            const records = [...results.values(), ...(previous?.results.values() || [])]
+            const highest = d3.max(records, (r) => (100 * d3.max(codes, (id) => (id === 'other' ? 0 : r.votes[id] || 0))) / r.valid) || 100
+            low = 0
+            step = highest > 60 ? 20 : 10
+            count = Math.ceil(highest / step)
         }
         const high = low + count * step
         const ticks = d3.range(count + 1).map((i) => low + i * step)
@@ -962,7 +966,8 @@ function draw({ national, population, merged, meta, type, host, swiping, level, 
             // one round of all the parties' stripes, narrow enough to repeat several times across an area, and as
             // narrow on screen when zoomed in
             const round = { municipalities: 6, provinces: 16, ccaa: 24 }[level]
-            map.stripeSettings({ width: narrow ? Math.max(4, round * 0.65) : round, fixedWidth: true })
+            // (drawn by gradients, which pan and zoom far faster than patterns)
+            map.stripeSettings({ width: narrow ? Math.max(4, round * 0.65) : round, fixedWidth: true, gradient: true })
             const shownShares = visibleShares('areas')
             map.legend({ ...legend, colorLegend: { ...legend.colorLegend, order: byVotes(codes).filter((id) => shownShares.has(id)), title: t('Share of votes', 'Reparto del voto'), noData: false } })
         } else {
@@ -1020,7 +1025,14 @@ function draw({ national, population, merged, meta, type, host, swiping, level, 
         hideOverlapping: !['seats', 'tiles', 'tileseats', 'multiples'].includes(type) || (narrow && (type === 'seats' || (WIDTH < 360 && type.startsWith('tile')))) })
     map.tooltip().textFunction = view?.tooltip || tooltipFunction(results, resultsOf)
     const subject = () => (type === 'share' ? `share-${party.id}` : [type, measureId].filter(Boolean).join('-'))
-    const nameParts = () => [meta.election, subject(), level, dorling && type !== 'dorling' ? 'dorling' : '', isShaded(type) ? 'shaded' : '', type === 'swing' && params.get('weight') === '1' ? 'width-by-votes' : '', cities && params.get('names') !== '0' ? 'names' : '']
+    const nameParts = () => [meta.election, subject(), level, dorling && type !== 'dorling' ? 'dorling' : '', isShaded(type) ? 'shaded' : '', type === 'swing' && params.get('weight') !== '0' ? 'width-by-votes' : '', cities && params.get('names') !== '0' ? 'names' : '']
+    // filling thousands of municipalities under the symbols is what slows such a map: while it moves, the same land
+    // is shown as its provinces
+    if (underlay) {
+        const moving = (on) => () => document.getElementById('map').classList.toggle('moving', on)
+        addEventListener('estatmap:zoomed-map', moving(true), { signal: viewing.signal })
+        addEventListener('estatmap:zoomend-map', moving(false), { signal: viewing.signal })
+    }
     map.onBuild(() => {
         symbolShifts = view?.symbolShifts
         showMapNames(showNames)

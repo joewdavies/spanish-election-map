@@ -119,7 +119,7 @@ function swingView(context) {
     const value = (id) => (twoSided ? swingIn : changeIn)(measure, results.get(id), previous.results.get(id))
     const colorOf = (ids) => context.parties.find((p) => p.id === ids[0])?.color
     // on a phone the arrows keep most of their size, or the small ones could not be seen
-    const size = { municipalities: 16, provinces: 52, ccaa: 70 }[level] * (onPhone() ? 1.15 : Math.max(0.6, context.scale))
+    const size = { municipalities: 24, provinces: 52, ccaa: 70 }[level] * (onPhone() ? 1.15 : Math.max(0.6, context.scale))
     const all = [...results.keys()].map(value).filter((v) => v !== ':')
     const sizes = all.map(Math.abs)
     // one place far beyond the rest would leave the other arrows too short to see: it is drawn no longer than this
@@ -128,7 +128,8 @@ function swingView(context) {
     const capped = furthest > cap
     const largest = Math.max(1, capped ? cap : furthest)
     const drawn = (v) => (v === ':' ? v : Math.max(-largest, Math.min(largest, v)))
-    const legendValues = [...new Set([Math.ceil(largest), Math.ceil(largest / 2), Math.ceil(largest / 5)])]
+    // (an arrow of a few pixels is only a head, too small to read in the key)
+    const legendValues = [...new Set([Math.ceil(largest), Math.ceil(largest / 2), Math.ceil(largest / 5)])].filter((v) => (v / largest) * size >= 7)
     // on asking, the width of each arrow shows how many votes were cast where it stands: its area then grows with the
     // number of votes which the swing moved. The widths grow with the square root of the votes, or beside the largest
     // city every other arrow would be a hair
@@ -174,9 +175,14 @@ function swingView(context) {
             map.legend({
                 ...legend,
                 sizeLegend: {
+                    // the key's arrows thicker and darker than the thinnest of the map, to be read
+                    shaftWidth: 3,
+                    // zoomed in, the arrows grow: the key says what they stand for at their new size
+                    followZoom: true,
+                    shapeFill: '#6f6f6f',
                     title: twoSided ? t('Swing (points)', 'Trasvase (puntos)') : t('Change (points)', 'Cambio (puntos)'),
                     values: legendValues,
-                    labelFormatter: (v) => (capped && v === legendValues[0] ? `${v}+` : `${v}`),
+                    labelFormatter: (v) => `${formatNumber(v)}${capped && v === legendValues[0] ? '+' : ''}`,
                     positiveText: twoSided ? `${t('Towards', 'Hacia')} ${measure.rightLabel.split(' (')[0]}` : t('Gain', 'Subida'),
                     negativeText: twoSided ? `${t('Towards', 'Hacia')} ${measure.leftLabel.split(' (')[0]}` : t('Loss', 'Bajada'),
                     ...(context.weighted

@@ -170,7 +170,8 @@ async function prepare({ election, lang, width, smallest }) {
 
     const status = meta.status === 'provisional' ? `${es ? 'Resultados provisionales' : 'Provisional results'} (${new Date(meta.asOf || meta.generated).toLocaleString(es ? 'es-ES' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Madrid' })}). ` : ''
     const text = {
-        title: (es && meta.titleEs) || meta.title,
+        // the message of the map of circles, as the page words it; which election goes with each subtitle
+        title: document.querySelector('#map .em-title').textContent,
         land: es ? 'Partido ganador en cada municipio: la superficie muestra el territorio' : 'Winning party in each municipality: area shows land',
         votes: es ? 'Partido ganador en cada municipio: el círculo muestra los votos' : 'Winning party in each municipality: circle area shows votes',
         shares: es ? 'Cada círculo, repartido según el voto a cada partido' : 'Each circle striped by the share of every party',
@@ -179,6 +180,9 @@ async function prepare({ election, lang, width, smallest }) {
         insets: INSETS.map((inset) => inset.name[es ? 1 : 0]),
         source: `${status}${es ? 'Fuente' : 'Source'}: ${meta.source}, IGN CC BY 4.0.`,
     }
+
+    const electionName = (es && meta.titleEs) || meta.title
+    for (const key of ['land', 'votes', 'shares']) text[key] += ` · ${electionName}`
 
     // drawn at twice the size and reduced afterwards, for smooth edges
     const SCALE = 2

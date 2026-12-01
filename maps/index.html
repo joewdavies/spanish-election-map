@@ -528,6 +528,21 @@
         fill: #ffffff;
         stroke: none;
       }
+      /* while a map of municipalities under symbols or dots moves, its land is drawn as the provinces */
+      #map .land-still {
+        display: none;
+        pointer-events: none;
+      }
+      #map.moving .land-still {
+        display: inline;
+      }
+      #map .land-still path {
+        fill: #ffffff;
+        stroke: none;
+      }
+      #map.moving :is(.regions.backdrop, .regions.dot-land, .regions.places) {
+        display: none;
+      }
       /* the true outlines behind a cartogram of areas apart */
       #map .regions.ghost path {
         fill: #ffffff;
@@ -1371,8 +1386,12 @@
       .narrow #table td {
         height: 40px;
       }
-      .narrow #summary .segment {
-        min-height: 34px;
+      /* tall enough for a finger; the thinner bar of the election before stays within its own height, clear of the key */
+      .narrow #summary .stack {
+        height: 34px;
+      }
+      .narrow #summary .stack.earlier {
+        height: 18px;
       }
       /* a phone held sideways has little height: one line for the bar, no byline */
       .sideways #toolbar {

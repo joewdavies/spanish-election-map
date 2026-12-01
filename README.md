@@ -36,7 +36,7 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 | Map | Technique | Levels |
 | --- | --- | --- |
 | [Winning party](https://joewdavies.github.io/spanish-election-map/maps/?map=winner) | categorical choropleth, shaded by the winner's share of the vote | all |
-| [Support for one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | choropleth on a continuous scale | all |
+| [Support for one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | choropleth on a continuous scale, the same for every party: from 0 to the highest share any party reaches in an area of the level | all |
 | [Turnout](https://joewdavies.github.io/spanish-election-map/maps/?map=turnout) | choropleth on a continuous scale, from 60% to 90% in every election; or its change since the previous one | all |
 | [Winners where people live](https://joewdavies.github.io/spanish-election-map/maps/?map=faded) | categorical choropleth, paler where there are few voters per km² ("value by alpha") | all |
 | [Where the votes are](https://joewdavies.github.io/spanish-election-map/maps/?map=dots) | dot density: one dot for every 1,000 votes (250 zoomed in; 2,000 and 500 on phones), placed where people live in its municipality; the parties of the regions share one colour | municipalities |
@@ -50,7 +50,7 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 | [Seats by province](https://joewdavies.github.io/spanish-election-map/maps/?map=tileseats) | one tile per province, one dot per seat | provinces |
 | [Votes by province](https://joewdavies.github.io/spanish-election-map/maps/?map=tiles) | one tile per province, with a striped circle of its vote | provinces |
 | [Party strongholds](https://joewdavies.github.io/spanish-election-map/maps/?map=multiples) | small multiples of a Demers cartogram (a square per area, sized by votes), one for each of the four largest parties, shaded by its share | provinces, communities |
-| Compare with the previous election (on the maps of one party and of turnout) | gains and losses in percentage points; [swing arrows](https://joewdavies.github.io/spanish-election-map/maps/?map=share&compare=1&how=swing&measure=pp-psoe) for a party, turnout, or between two parties or blocs, their widths following the votes cast if wished; or swiping between the two elections | with two elections |
+| Compare with the previous election (on the maps of one party and of turnout) | gains and losses in percentage points; [swing arrows](https://joewdavies.github.io/spanish-election-map/maps/?map=share&compare=1&how=swing&measure=pp-psoe) for a party, turnout, or between two parties or blocs, their widths following the votes cast (which can be switched off) and their legend following the zoom; or swiping between the two elections | with two elections |
 
 Maps which show the same thing in different ways share one entry in the column of maps, with a “Show as” choice: winners as whole areas or faded where few live; votes as circles (winner, stripes or pies); and province tiles (seats or votes). The maps of one party and of turnout can be compared with the previous election: as gains and losses, as swing arrows, or by swiping.
 
