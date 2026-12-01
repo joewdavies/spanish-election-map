@@ -81,6 +81,30 @@ const LEVELS = {
 // classes of the winner's share of valid votes (%), from the lightest to the darkest shade
 const SHARE_THRESHOLDS = [30, 40, 50, 60]
 
+// classes of a party's share of valid votes (%), the same for every party, level and election. Their widths are uneven:
+// most of a party's shares are low, with few above half. No votes at all has a class of its own: the first limit is
+// less than any share of one vote
+const SUPPORT_THRESHOLDS = [1e-9, 1, 5, 10, 20, 35, 50]
+
+/** A party's colour for each class: white for no votes, then paler to deeper, nearly its own colour the sixth. */
+function supportColours(color) {
+    const tint = (share) => d3.interpolateLab('#ffffff', color)(share)
+    const shade = (amount) => d3.rgb(color).darker(amount).formatHex()
+    // (the higher classes, where the large parties are, are set well apart)
+    return ['#ffffff', tint(0.11), tint(0.23), tint(0.38), tint(0.57), tint(0.82), shade(0.9), shade(2.2)]
+}
+
+/** The words for the classes, from the lowest. `short` for narrow boxes, such as a phone's: only the ends say per cent. */
+function supportLabels(short = document.documentElement.classList.contains('narrow')) {
+    const unit = short ? '' : '%'
+    const [, ...limits] = SUPPORT_THRESHOLDS
+    const between = limits.slice(1).map((to, i) => `${formatNumber(limits[i])}–${formatNumber(to)}${unit}`)
+    return ['0%', `>0–${formatNumber(limits[0])}${unit}`, ...between, `≥${formatNumber(limits[limits.length - 1])}%`]
+}
+
+// the parties whose maps have white borders between areas
+const WHITE_BORDERS = ['pp', 'psoe', 'vox']
+
 // symbol radius range in pixels (area grows with the number of votes)
 const SIZES = { municipalities: [0.8, 26], provinces: [6, 34], ccaa: [9, 44] }
 // a Dorling cartogram can use larger circles, since they never overlap
@@ -737,7 +761,10 @@ function draw({ underlay, national, population, merged, meta, type, host, swipin
     const values = (fn) => Object.fromEntries(geometry.regions.map((f) => [f.id, results.has(f.id) ? fn(results.get(f.id)) : ':']))
 
     // borders are white between coloured areas, and dark where the areas are the pale backdrop of symbols
-    const filled = ['winner', 'share', 'turnout', 'stripes', 'change', 'blend', 'faded'].includes(type) ? ' on-fill' : ''
+    let filled = ['winner', 'share', 'turnout', 'stripes', 'change', 'blend', 'faded'].includes(type) ? ' on-fill' : ''
+    // on the map of one party, white borders for the large parties, whose colours cover the country; dark grey for the
+    // rest, whose maps are mostly white
+    if (type === 'share') filled = WHITE_BORDERS.includes(party.id) ? ' on-fill on-party' : ' on-pale'
     const layers = [
         // first, so that the Canary Islands are drawn on top of their box
         { id: 'inset-box', class: 'inset-box', features: geometry.frame },
@@ -898,42 +925,37 @@ function draw({ underlay, national, population, merged, meta, type, host, swipin
         }
         const shownWinners = visibleWinners()
         map.legend({ ...legend, title: t('Winner', 'Ganador'), order: winners.filter((id) => shownWinners.has(id)) })
-    } else if (type === 'share' || type === 'turnout') {
-        const isShare = type === 'share'
-        const value = (r) => (isShare ? (100 * r.votes[party.id]) / r.valid : r.census ? (100 * r.voters) / r.census : ':')
-        // a continuous scale with fixed ends. Turnout keeps the same from one election to the next. The parties share
-        // one, from nothing to the highest share any of them reaches in an area of this level, then or now: the darkest
-        // shade means the same whichever party is chosen. Values beyond an end take its colour
-        const all = [...results.values()].map(value).filter((v) => v !== ':')
-        let low = 60
-        let step = 10
-        let count = 3
-        if (isShare) {
-            const records = [...results.values(), ...(previous?.results.values() || [])]
-            const highest = d3.max(records, (r) => (100 * d3.max(codes, (id) => (id === 'other' ? 0 : r.votes[id] || 0))) / r.valid) || 100
-            low = 0
-            step = highest > 60 ? 20 : 10
-            count = Math.ceil(highest / step)
-        }
-        const high = low + count * step
-        const ticks = d3.range(count + 1).map((i) => low + i * step)
-        const tickLabels = ticks.map((v, i) => `${i === 0 && d3.min(all) < low ? '≤' : i === count && d3.max(all) > high ? '≥' : ''}${formatNumber(v, v % 1 ? 1 : 0)}%`)
-        const dark = isShare ? d3.rgb(party.color).darker(1.4) : d3.rgb('#3f007d')
-        const middle = isShare ? party.color : '#807dba'
-        // the palest keeps a tint, to stand out from the page
-        const ramp = d3.piecewise(d3.interpolateLab, [d3.interpolateLab('#ffffff', middle)(0.07), middle, dark.formatHex()])
-        const colourOf = d3.scaleSequential([low, high], ramp).clamp(true)
-        // the election before, on the same scale. A party which stood in another's company is counted with it
-        const group = isShare ? comparison?.groups.find((g) => g.parties.includes(party.id)) : null
+    } else if (type === 'share') {
+        const value = (r) => (100 * r.votes[party.id]) / r.valid
+        const colours = supportColours(party.color)
+        const colourOf = d3.scaleThreshold(SUPPORT_THRESHOLDS, colours)
+        // the election before, in the same classes. A party which stood in another's company is counted with it
+        const group = comparison?.groups.find((g) => g.parties.includes(party.id))
         earlierColour = (r) => {
             if (!r) return NO_DATA
             const votes = r.votes[party.id] || d3.sum(group?.parties || [], (id) => r.votes[id] || 0)
-            const v = isShare ? (100 * votes) / r.valid : r.census ? (100 * r.voters) / r.census : null
-            return v === null ? NO_DATA : colourOf(v)
+            return colourOf((100 * votes) / r.valid)
         }
+        map.classificationMethod('threshold').thresholds(SUPPORT_THRESHOLDS).colors(colours)
+        map.statData().setData(values(value))
+        // (each box with its range, the highest at the top: the classes are not equally wide)
+        map.legend({ ...legend, title: t('% of valid votes', '% de votos válidos'), labelType: 'ranges', labels: supportLabels().reverse() })
+    } else if (type === 'turnout') {
+        const value = (r) => (r.census ? (100 * r.voters) / r.census : ':')
+        // a continuous scale with the same ends from one election to the next. Values beyond an end take its colour
+        const all = [...results.values()].map(value).filter((v) => v !== ':')
+        const [low, step, count] = [60, 10, 3]
+        const high = low + count * step
+        const ticks = d3.range(count + 1).map((i) => low + i * step)
+        const tickLabels = ticks.map((v, i) => `${i === 0 && d3.min(all) < low ? '≤' : i === count && d3.max(all) > high ? '≥' : ''}${formatNumber(v)}%`)
+        // the palest keeps a tint, to stand out from the page
+        const ramp = d3.piecewise(d3.interpolateLab, [d3.interpolateLab('#ffffff', '#807dba')(0.07), '#807dba', '#3f007d'])
+        const colourOf = d3.scaleSequential([low, high], ramp).clamp(true)
+        // the election before, on the same scale
+        earlierColour = (r) => (r?.census ? colourOf(value(r)) : NO_DATA)
         map.colorSchemeType('continuous').colorFunction(colourOf)
         map.statData().setData(values(value))
-        map.legend({ ...legend, title: isShare ? t('% of valid votes', '% de votos válidos') : t('Turnout (% of census)', 'Participación (% del censo)'), tickValues: ticks, tickLabels, highlightTolerance: 2, ...(LANG !== 'en' ? { labelFormatter: (v) => `${formatNumber(Math.round(v * 10) / 10)}%` } : {}), width: narrow ? 250 : 150, shapeHeight: narrow ? 12 : 16 })
+        map.legend({ ...legend, title: t('Turnout (% of census)', 'Participación (% del censo)'), tickValues: ticks, tickLabels, highlightTolerance: 2, ...(LANG !== 'en' ? { labelFormatter: (v) => `${formatNumber(Math.round(v * 10) / 10)}%` } : {}), width: narrow ? 250 : 150, shapeHeight: narrow ? 12 : 16 })
     } else if (type === 'dorling') {
         // one circle per region, sized by all valid votes and coloured by the winner
         // without shading, each category has a single shade: its own colour

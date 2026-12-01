@@ -36,7 +36,7 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 | Map | Technique | Levels |
 | --- | --- | --- |
 | [Winning party](https://joewdavies.github.io/spanish-election-map/maps/?map=winner) | categorical choropleth, shaded by the winner's share of the vote | all |
-| [Support for one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | choropleth on a continuous scale, the same for every party: from 0 to the highest share any party reaches in an area of the level | all |
+| [Support for one party](https://joewdavies.github.io/spanish-election-map/maps/?map=share) | classed choropleth in the party's colours, with the same uneven classes for every party and level: none, under 1%, 1–5, 5–10, 10–20, 20–35, 35–50 and 50% or more | all |
 | [Turnout](https://joewdavies.github.io/spanish-election-map/maps/?map=turnout) | choropleth on a continuous scale, from 60% to 90% in every election; or its change since the previous one | all |
 | [Winners where people live](https://joewdavies.github.io/spanish-election-map/maps/?map=faded) | categorical choropleth, paler where there are few voters per km² ("value by alpha") | all |
 | [Where the votes are](https://joewdavies.github.io/spanish-election-map/maps/?map=dots) | dot density: one dot for every 1,000 votes (250 zoomed in; 2,000 and 500 on phones), placed where people live in its municipality; the parties of the regions share one colour | municipalities |

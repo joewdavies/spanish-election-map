@@ -281,6 +281,22 @@
         stroke: #b1aa9b;
         stroke-width: 0.4px;
       }
+      /* white needs more width than dark grey to be seen as well */
+      #map .borders.on-party path {
+        stroke-opacity: 1;
+      }
+      #map .borders.on-party:not(.thin):not(.coast) path {
+        stroke-width: 1.4px;
+      }
+      #map .borders.on-party.thin path {
+        stroke-width: 0.6px;
+      }
+      #map .borders.on-pale path {
+        stroke: #555555;
+      }
+      #map .borders.on-pale.thin path {
+        stroke: #6e6e6e;
+      }
       /* Safari does not draw the shadow of eurostat-map's boxes on SVG shapes: an edge keeps them visible there */
       #map .em-legend-background {
         stroke: rgba(0, 0, 0, 0.09);

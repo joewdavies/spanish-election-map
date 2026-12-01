@@ -1,6 +1,6 @@
-// A small multiple of the maps of each party's support by municipality, all on one scale with one legend, saved in
-// exports/<language>/. One scale cannot be drawn in every party's own colour, so the maps share a neutral one, from 0
-// to the highest share any party reaches anywhere.
+// A small multiple of the maps of each party's support by municipality, saved in exports/<language>/. Each map is in
+// its party's own colours and all have the same classes, as on the site: the legend shows every party's colours for
+// them. A party with votes in one or two communities only is shown on a map of those alone.
 //
 //     node scripts/make_party_multiples.mjs [election] [--lang en,es]
 //
@@ -44,14 +44,34 @@ async function draw({ election, lang }) {
         .sort((a, b) => b.votes - a.votes)
     const counted = rows.filter((r) => +r.valid_votes > 0)
     const shares = new Map(counted.map((r) => [r.code, Object.fromEntries(parties.map((p) => [p.id, (100 * (+r[p.id] || 0)) / +r.valid_votes]))]))
-    const highest = d3.max(shares.values(), (s) => d3.max(Object.values(s)))
-    const top = Math.ceil(highest / 20) * 20
-    const colourOf = d3.scaleSequential([0, top], d3.interpolateYlGnBu).clamp(true)
+    // the classes and colours of the site's map of one party
+    const colourOf = new Map(parties.map((p) => [p.id, d3.scaleThreshold(SUPPORT_THRESHOLDS, supportColours(p.color))]))
     const NO_DATA = '#adadad'
+    // the communities in which a party has votes, and its provinces: a municipality's code starts with its province's
+    const communityRows = await d3.csv(`../data/results/${election}/ccaa.csv?v=${encodeURIComponent(meta.generated)}`)
+    const COMMUNITIES = {
+        '01': ['Andalusia', 'Andalucía'],
+        '05': ['Canary Islands', 'Canarias'],
+        '09': ['Catalonia', 'Cataluña'],
+        10: ['Valencian Community', 'Comunidad Valenciana'],
+        12: ['Galicia', 'Galicia'],
+        15: ['Navarre', 'Navarra'],
+        16: ['Basque Country', 'País Vasco'],
+    }
+    const territoryOf = (party) => {
+        const communities = communityRows.filter((r) => +r[party.id] > 0).map((r) => r.code)
+        if (communities.length > 2 || communities.some((code) => !COMMUNITIES[code])) return null
+        return {
+            name: new Intl.ListFormat(es ? 'es-ES' : 'en-GB', { type: 'conjunction' }).format(communities.map((code) => COMMUNITIES[code][es ? 1 : 0])),
+            provinces: new Set(rows.filter((r) => +r[party.id] > 0).map((r) => r.code.slice(0, 2))),
+        }
+    }
 
     // the shapes of the map on the page, in its own coordinates
-    const regions = [...document.querySelectorAll('#em-user-regions path')].map((e) => ({ id: e.__data__?.properties?.id, path: new Path2D(e.getAttribute('d')) }))
-    const borders = [...document.querySelectorAll('#map .borders:not(.thin) path')].map((e) => new Path2D(e.getAttribute('d')))
+    const regions = [...document.querySelectorAll('#em-user-regions path')].map((e) => ({ id: e.__data__?.properties?.id, path: new Path2D(e.getAttribute('d')), box: e.getBBox() }))
+    const borders = [...document.querySelectorAll('#map .borders:not(.thin):not(.coast) path')].map((e) => new Path2D(e.getAttribute('d')))
+    const coast = [...document.querySelectorAll('#map .borders.coast path')].map((e) => new Path2D(e.getAttribute('d')))
+    const provinceBorders = [...document.querySelectorAll('#map .borders.thin path')].map((e) => new Path2D(e.getAttribute('d')))
     const frames = insetFrames(window.electionMap.height())
     const boxes = [...frames, ...[...document.querySelectorAll('#em-user-regions')].map((g) => g.getBBox())]
     const x0 = d3.min(boxes, (b) => b.x) - 4
@@ -60,17 +80,21 @@ async function draw({ election, lang }) {
     const y1 = d3.max(boxes, (b) => b.y + b.height) + 4
 
     const WIDTH = 2400
-    const MARGIN = 40
-    const GAP = 24
+    const MARGIN = 30
+    const GAP = 14
     const COLUMNS = 5
     const panel = (WIDTH - 2 * MARGIN - (COLUMNS - 1) * GAP) / COLUMNS
     const scale = panel / (x1 - x0)
     const NAME = 44
-    const rowHeight = NAME + (y1 - y0) * scale + GAP
+    // room for a map: its shape takes the width of the panel, with a little to spare in height, which the maps of one
+    // territory use, and which the legend beside the last row needs
+    const MAP = 330
+    const rowHeight = NAME + MAP + GAP
     // (with a free place or more at the end for the legend)
     const lines = Math.ceil((parties.length + 1) / COLUMNS)
     const HEADER = 170
-    const HEIGHT = Math.round(HEADER + lines * rowHeight + 70)
+    // the picture ends just under the last row
+    const HEIGHT = Math.round(HEADER + lines * rowHeight - GAP + 28)
 
     const canvas = document.createElement('canvas')
     canvas.width = WIDTH
@@ -104,61 +128,110 @@ async function draw({ election, lang }) {
     parties.forEach((party, i) => {
         const [left, upper] = place(i)
         const named = write(party.label, left, upper + 30, 30, { bold: true, colour: '#333333' })
-        write(percent((100 * party.votes) / valid, 1), left + named + 12, upper + 30, 24, { colour: '#666666' })
+        // (a party of one region may have too little of the whole country to show with one decimal)
+        const national = (100 * party.votes) / valid
+        write(national < 0.05 ? `<${percent(0.1, 1)}` : percent(national, 1), left + named + 12, upper + 30, 24, { colour: '#666666' })
+        const territory = territoryOf(party)
+        const shown = territory ? regions.filter((r) => territory.provinces.has(r.id.slice(0, 2))) : regions
+        // the map fills its place: the whole country, or the territory alone, larger, with its name under it
+        const room = { width: panel, height: MAP - (territory ? 34 : 0) }
+        const [a, b, c, d] = territory
+            ? [d3.min(shown, (r) => r.box.x), d3.min(shown, (r) => r.box.y), d3.max(shown, (r) => r.box.x + r.box.width), d3.max(shown, (r) => r.box.y + r.box.height)]
+            : [x0, y0, x1, y1]
+        const k = territory ? 0.94 * Math.min(room.width / (c - a), room.height / (d - b)) : scale
+        if (territory) write(territory.name, left + panel / 2, upper + NAME + room.height + 24, 22, { align: 'center', colour: '#666666' })
         g.save()
-        g.translate(left - x0 * scale, upper + NAME - y0 * scale)
-        g.scale(scale, scale)
-        g.fillStyle = '#ffffff'
+        if (territory) g.translate(left + panel / 2 - ((a + c) / 2) * k, upper + NAME + room.height / 2 - ((b + d) / 2) * k)
+        else g.translate(left - a * k, upper + NAME + (MAP - (d - b) * k) / 2 - b * k)
+        g.scale(k, k)
+        g.lineJoin = 'round'
+        // the boxes of the islands and cities are only outlined: filled with the page, as white would look like no votes
         g.strokeStyle = '#d6d0c4'
-        g.lineWidth = 1 / scale
-        for (const f of frames) {
+        g.lineWidth = 1 / k
+        for (const f of territory ? [] : frames) {
             g.beginPath()
             g.roundRect(f.x, f.y, f.width, f.height, 5)
-            g.fill()
             g.stroke()
         }
-        for (const region of regions) {
+        // an outline round a territory alone: wide strokes, of which the areas then cover the inner half
+        if (territory) {
+            g.strokeStyle = '#8c8578'
+            g.lineWidth = 2.4 / k
+            for (const region of shown) g.stroke(region.path)
+        }
+        for (const region of shown) {
             const share = shares.get(region.id)?.[party.id]
-            g.fillStyle = g.strokeStyle = share === undefined ? NO_DATA : colourOf(share)
+            g.fillStyle = g.strokeStyle = share === undefined ? NO_DATA : colourOf.get(party.id)(share)
             g.fill(region.path)
             // (a hair of the same colour, so that no background shows between neighbours)
-            g.lineWidth = 0.3 / scale
+            g.lineWidth = 0.3 / k
             g.stroke(region.path)
         }
-        g.strokeStyle = 'rgba(80, 70, 55, 0.55)'
-        g.lineWidth = 0.8 / scale
-        for (const border of borders) g.stroke(border)
+        // borders as on the site: white for the large parties, dark grey for the rest
+        g.strokeStyle = WHITE_BORDERS.includes(party.id) ? '#ffffff' : '#555555'
+        if (territory) {
+            // within the territory only, with its provinces
+            const within = new Path2D()
+            for (const region of shown) within.addPath(region.path)
+            g.clip(within)
+            g.lineWidth = 0.7 / k
+            for (const border of provinceBorders) g.stroke(border)
+            g.lineWidth = 1.2 / k
+            for (const border of borders) g.stroke(border)
+        } else {
+            // (white needs more width than dark grey to be seen as well)
+            g.lineWidth = (WHITE_BORDERS.includes(party.id) ? 1.6 : 0.8) / k
+            // (a white coast would only fray the outline against the page)
+            for (const border of [...borders, ...(WHITE_BORDERS.includes(party.id) ? [] : coast)]) g.stroke(border)
+        }
         g.restore()
     })
 
-    // one legend for all, in the places left free
+    // one legend for all, filling the places left free in the last row: the parties in two columns, each with a row of
+    // boxes of its colours under the ranges they stand for
     const [left, upper] = place(parties.length)
     const free = COLUMNS - (parties.length % COLUMNS)
-    const width = Math.min(720, free * panel + (free - 1) * GAP - 20)
-    const bar = upper + 110
-    write(es ? 'Porcentaje de votos válidos' : 'Share of valid votes', left, upper + 70, 32, { bold: true, colour: '#333333' })
-    for (let x = 0; x < width; x++) {
-        g.fillStyle = colourOf((top * x) / width)
-        g.fillRect(left + x, bar, 1.5, 36)
-    }
-    for (let v = 0; v <= top; v += 20) {
-        const x = left + (width * v) / top
-        g.fillStyle = '#4c4b4b'
-        g.fillRect(Math.min(x, left + width - 1.5), bar + 36, 1.5, 9)
-        write(percent(v), x, bar + 74, 24, { align: v === 0 ? 'left' : v === top ? 'right' : 'center' })
-    }
-    write(es ? 'La misma escala en todos los mapas' : 'The same scale on every map', left, bar + 118, 24)
-    g.fillStyle = NO_DATA
-    g.fillRect(left, bar + 140, 36, 24)
-    write(es ? 'Sin datos' : 'No data', left + 48, bar + 160, 24)
+    const width = free * panel + (free - 1) * GAP
+    const bottom = upper + NAME + MAP
+    const BETWEEN = 30
+    const columns = width > 900 ? 2 : 1
+    const column = (width - (columns - 1) * BETWEEN) / columns
+    const NAMES = 180
+    const labels = supportLabels(true)
+    const box = (column - NAMES) / labels.length
+    const perColumn = Math.ceil(parties.length / columns)
+    // from under the ranges to above the lines at the foot
+    const first = upper + 76
+    const step = Math.min(30, (bottom - 80 - first) / perColumn)
+    // (the title over the boxes it describes, with one left edge down to what grey means)
+    write(es ? 'Porcentaje de votos válidos' : 'Share of valid votes', left + NAMES, upper + 30, 30, { bold: true, colour: '#333333' })
+    // beside the title, why a map may be white where a party's voters are: it ran there under another name. The
+    // alliances are those of the candidacy lists of 2026
+    const notes = [es ? 'Blanco: ningún voto, p. ej. donde un partido no se presentó o fue en coalición.' : 'White: no votes, for example where a party did not stand or ran within an alliance.']
+    if (election === '2026')
+        notes.push(es ? 'El PP va en Navarra como UPN–PP. Compromís incluye a Podemos; UPC, a Podemos y Sumar.' : 'PP stands in Navarre as UPN–PP. Compromís includes Podemos; UPC, Podemos and Sumar.')
+    notes.forEach((line, i) => write(line, WIDTH - MARGIN, upper + 12 + i * 25, 20, { align: 'right' }))
+    parties.forEach((party, i) => {
+        const x = left + Math.floor(i / perColumn) * (column + BETWEEN)
+        const y = first + (i % perColumn) * step
+        if (i % perColumn === 0) labels.forEach((label, k) => write(label, x + NAMES + (k + 0.5) * box, first - 10, 19, { align: 'center' }))
+        write(party.label, x + NAMES - 12, y + step / 2 + 6, 20, { align: 'right' })
+        supportColours(party.color).forEach((colour, k) => {
+            g.fillStyle = colour
+            g.fillRect(x + NAMES + k * box + 1, y + 1, box - 2, step - 2)
+        })
+    })
 
-    // the source in the bottom right corner, and who made the picture above it
+    // at the foot, level with the bottom of the maps: what grey means, then who made the picture and its source
+    g.fillStyle = NO_DATA
+    g.fillRect(left + NAMES, bottom - 58, 32, 22)
+    write(es ? 'Sin datos' : 'No data', left + NAMES + 42, bottom - 40, 22)
     const status =
         meta.status === 'provisional'
             ? `${es ? 'Resultados provisionales' : 'Provisional results'} (${new Date(meta.asOf || meta.generated).toLocaleString(es ? 'es-ES' : 'en-GB', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Madrid' })}). `
             : ''
-    write(`${status}${es ? 'Fuente' : 'Source'}: ${meta.source}, IGN CC BY 4.0.`, WIDTH - MARGIN, HEIGHT - 24, 22, { align: 'right' })
-    write('@joewdavies', WIDTH - MARGIN, HEIGHT - 62, 38, { bold: true, colour: '#333333', align: 'right' })
+    write('@joewdavies', WIDTH - MARGIN, bottom - 34, 38, { bold: true, colour: '#333333', align: 'right' })
+    write(`${status}${es ? 'Fuente' : 'Source'}: ${meta.source}, IGN CC BY 4.0.`, WIDTH - MARGIN, bottom - 2, 22, { align: 'right' })
     return canvas.toDataURL('image/png')
 }
 
