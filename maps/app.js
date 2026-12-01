@@ -45,7 +45,7 @@ const MAPS = {
     multiples: { label: t('Party strongholds', 'Bastiones de cada partido'), technique: t('Demers cartogram', 'Cartograma de Demers'), level: 'provinces', levels: ['provinces', 'ccaa'] },
     change: { label: t('Gains and losses', 'Subidas y bajadas'), technique: t('Change map', 'Mapa de cambios'), level: 'provinces', needs: 'previous', hidden: true },
     swing: { label: t('Which way votes moved', 'Hacia dónde se movió el voto'), technique: t('Swing arrows', 'Flechas de trasvase'), level: 'provinces', needs: 'previous', hidden: true },
-    swingometer: { label: t('Swingometer: PSOE and PP', 'Balanza entre PSOE y PP'), technique: t('Swingometer map', 'Mapa de balanza'), level: 'provinces', levels: ['provinces', 'ccaa', 'municipalities'], needs: 'previous' },
+    swingometer: { label: t('Swing-o-meter: PSOE and PP', 'Balanza entre PSOE y PP'), technique: t('Swing-o-meter map', 'Mapa de balanza'), level: 'provinces', levels: ['provinces', 'ccaa', 'municipalities'], needs: 'previous' },
     contiguous: { label: t('Area by votes', 'Superficie según los votos'), technique: t('Area cartogram', 'Cartograma de superficie'), level: 'provinces', levels: ['provinces', 'ccaa'], shadable: true },
     tileseats: { label: t('Seats by province', 'Escaños por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
     tiles: { label: t('Votes by province', 'Votos por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'] },

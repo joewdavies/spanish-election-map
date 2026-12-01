@@ -29,7 +29,7 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 </tr>
 <tr>
 <td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&amp;map=faded"><img src="docs/images/faded.webp" alt="Municipalities coloured by the winning party, paler where few voters live in each square kilometre"></a><br><b>Winners faded by voter density</b></td>
-<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&amp;map=swingometer"><img src="docs/images/swingometer.webp" alt="An arrow per province, turned by the swing between PSOE and PP and sized by votes, orange where the winner changed hands"></a><br><b>Swingometer</b></td>
+<td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&amp;map=swingometer"><img src="docs/images/swingometer.webp" alt="An arrow per province, turned by the swing between PSOE and PP and sized by votes, orange where the winner changed hands"></a><br><b>Swing-o-meter</b></td>
 </tr>
 <tr>
 <td width="50%" align="center"><a href="https://joewdavies.github.io/spanish-election-map/maps/?lang=en&amp;map=mushroom"><img src="docs/images/mushroom.webp" alt="A circle per province, its upper half the PP’s votes and its lower half the PSOE’s"></a><br><b>PSOE against PP, in halves</b></td>
@@ -61,7 +61,7 @@ Thematic maps of the results of Spain's general elections to the Congress of Dep
 | [Winners, sized by votes](https://joewdavies.github.io/spanish-election-map/maps/?map=dorling) | non-overlapping circles sized by votes, coloured by the winner | all |
 | [Area by votes](https://joewdavies.github.io/spanish-election-map/maps/?map=contiguous) | areas stretched until they follow the votes cast, neighbours staying joined (or, with “Keep areas joined” off, a non-contiguous cartogram where each keeps its own shape) | provinces, communities |
 | [PSOE against PP, in halves](https://joewdavies.github.io/spanish-election-map/maps/?map=mushroom) | mushroom map: two half circles on one scale, the PP's votes above and the PSOE's below | provinces, communities |
-| [Swingometer: PSOE and PP](https://joewdavies.github.io/spanish-election-map/maps/?map=swingometer) | swingometer map: arrows turned by the swing between PSOE and PP and sized by the votes cast, with a dial as legend; areas where the winner changed hands are in orange | provinces, communities, municipalities |
+| [Swing-o-meter: PSOE and PP](https://joewdavies.github.io/spanish-election-map/maps/?map=swingometer) | swing-o-meter map: arrows turned by the swing between PSOE and PP and sized by the votes cast, with a dial as legend; areas where the winner changed hands are in orange | provinces, communities, municipalities |
 | [Seats in Congress](https://joewdavies.github.io/spanish-election-map/maps/?map=seats) | one hexagon per seat, grouped by province near its place | provinces |
 | [Seats by province](https://joewdavies.github.io/spanish-election-map/maps/?map=tileseats) | one tile per province, one dot per seat | provinces |
 | [Votes by province](https://joewdavies.github.io/spanish-election-map/maps/?map=tiles) | one tile per province, with a striped circle of its vote | provinces |
