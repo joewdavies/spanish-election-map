@@ -2143,10 +2143,10 @@ function swingometerView(context) {
           angleSideLabels: [
             [
               t("Swing", "Trasvase"),
-              t("to the left", "a la izquierda"),
+              t("to the left", "hacia la izquierda"),
               "(PSOE)",
             ],
-            [t("Swing", "Trasvase"), t("to the right", "a la derecha"), "(PP)"],
+            [t("Swing", "Trasvase"), t("to the right", "hacia la derecha"), "(PP)"],
           ],
           signKey: false,
           noData: false,
