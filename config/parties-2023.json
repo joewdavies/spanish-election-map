@@ -1,7 +1,7 @@
 {
   "title": "General election, 23 July 2023",
   "titleEs": "Elecciones generales, 23 de julio de 2023",
-  "otherColor": "#bdbdbd",
+  "otherColor": "#9c7c8c",
   "parties": [
     { "id": "sumar", "label": "Sumar", "color": "#e0218a", "match": ["SUMAR"] },
     { "id": "bildu", "label": "EH Bildu", "color": "#7f8c0d", "match": ["EH BILDU"] },

@@ -894,7 +894,7 @@ function draw({ underlay, seatDots, seatDotsBefore, versus, national, population
     const sizes = (dorling ? DORLING_SIZES : SIZES)[level].map((size) => size * SYMBOL_SCALE)
     // legend: in the left column, high enough for a long one to end above the Canary Islands box
     // on a phone it is a key above the map, with small swatches to take little height
-    const legend = { x: 10, y: 75, boxOpacity: 0.9, noData: geometry.regions.some((f) => !results.has(f.id)), ...(narrow ? { shapeWidth: 14, shapeHeight: 14, shapePadding: 3, colorLegend: { shapeWidth: 14, shapeHeight: 14 } } : {}) }
+    const legend = { x: 10, y: 75, boxOpacity: 0.9, noDataShapeWidth: 14, noDataShapeHeight: 11, noDataPadding: 3, noData: geometry.regions.some((f) => !results.has(f.id)), ...(narrow ? { shapeWidth: 14, shapeHeight: 14, shapePadding: 3, colorLegend: { shapeWidth: 14, shapeHeight: 14 } } : {}) }
 
     // everything written on the map, starting with the titles of the boxes, where the legend has its title (a label
     // is raised by 7px)

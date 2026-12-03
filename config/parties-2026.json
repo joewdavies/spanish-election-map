@@ -1,7 +1,7 @@
 {
   "title": "General election, 29 November 2026",
   "titleEs": "Elecciones generales, 29 de noviembre de 2026",
-  "otherColor": "#bdbdbd",
+  "otherColor": "#9c7c8c",
   "parties": [
     { "id": "podemos", "label": "Podemos", "color": "#8a64e9", "match": ["PODEMOS( .*)?"] },
     { "id": "fa", "label": "Frente Amplio", "color": "#ff8258", "match": ["FA", "FRENTE AMPLIO.*", "ARA MES.*", ".*FRONT AMPLI.*"] },
