@@ -771,7 +771,7 @@ function contiguousView(context) {
     setup(map) {
       map.classToFillStyle({
         ...Object.fromEntries(parties.map((p) => [p.id, p.color])),
-        tie: "#444444",
+        tie: "#6b4f2a",
       });
       map.classToText({
         ...Object.fromEntries(parties.map((p) => [p.id, p.label])),
@@ -1018,7 +1018,7 @@ function fadedView(context) {
     setup(map) {
       map.classToFillStyle({
         ...Object.fromEntries(parties.map((p) => [p.id, p.color])),
-        tie: "#444444",
+        tie: "#6b4f2a",
       });
       map.classToText({
         ...Object.fromEntries(parties.map((p) => [p.id, p.label])),
@@ -1807,6 +1807,11 @@ function nobodyView(context) {
   return {
     mapType: "choropleth",
     layers: backgroundLayers(),
+    // the election before, in the same classes, for the swipe
+    earlierColour: (r) =>
+      r?.valid
+        ? d3.scaleThreshold(BLANK_THRESHOLDS, BLANK_COLOURS)(share(r))
+        : "#adadad",
     subtitle: t(
       `Blank votes, ‘nobody’: ${at}% of valid votes, more than ${behind} of the parties shown on these maps`,
       `Votos en blanco, ‘nadie’: ${at} % de los votos válidos, más que ${behind} de los partidos de estos mapas`,
@@ -1859,20 +1864,38 @@ function nobodySizeView(context) {
     return Math.max(1, Math.floor(v / magnitude) * magnitude);
   };
   const keyed = [rounded(most), rounded(most / 4)];
+  // compared with the election before: circles coloured by the change in blank votes' share, in points
+  const { previous, swiping } = context;
+  const comparing = !!(swiping && previous);
+  const share = (r) => (100 * r.blank) / r.valid;
+  const change = (r) => {
+    const before = previous.results.get(r.code);
+    return before?.valid && r.valid ? share(r) - share(before) : ":";
+  };
+  const CHANGE_THRESHOLDS = [-1, -0.25, 0.25, 1];
+  const CHANGE_COLOURS = ["#2c8a5a", "#9fd3b4", "#e6e6e6", "#c3abd1", "#6b3f91"];
   return {
     mapType: "ps",
     layers: symbolLayers(),
-    subtitle: t(
+    subtitle: comparing
+      ? t(
+          `Blank votes, ‘nobody’: area shows the votes, colour the change in their share since ${previous.election}`,
+          `Votos en blanco, ‘nadie’: la superficie muestra los votos, el color el cambio de su porcentaje desde ${previous.election}`,
+        )
+      : t(
       `Blank votes, ‘nobody’: ${formatNumber(total)} in all; the area of each circle shows how many were cast there`,
       `Votos en blanco, ‘nadie’: ${formatNumber(total)} en total; la superficie de cada círculo indica cuántos hubo allí`,
     ),
     setup(map) {
       map.statData("size").setData(values((r) => r.blank));
+      if (comparing) map.statData("color").setData(values(change));
       map.psSettings({
         shape: "circle",
         minSize: sizes[0],
         maxSize: sizes[1],
-        fill: BLANK_COLOURS[4],
+        ...(comparing
+          ? { thresholds: CHANGE_THRESHOLDS, colors: CHANGE_COLOURS }
+          : { fill: BLANK_COLOURS[4] }),
         fillOpacity: 0.8,
         stroke: "#ffffff",
         strokeWidth: level === "municipalities" ? 0.15 : 0.8,
@@ -1888,7 +1911,16 @@ function nobodySizeView(context) {
             ? { labels: keyed.map((v) => formatNumber(v)) }
             : {}),
         },
-        colorLegend: false,
+        colorLegend: comparing
+          ? {
+              title: t(
+                `Change in share since ${previous.election} (points)`,
+                `Cambio del porcentaje desde ${previous.election} (puntos)`,
+              ),
+              labelType: "thresholds",
+              labels: ["+1", "+0.25", "−0.25", "−1"],
+            }
+          : false,
       });
     },
     tooltip: (region) => {
@@ -1973,7 +2005,14 @@ function mushroomView(context) {
  * further the larger it was, and sized by the votes cast. The places whose first place passed from one to the other
  * are painted in the colour of the one which took it.
  */
-function swingometerView(context) {
+// The left and the right, as the swing-o-meter of the blocs counts them: the parties of each side, whichever of them stood in
+// either election (the others, EAJ-PNV and Coalición Canaria, are on neither side)
+const BLOCS = {
+  left: ["psoe", "sumar", "fa", "podemos", "compromis", "upc", "adelante", "bildu", "erc", "erc_bildu", "bng", "gbai"],
+  right: ["pp", "vox", "upn", "salf", "junts"],
+};
+
+function swingometerView(context, blocs = false) {
   const {
     results,
     previous,
@@ -1984,20 +2023,36 @@ function swingometerView(context) {
     values,
     symbolLayers,
   } = context;
-  const swing = comparison.swings.find((s) => s.id === "pp-psoe");
+  // the two sides: the PSOE (left) and the PP (right), or the blocs of the left and of the right
+  const swing = blocs ? BLOCS : comparison.swings.find((s) => s.id === "pp-psoe");
   const [pp, psoe] = ["pp", "psoe"].map((id) =>
     parties.find((p) => p.id === id),
   );
   const value = (r) => swingIn(swing, r, previous.results.get(r.code));
   const asNow = (id) => (id === "upn" ? "pp" : id);
-  const flipped = (r) => {
-    const was = asNow(previous.results.get(r.code)?.winner);
-    return r.winner === "pp" && was === "psoe"
-      ? pp
-      : r.winner === "psoe" && was === "pp"
-        ? psoe
-        : null;
+  // who is ahead in a place: "pp" (the right), "psoe" (the left) or "other"
+  const sideOf = (r) => {
+    if (!r) return "other";
+    if (!blocs) return ["pp", "psoe"].includes(asNow(r.winner)) ? asNow(r.winner) : "other";
+    const share = (ids) => shareOf(r, ids);
+    const outside = Math.max(0, ...Object.keys(r.votes).filter((id) => !["other", "blank"].includes(id) && !swing.left.includes(id) && !swing.right.includes(id)).map((id) => shareOf(r, [id])));
+    const [left, right] = [share(swing.left), share(swing.right)];
+    return outside > Math.max(left, right) ? "other" : right > left ? "pp" : "psoe";
   };
+  // whether the lead passed from one side to the other since the last election
+  const flipped = (r) => {
+    const [was, now] = [sideOf(previous.results.get(r.code)), sideOf(r)];
+    return ["pp", "psoe"].includes(was) && ["pp", "psoe"].includes(now) && was !== now;
+  };
+  // a side by name: "PP" or "the right", and as the place swung towards it ("hacia el PP", "hacia la derecha")
+  const named = (side) => (blocs ? (side === "pp" ? t("the right", "la derecha") : t("the left", "la izquierda")) : (side === "pp" ? pp : psoe).label);
+  const asSubject = (side) => (blocs ? (side === "pp" ? t("The right", "La derecha") : t("The left", "La izquierda")) : named(side));
+  const towards = (side) =>
+    blocs
+      ? side === "pp"
+        ? t("towards the right", "hacia la derecha")
+        : t("towards the left", "hacia la izquierda")
+      : `${t("towards", "hacia")} ${LANG === "es" ? "el " : ""}${named(side)}`;
   const all = [...results.values()]
     .map(value)
     .filter((v) => v !== ":")
@@ -2008,9 +2063,104 @@ function swingometerView(context) {
     2 * Math.ceil((d3.quantile(all.sort(d3.ascending), 0.98) || 1) / 2),
   );
   const size =
-    { municipalities: 120, provinces: 115, ccaa: 125 }[level] *
+    { municipalities: 120, provinces: 130, ccaa: 125 }[level] *
     (onPhone() ? 0.7 : 1);
   const municipal = level === "municipalities";
+  let drawn;
+  // The swing of the whole country, from the votes of every place added up: which side the arrows lean towards on the whole
+  const overall = () => {
+    const whole = (records) => ({
+      valid: d3.sum(records, (r) => r.valid),
+      votes: Object.fromEntries([...swing.left, ...swing.right].map((id) => [id, d3.sum(records, (r) => r.votes[id] || 0)])),
+    });
+    const national = swingIn(swing, whole([...results.values()]), whole([...previous.results.values()]));
+    if (national === ":" || Math.abs(national) < 0.05) return "";
+    return ` · ${formatNumber(Math.abs(national), 1)}% ${towards(national > 0 ? "pp" : "psoe")} ${t("across Spain", "en toda España")}`;
+  };
+  // The biggest arrow whose colour and lean disagree (a PSOE stronghold where the swing went to PP, or the other way) looks
+  // like a mistake: a note says why it is not, with the place and its swing
+  const explainOddArrow = () => {
+    if (!drawn) return;
+    const leaders = { pp: 1, psoe: -1 };
+    const odd = [...results.values()]
+      .filter((r) => {
+        const v = value(r);
+        return v !== ":" && leaders[sideOf(r)] === -Math.sign(v) && Math.abs(v) >= 1 && !flipped(r);
+      })
+      .sort((a, b) => b.valid - a.valid)[0];
+    // where its arrow starts, in the coordinates of the map
+    const tail = (record) => {
+      const place = [...document.querySelectorAll("#map g.em-centroid")].find((g) => g.__data__?.properties?.id === record.code);
+      const at = /translate\(([-\d.]+)[ ,]+([-\d.]+)\)/.exec(place?.getAttribute("transform") || "");
+      return at && { x: Number(at[1]), y: Number(at[2]) };
+    };
+    // the name as the maps write it ("Valencia", where the data has "València/Valencia")
+    const placeName = (record) => (level === "provinces" && PROVINCES[+record.code - 1] ? PROVINCES[+record.code - 1].replace(/-/g, "") : shortName(record.name));
+    const notes = [];
+    // a line which bows, to be told by the eye from the straight arrows of the data: through a point to the side of the
+    // middle of the way from the arrow to its note
+    const bowed = (dx, dy) => ({
+      end: "dot",
+      type: "curve",
+      // (a gentle arc: points along the way, each a little to the side, most at the middle)
+      points: [0.2, 0.4, 0.6, 0.8].map((t) => [dx * t + dy * 0.1 * Math.sin(Math.PI * t), dy * t - dx * 0.1 * Math.sin(Math.PI * t)]),
+    });
+    const oddAt = odd && tail(odd);
+    if (oddAt) {
+      const holder = sideOf(odd);
+      const gainer = holder === "pp" ? "psoe" : "pp";
+      notes.push({
+        note: {
+          title: placeName(odd),
+          label: `${asSubject(holder)} ${blocs ? t("is still ahead, but the vote swung", "sigue por delante, pero el voto se movió") : t("still won, but the vote swung", "sigue ganando, pero el voto se movió")} ${formatNumber(Math.abs(value(odd)), 1)}% ${towards(gainer)}`,
+          wrap: 160,
+          align: "left",
+        },
+        connector: bowed(-30, -85),
+        ...oddAt,
+        // up into the sea north-east of the place, which is empty
+        dx: -30,
+        dy: -85,
+      });
+    }
+    // the biggest place whose lead passed from one side to the other (orange arrows are otherwise left unexplained)
+    const passed = blocs && [...results.values()].filter((r) => flipped(r) && value(r) !== ":").sort((a, b) => b.valid - a.valid)[0];
+    const passedAt = passed && tail(passed);
+    if (passedAt) {
+      const to = sideOf(passed);
+      notes.push({
+        note: {
+          title: placeName(passed),
+          label: `${to === "pp" ? t("The lead passed from the left to the right", "El liderazgo pasó de la izquierda a la derecha") : t("The lead passed from the right to the left", "El liderazgo pasó de la derecha a la izquierda")}, ${t("with a swing of", "con un trasvase de")} ${formatNumber(Math.abs(value(passed)), 1)}%`,
+          wrap: 160,
+          align: "left",
+        },
+        connector: bowed(110, 85),
+        ...passedAt,
+        // out to the sea, east of the place
+        dx: 110,
+        dy: 85,
+      });
+    }
+    if (notes.length) drawn.annotations({ editMode: false, annotations: notes });
+  };
+  // how the sizes of the arrows are read
+  const scaleNote = () => t("Arrow length and width follow the square root of valid votes.", "La longitud y la anchura de las flechas siguen la raíz cuadrada de los votos válidos.");
+  // the parties of each side in this election, and those on neither, a line to each (which a picture of the map keeps beside
+  // the source)
+  const sidesNote = () => {
+    const present = parties.filter((p) => p.id !== "other");
+    // (the largest parties first)
+    const votesOf = (p) => d3.sum(results.values(), (r) => r.votes[p.id] || 0);
+    const list = (ids) => present.filter((p) => ids.includes(p.id)).sort((a, b) => votesOf(b) - votesOf(a)).map((p) => p.label).join(", ");
+    const neither = present.filter((p) => !swing.left.includes(p.id) && !swing.right.includes(p.id));
+    return [
+      `${t("The left", "La izquierda")}: ${list(swing.left)}.`,
+      `${t("The right", "La derecha")}: ${list(swing.right)}.`,
+      `${t("On neither side", "En ninguno de los dos lados")}: ${neither.map((p) => p.label).join(", ")}.`,
+      scaleNote(),
+    ].join("<br>");
+  };
   return {
     mapType: "ps",
     layers: symbolLayers(),
@@ -2069,10 +2219,14 @@ function swingometerView(context) {
           .style("stroke-opacity", arrow.style.strokeOpacity || null)
           .style("pointer-events", "none");
       });
+      if (!municipal) explainOddArrow();
     },
     // what is shown and since when: the key says how to read the arrows and the shading
-    subtitle: `${t("Swing between PSOE and PP since", "Trasvase entre PSOE y PP desde")} ${previous.election}`,
+    subtitle: `${blocs ? t("Swing between the left and the right since", "Trasvase entre la izquierda y la derecha desde") : t("Swing between PSOE and PP since", "Trasvase entre PSOE y PP desde")} ${previous.election}${overall()}`,
+    // which parties are on each side, under the map
+    footnote: blocs ? sidesNote() : scaleNote(),
     setup(map) {
+      drawn = map;
       map.statData("size").setData(values((r) => r.valid));
       map.statData("swing").setData(values(value));
       // the colour of an arrow says who is ahead there (the lean says who gained): the PP's or the PSOE's, grey for any other
@@ -2080,37 +2234,48 @@ function swingometerView(context) {
       // where the winner changed between the two
       const holder = {};
       for (const r of results.values())
-        holder[r.code] = flipped(r)
-          ? "changed"
-          : ["pp", "psoe"].includes(asNow(r.winner))
-            ? asNow(r.winner)
-            : "other";
+        holder[r.code] = flipped(r) ? "changed" : sideOf(r);
       map.statData("holder").setData(holder);
+      // only the kinds of place there are in the key (no grey where no other party leads)
+      const present = new Set(Object.values(holder));
+      const only = (all) => Object.fromEntries(Object.entries(all).filter(([key]) => present.has(key)));
       map
         .categoryStat("holder")
         .categoryOnSymbols(true)
-        .categoryFillStyle({
-          pp: d3.rgb(pp.color).darker(0.8).formatHex(),
-          psoe: d3.rgb(psoe.color).darker(0.8).formatHex(),
-          other: "#8a8a8a",
-          changed: "#e69f00",
-        })
-        .categoryText({
-          pp: t("Won by PP", "Gana el PP"),
-          psoe: t("Won by PSOE", "Gana el PSOE"),
-          other: t("Won by another party", "Gana otro partido"),
-          changed: t(
-            "Winner changed between them",
-            "Cambió el ganador entre ambos",
+        .categoryFillStyle(
+          only({
+            pp: pp.color,
+            psoe: psoe.color,
+            other: "#8a8a8a",
+            changed: "#e69f00",
+          }),
+        )
+        .categoryText(
+          only(
+            blocs
+              ? {
+                  pp: t("The right", "La derecha"),
+                  psoe: t("The left", "La izquierda"),
+                  other: t("Another party", "Otro partido"),
+                  changed: t("Flipped", "Cambió de bando"),
+                }
+              : {
+                  pp: pp.label,
+                  psoe: psoe.label,
+                  other: t("Another party", "Otro partido"),
+                  changed: t("Flipped", "Cambió de bando"),
+                },
           ),
-        });
+        );
       map.psSettings({
         shape: "arrow",
+        // lengths (and widths) follow the square root of the votes: the places differ a thousandfold, and with lengths in
+        // proportion the arrows of most places would be too short to show which way the swing went. The key says so.
         sizeScale: "sqrt",
-        minSize: municipal ? 10 : onPhone() ? 12 : 20,
+        minSize: municipal ? 10 : onPhone() ? 15 : 26,
         maxSize: size,
-        positiveFill: d3.rgb(pp.color).darker(0.8).formatHex(),
-        negativeFill: d3.rgb(psoe.color).darker(0.8).formatHex(),
+        positiveFill: pp.color,
+        negativeFill: psoe.color,
         stroke: "#ffffff",
         strokeWidth: municipal ? 0.15 : 0.7,
         hoverRing: true,
@@ -2122,7 +2287,7 @@ function swingometerView(context) {
         headRatio: municipal ? 2.4 : 1.6,
         headElongation: municipal ? 1.2 : 0.8,
         widthStat: "size",
-        minWidth: municipal ? 0.4 : 1.5,
+        minWidth: municipal ? 0.4 : 2,
         maxWidth:
           (onPhone() ? 0.8 : 1) *
           { municipalities: 10, provinces: 9.5, ccaa: 11 }[level],
@@ -2134,7 +2299,8 @@ function swingometerView(context) {
           followZoom: true,
           title: t("Valid votes", "Votos válidos"),
           shapeFill: "#6f6f6f",
-          values: context.sizeLegend.values.slice(0, 2),
+          // the two largest of the usual key, and half the second (500 000 where it is 1 million), as there is room for a third
+          values: (([a, b]) => [a, b, Number((b / 2).toPrecision(1))])(context.sizeLegend.values),
           ...(LANG !== "en" ? { labelFormatter: compactNumber } : {}),
           angleTitle: t("Swing (%)", "Trasvase (%)"),
           angleLabelFormatter: (v) => formatNumber(Math.abs(v), v % 1 ? 1 : 0),
@@ -2144,22 +2310,28 @@ function swingometerView(context) {
             [
               t("Swing", "Trasvase"),
               t("to the left", "hacia la izquierda"),
-              "(PSOE)",
+              ...(blocs ? [] : ["(PSOE)"]),
             ],
-            [t("Swing", "Trasvase"), t("to the right", "hacia la derecha"), "(PP)"],
+            [t("Swing", "Trasvase"), t("to the right", "hacia la derecha"), ...(blocs ? [] : ["(PP)"])],
           ],
           signKey: false,
           noData: false,
         },
-        colorLegend: { marginTop: 14, noData: false },
+        colorLegend: { marginTop: 30, titlePadding: -8, noData: false, title: t("Winner", "Ganador") },
       });
     },
     tooltip: comparisonTooltip(
       context,
-      t("Swing between PSOE and PP", "Trasvase entre PSOE y PP"),
+      blocs ? t("Swing between the left and the right", "Trasvase entre la izquierda y la derecha") : t("Swing between PSOE and PP", "Trasvase entre PSOE y PP"),
       (id) => (results.has(id) ? value(results.get(id)) : ":"),
       (v) =>
-        `${formatNumber(Math.abs(v), 1)}${t("% swing to", " % de trasvase hacia")} ${v < 0 ? "PSOE" : "PP"}`,
+        `${formatNumber(Math.abs(v), 1)}${
+          blocs
+            ? v < 0
+              ? t("% swing to the left", " % de trasvase hacia la izquierda")
+              : t("% swing to the right", " % de trasvase hacia la derecha")
+            : `${t("% swing to", " % de trasvase hacia")} ${LANG === "es" ? "el " : ""}${named(v < 0 ? "psoe" : "pp")}`
+        }`,
       SWING_MEANING(),
     ),
   };
@@ -2167,6 +2339,7 @@ function swingometerView(context) {
 
 const ANALYSIS = {
   swingometer: swingometerView,
+  swingblocs: (context) => swingometerView(context, true),
   mushroom: mushroomView,
   flipped: flippedView,
   nobody: nobodyView,

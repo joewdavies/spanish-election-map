@@ -162,6 +162,14 @@ function headline({ type, versus, measure, level, parties, party, groups = [], r
 
     if (type === 'nobody' || type === 'nobodysize') return say('What if ‘nobody’ was on the ballot?', '¿Y si ‘nadie’ fuera candidato?', 'Und wenn ‚niemand‘ zur Wahl stünde?', 'Et si « personne » se présentait ?')
 
+    if (type === 'swingblocs') {
+        const swings = [...results.values()].map((r) => swingIn(BLOCS, r, previous.results.get(r.code))).filter((v) => v !== ':')
+        const right = swings.filter((v) => v > 0).length >= swings.filter((v) => v < 0).length
+        const count = swings.filter((v) => (right ? v > 0 : v < 0)).length
+        const where = inAreas(count, swings.length, level)
+        return right ? say(`Swing to the right ${where}`, `Giro hacia la derecha ${where}`, `Verschiebung nach rechts ${where}`, `Basculement vers la droite ${where}`) : say(`Swing to the left ${where}`, `Giro hacia la izquierda ${where}`, `Verschiebung nach links ${where}`, `Basculement vers la gauche ${where}`)
+    }
+
     if (type === 'swingometer') {
         const swings = [...results.values()].map((r) => swingIn({ left: ['psoe'], right: ['pp', 'upn'] }, r, previous.results.get(r.code))).filter((v) => v !== ':')
         const right = swings.filter((v) => v > 0).length >= swings.filter((v) => v < 0).length

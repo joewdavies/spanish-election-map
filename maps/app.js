@@ -46,6 +46,7 @@ const MAPS = {
     change: { label: t('Gains and losses', 'Subidas y bajadas'), technique: t('Change map', 'Mapa de cambios'), level: 'provinces', needs: 'previous', hidden: true },
     swing: { label: t('Which way votes moved', 'Hacia dónde se movió el voto'), technique: t('Swing arrows', 'Flechas de trasvase'), level: 'provinces', needs: 'previous', hidden: true },
     swingometer: { label: t('Swing-o-meter: PSOE and PP', 'Balanza entre PSOE y PP'), technique: t('Swing-o-meter map', 'Mapa de balanza'), level: 'provinces', levels: ['provinces', 'ccaa', 'municipalities'], needs: 'previous' },
+    swingblocs: { label: t('Swing-o-meter: the left and the right', 'Balanza entre la izquierda y la derecha'), technique: t('Swing-o-meter map', 'Mapa de balanza'), level: 'provinces', levels: ['provinces', 'ccaa', 'municipalities'], needs: 'previous' },
     contiguous: { label: t('Area by votes', 'Superficie según los votos'), technique: t('Area cartogram', 'Cartograma de superficie'), level: 'provinces', levels: ['provinces', 'ccaa'], shadable: true },
     tileseats: { label: t('Seats by province', 'Escaños por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'], needs: 'seats' },
     tiles: { label: t('Votes by province', 'Votos por provincia'), technique: t('Tile map', 'Mapa de teselas'), level: 'provinces', levels: ['provinces'] },
@@ -67,6 +68,12 @@ const GROUPS = [
         label: t('Votes as circles', 'El voto en círculos'),
         technique: t('Dorling cartogram', 'Cartograma de Dorling'),
         options: [t('Winner', 'Ganador'), t('Vote split: stripes', 'Reparto: rayas'), t('Vote split: pies', 'Reparto: porciones'), t('PSOE and PP: mushrooms', 'PSOE y PP: setas')],
+    },
+    {
+        maps: ['swingometer', 'swingblocs'],
+        label: t('Swing-o-meter', 'Balanza'),
+        technique: t('Swing-o-meter map', 'Mapa de balanza'),
+        options: [t('PSOE and PP', 'PSOE y PP'), t('The left and the right', 'La izquierda y la derecha')],
     },
     {
         maps: ['nobody', 'nobodysize'],
@@ -353,10 +360,10 @@ async function main() {
 
     setupControls({ elections, election, available, type, level, levels, parties, party, dorling, shaded })
     // the map of winners can be swiped between this election and the one before
-    const swipable = type === 'winner' && !!previousMeta?.levels.includes(level)
+    const swipable = ['winner', 'nobody', 'nobodysize'].includes(type) && !!previousMeta?.levels.includes(level)
     const swiping = how === 'swipe' || (swipable && params.get('swipe') === '1')
     if (swipable) {
-        document.getElementById('swipe-label').textContent = `${t('Swipe to compare with', 'Deslizar para comparar con')} ${previousElection}`
+        document.getElementById('swipe-label').textContent = `${type === 'nobodysize' ? t('Compare with', 'Comparar con') : t('Swipe to compare with', 'Deslizar para comparar con')} ${previousElection}`
         document.getElementById('swipe').checked = swiping
         document.getElementById('swipe-control').hidden = false
         document.getElementById('swipe').onchange = ({ target }) => {
@@ -905,7 +912,7 @@ function draw({ underlay, seatDots, seatDotsBefore, versus, national, population
     if (ANALYSIS[type]) {
         // cell cartograms keep to the right of the legend (the first obstacle)
         const left = narrow ? 0 : obstacles ? obstacles[0].x1 : 315
-        const context = { population, merged, shaded, joined: params.get('joined') !== '0', weighted: params.get('weight') !== '0', signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record, options) => resultsOf(record, options), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
+        const context = { swiping, population, merged, shaded, joined: params.get('joined') !== '0', weighted: params.get('weight') !== '0', signal: viewing.signal, byVotes, inKeyOrder, visibleWinners, visibleShares, resultsOf: (record, options) => resultsOf(record, options), obstacles, mapLabels, parties, results, previous, comparison, geometry, names, values, legend, level, dorling, width: WIDTH, height: HEIGHT, left, scale: SCALE, sizeLegend: { titlePadding: 22, values: sizeLegendValues(results), ...(LANG !== 'en' ? { labelFormatter: compactNumber } : {}) } }
         context.backgroundLayers = () => layers
         context.symbolLayers = () => layers.map((l) => (l.id === 'regions' ? { ...l, class: 'regions backdrop' } : l))
         if (comparison && ['change', 'swing'].includes(type)) {
@@ -937,6 +944,7 @@ function draw({ underlay, seatDots, seatDotsBefore, versus, national, population
         if (type === 'share') return [party.id]
         if (['nobody', 'nobodysize'].includes(type)) return ['blank']
         if (versus || ['mushroom', 'swingometer'].includes(type)) return ['pp', 'psoe']
+        if (type === 'swingblocs') return [...BLOCS.left, ...BLOCS.right]
         if (['winner', 'faded', 'dorling'].includes(type)) return [record.winner]
         return []
     }
@@ -988,7 +996,7 @@ function draw({ underlay, seatDots, seatDotsBefore, versus, national, population
         .footnote(
             // IGN asks for its licence to be named: the full wording is in data/geometry/LICENSE.md
             // a line to each part on a phone, where one line would be cut off
-            `${status}${narrow && status ? '<br>' : ''}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}, ${link('https://www.ign.es', 'IGN')} ` +
+            `${view?.footnote ? `${view.footnote}<br>` : ''}${status}${narrow && status ? '<br>' : ''}${t('Source', 'Fuente')}: ${sourceLink(meta.source)}, ${link('https://www.ign.es', 'IGN')} ` +
                 `${link('https://creativecommons.org/licenses/by/4.0/', 'CC BY 4.0')}.${narrow ? '<br>' : ' '}` +
                 `${t('Map', 'Mapa')}: ${link('https://bsky.app/profile/joewdavies.bsky.social', '@joewdavies')}.`
         )
@@ -1021,9 +1029,10 @@ function draw({ underlay, seatDots, seatDotsBefore, versus, national, population
 
     if (view) {
         view.setup(map)
+        if (view.earlierColour) earlierColour = view.earlierColour
         applyShading = view.shading?.(map)
     } else if (type === 'winner') {
-        map.classToFillStyle({ ...colors, tie: '#444444' }).classToText({ ...labels, tie: t('Tie', 'Empate') })
+        map.classToFillStyle({ ...colors, tie: '#6b4f2a' }).classToText({ ...labels, tie: t('Tie', 'Empate') })
         map.statData().setData(values((r) => r.winner))
         map.statData('shade').setData(values((r) => r.winnerShare))
         applyShading = (on) => map.categoryShading(on ? { thresholds: SHARE_THRESHOLDS, compact: true, title: t('% of valid votes', '% de votos válidos') } : false)
@@ -1033,7 +1042,7 @@ function draw({ underlay, seatDots, seatDotsBefore, versus, national, population
             if (!r) return NO_DATA
             const group = comparison?.groups.find((g) => g.parties.includes(r.winner))
             const id = colors[r.winner] ? r.winner : group?.parties.find((p) => colors[p])
-            const colour = r.winner === 'tie' ? '#444444' : colors[id] || NO_DATA
+            const colour = r.winner === 'tie' ? '#6b4f2a' : colors[id] || NO_DATA
             return isShaded(type) ? eurostatmap.shadeColor({ thresholds: SHARE_THRESHOLDS }, colour, eurostatmap.shadeClass(r.winnerShare, SHARE_THRESHOLDS) ?? 0) : colour
         }
         const shownWinners = visibleWinners()
@@ -1085,7 +1094,7 @@ function draw({ underlay, seatDots, seatDotsBefore, versus, national, population
                 title: on ? t('% of valid votes', '% de votos válidos') : undefined,
                 shades: on ? undefined : (color) => [color],
                 ...(narrow && !on ? { swatchWidth: 14, swatchHeight: 14 } : {}),
-                colors: { ...colors, tie: '#444444' },
+                colors: { ...colors, tie: '#6b4f2a' },
                 labels: { ...labels, tie: t('Tie', 'Empate') },
                 order: winners.filter((id) => shownWinners.has(id)),
             })
@@ -1177,7 +1186,7 @@ function draw({ underlay, seatDots, seatDotsBefore, versus, national, population
         symbolShifts = view?.symbolShifts
         showMapNames(showNames)
         view?.built?.()
-        if (versus || (swiping && previous)) {
+        if (versus || (swiping && previous && type !== 'nobodysize')) {
             map.swipeCompare({
                 fill: (code) => earlierColour((versus ? results : previous.results).get(code)),
                 labels: versus ? ['PSOE', 'PP'] : [previous.election, meta.election],
@@ -1421,6 +1430,14 @@ function signPicture(svg) {
     const line = author.parentNode
     const lines = [...footnote.querySelectorAll('tspan')]
     let baseline = Number(footnote.getAttribute('y')) || 0
+    // lines above the source (a note of its own): the tag of the author goes above them all
+    let above = 0
+    if (!narrow && lines.length > 1) {
+        const box = footnote.getBBox()
+        baseline = box.y + box.height - 3
+        // (from the first line to the last, as the lines are set)
+        above = lines.at(-1).getBBox().y - lines[0].getBBox().y
+    }
     if (narrow) {
         const last = footnote.getBBox()
         baseline = last.y + last.height - 3
@@ -1441,11 +1458,32 @@ function signPicture(svg) {
     const tag = document.createElementNS('http://www.w3.org/2000/svg', 'text')
     tag.textContent = '@joewdavies'
     tag.setAttribute('x', width - 10)
-    tag.setAttribute('y', narrow ? baseline : baseline - 24)
+    // (on a wide picture the name stands over the address of the site, which stands over the source; on a phone's they
+    // share a line, the address at the left)
+    tag.setAttribute('y', narrow ? baseline : baseline - 47 - above)
     tag.style.cssText = `font: bold 19px ${FONT}; fill: #333333; text-anchor: end`
     footnote.after(tag)
+    const site = document.createElementNS('http://www.w3.org/2000/svg', 'text')
+    site.textContent = 'joewdavies.github.io/spanish-election-map'
+    // (a phone's picture gets a line more at its foot for the address)
+    const [viewBox, height] = [svg.getAttribute('viewBox'), svg.getAttribute('height')]
+    if (narrow) {
+        const [x, y, w, h] = viewBox.split(/[ ,]+/).map(Number)
+        svg.setAttribute('viewBox', `${x} ${y} ${w} ${h + 22}`)
+        if (height) svg.setAttribute('height', Number(height) + 22)
+    }
+    site.setAttribute('x', narrow ? width - 10 : width - 10)
+    site.setAttribute('y', narrow ? baseline + 22 : baseline - 27 - above)
+    site.style.cssText = `font: ${narrow ? 14 : 15}px ${FONT}; fill: #444444; text-anchor: end`
+    tag.after(site)
     return () => {
         tag.remove()
+        site.remove()
+        if (narrow) {
+            svg.setAttribute('viewBox', viewBox)
+            if (height) svg.setAttribute('height', height)
+            else svg.removeAttribute('height')
+        }
         footnote.replaceWith(before)
     }
 }
